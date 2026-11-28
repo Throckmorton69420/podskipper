@@ -67,6 +67,13 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
   finalv4's missed outro/intro sentences **0.894 → proceed** (v8's misses 0.884; outro vs end show 0.811, intro 0.909;
   produced spots 0.604). At ≈ 0.3 s/h show cut, v8's missed edge seconds recovered: text-only re-scorer 155 s, text+audio
   245 s of 640. A text-only edge re-scorer is itself new signal (the decoder pilot found 6 s). One CV run, 16 shows, lab only.
+- **Edge re-scorer judged (28 Nov, `build/p73/edge_rescore.py`, `judge-rescore.sh`):** flags first/last-10-min sentences the
+  detector left uncut (threshold 0.1 % of uncut zone show), sets them INTRO/OUTRO and lets the Swift detector cut; unmodified
+  probabilities reproduce finalv8 exactly on every set. **Both arms fail rule v6 on 3c only:** 11-test show cut 8.6 (text) /
+  7.9 (audio) s/h > 6.0 (99% Invisible; own plugs cut as outros). vs finalv8: ΔG +5.80 / +5.75 (+4.85); folds breaks noticed
+  61 / 53 of 505 (66), show cut 5.8 / 5.2 (4.2); clean multi-genre 68.1 / 66.9 (65.8), same show cut; clinical folds Sens 92.25
+  (audio) vs 90.47, Spec 99.81 vs 99.84; clean multi-genre Sens 80.83 now above four (80.75). Clinical bar not met (folds
+  Spec/PPV/LR+ below finalv4; Hard 97). LabBench gains lab-only LAB_TAGDUMP/LAB_TAGPROBS. Nothing ships.
 - **Label veto finding:** the four Readers put p_show ≥ 0.85 on 57 % of true outro, 30 % of intro and 19 % of plug sentences
   (1 % of ads; 71 gold folds, OOF). `labels --show-veto 0.85` would discard most of what `ends` adds, so the `ends` labels
   run with the new `--no-veto-groups plug,intro,outro`. Ads stay vetoed.

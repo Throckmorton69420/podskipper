@@ -90,6 +90,21 @@ struct TimedLine: Codable, Hashable, Identifiable {
         SegmentDetector.tuning = tuning
         let lines = sample.lines
         let segments = sample.transcript
+        // Pass 73 (edge re-scorer): LAB_TAGDUMP=<file> writes the Reader's probabilities for every sentence and stops;
+        // LAB_TAGPROBS=<file> replaces them (matched by start time), as lab-segments does.
+        if let dump = env["LAB_TAGDUMP"] {
+            let sentences = SegmentDetector.sentences(from: segments)
+            guard let probabilities = SentenceTagger.probabilities(sentences) else { print("no reader loaded"); return }
+            let rows = zip(sentences, probabilities).map { [$0.start, $0.end] + $1 }
+            try! JSONEncoder().encode(rows).write(to: URL(fileURLWithPath: dump))
+            print("wrote \(rows.count) rows to \(dump); duration \(sample.duration)")
+            return
+        }
+        if let file = env["LAB_TAGPROBS"],
+           let rows = try? JSONDecoder().decode([[Double]].self, from: Data(contentsOf: URL(fileURLWithPath: file))) {
+            SegmentDetector.labTagRows = rows
+            FileHandle.standardError.write("reader probabilities from \(file): \(rows.count) rows\n".data(using: .utf8)!)
+        }
         let silences = sample.silences
         let duration = sample.duration
 
