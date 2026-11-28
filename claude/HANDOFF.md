@@ -63,7 +63,10 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
   TranscriptionService) and word-matched to the phone transcript (`align_fold_audio.py`; trial 95.6 % words, outro 2/2).
   `outro_probe.py` (Pass 72's 18 DSP features + v8 OOF probabilities, show-group CV, first/last 10 min): proceed if
   audio-only AUC on the text detector's missed outro/intro sentences is ≥ 0.75, park below 0.65. Detached chain →
-  `build/p73/outro-probe.json`.
+  `build/p73/outro-probe.json`. **Result (11:26):** 71 episodes; alignment maps OUTRO 504/608, INTRO 148/183. Audio-only AUC on
+  finalv4's missed outro/intro sentences **0.894 → proceed** (v8's misses 0.884; outro vs end show 0.811, intro 0.909;
+  produced spots 0.604). At ≈ 0.3 s/h show cut, v8's missed edge seconds recovered: text-only re-scorer 155 s, text+audio
+  245 s of 640. A text-only edge re-scorer is itself new signal (the decoder pilot found 6 s). One CV run, 16 shows, lab only.
 - **Label veto finding:** the four Readers put p_show ≥ 0.85 on 57 % of true outro, 30 % of intro and 19 % of plug sentences
   (1 % of ads; 71 gold folds, OOF). `labels --show-veto 0.85` would discard most of what `ends` adds, so the `ends` labels
   run with the new `--no-veto-groups plug,intro,outro`. Ads stay vetoed.
