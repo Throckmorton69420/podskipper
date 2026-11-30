@@ -415,3 +415,18 @@ No IPA size cap any more (his words: the Reader/IPA can be several GB, packaged 
 - ens2 + edge v2 (τ 0.9) tested and falsified (base Spec). Neither base satisfies every bar: v7pu has the Spec room but Hard 97; ens2 has Hard 98 but no Spec room. The 11 test stay unread.
 - Route 2 (whole-episode acoustic side features) parked: audio-only AUC 0.56 on the mid-episode sponsor misses. Multi-genre recall's remaining lever is labels (SponsorBlock's partial "A" marks), not audio or capacity.
 - Nothing phone-verified; Pass 74 changed no app code and no shipped weights.
+
+# Pass 75 (30 Nov; his Pass 75 prompt: out-of-sample route 2 verdict, mid-episode structural pilot, dual-teacher batch staging)
+
+- [x] **Stage 1, route 2 out of sample — PARK CONFIRMED** (pre-registered; one run). Census re-run with the "YouTube @" fix: 340 episodes, 60 held-out channels, 355.5 h. Probe (detached, 1,192 s, 0 skipped): 2,294 missed mid A sentences (powered). Audio-only AUC on misses P **0.583** / S 0.468 (< 0.65); text+audio recovers 3.9 % (P) / 3.8 % (S) of missed A seconds at 0.3 s/h. HANDOFF §1z11 has the table.
+- [x] **Stage 2A diagnostic**: missed mid-episode sponsor seconds are mostly inside reads the detector partly cut with the Reader's own p_skip < 0.2 (clean 43 %, p67 32 %); whole-read blind 11 % / 22 %; decoder drops 14 % / 20 %.
+- [x] **Stage 2A pilot, pre-registered — FALSIFIED**: all-views mean (V1) and two-grid mean (V2) of finalv7pu, inference only. Gate 0 6.5e-6. Clean Sens 79.07 / 78.55 (base 79.94), p67 85.45 / 85.23 (85.68); fails G1 and G2; G3 not measurable this way. Not re-tried.
+- [x] **Stage 2B, staged, not launched**: `sporc_teacher_batch.py mid` → `build/p75/teacher/mid`, 6,648 windows (364 pool + 6,284 SPoRC), 5,390 episodes, 4,189 channels/shows; leakcheck 0 on 11 checks after dropping 2 his-show-title false positives; ≈ 20 GPU-h per account. Launch scripts in `build/p75/teacher/`.
+- [x] Tests fresh: 2/2, 1/1, 1/1, 5/5, 6/6 (new `build/p75/test_mid_batch.py`).
+
+## Still open after Pass 75
+- No Reader candidate clears the clinical bar; clean multi-genre Sens stays ≈ 80.0 (four 80.75).
+- **Waiting on his go-ahead:** the mid batch on Kaggle (after the 5 Dec reset), then `labels --no-veto-patterns mid`, then a retrain with those labels through rule v6 + clinical.
+- Untried lever for the context gap: a trained episode-level context layer (tagger `CTX > 0`), a training run.
+- Nothing phone-verified; Pass 75 changed no app code and no shipped weights.
+

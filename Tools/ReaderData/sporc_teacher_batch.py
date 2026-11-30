@@ -32,6 +32,20 @@
         first --edge seconds and one for the last (one window when they meet), same prompt and request as
         `patterns`; held-out multi-genre channels, test episodes/shows and duplicate guids left out. Each episode
         carries "pattern": "ends" and its windows' line ranges as "hits".
+    sporc_teacher_batch.py mid <out dir> [--windows 4000] [--context 60] [--zone 600] [--per-channel 2]
+                                [--pools sb58,sb65,sb66 files]
+        Pass 75 (build/p75/architecture-decision.md): mid-episode sponsor reads. SponsorBlock training-pool episodes
+        with a sponsor cue (MIDCUE: an offer, code, "brought to you by", "today's sponsor", "link in the
+        description" …) in a sentence its users did NOT mark as sponsor, more than --zone seconds from either end
+        (an unmarked mid-roll read is labelled show in training today). One window of ±--context sentences around
+        each cluster of hits (merged, <= 400 lines), sponsor-richest episodes first (most hit clusters), at most
+        --per-channel episodes a channel, round-robin over channels in sha256 order, until --windows windows.
+        --sporc-windows N adds SPoRC (sporc66, no human labels: every mid cue counts) episodes, round-robin over
+        SPoRC genres, sponsor-richest first, --per-channel a show, none in --skip (earlier batches' episodes.json).
+        Held-out multi-genre channels ("YouTube @"-normalised), benchmark guids, his channels, test
+        episodes/titles/shows, titles naming his shows and duplicate guids left out. Each episode carries "pattern": "mid", its cue
+        sentence indices as "hits" and its windows as "windows". For `labels`, the four-Reader show veto would
+        throw away exactly these reads (the Readers call them show): use --no-veto-patterns mid.
 
 His episodes never appear here (SPoRC selection excludes his shows); this is not a test set.
 """
@@ -269,6 +283,176 @@ def ends(a):
           f"({big} over {WARN_BYTES} bytes) → {a.out}/batch-input.jsonl")
 
 
+MIDCUE = re.compile(r"(promo code|use (?:the |my )?code|code [A-Z0-9]{3,}|\.com/|dot com slash|percent off|% off|free trial|"
+                    r"first (?:month|box|order) free|(?:brought to you|sponsored|presented) by|(?:today'?s|our) sponsor|"
+                    r"(?:this|today'?s) (?:video|episode) is sponsored|thanks? (?:again )?to \w[\w .&'-]{0,30} for "
+                    r"sponsoring|link (?:is )?in the (?:description|show notes)|links? (?:are )?(?:below|down below))", re.I)
+
+
+def mid_windows(sents, labels, zone, context, size=400):
+    """(cue hit indices, merged windows) for one episode: unmarked (not "A") cue sentences more than zone seconds
+    from either end, each widened by ±context sentences, overlapping windows merged, any merged window over size
+    lines split into size-line pieces."""
+    if not sents:
+        return [], []
+    end = sents[-1]["end"]
+    labels = labels or [None] * len(sents)
+    hits = [i for i, s_ in enumerate(sents)
+            if labels[i] != "A" and zone < (s_["start"] + s_["end"]) / 2 < end - zone and MIDCUE.search(s_["text"])]
+    ws = []
+    for i in hits:
+        a, b = max(0, i - context), min(len(sents), i + context + 1)
+        if ws and a <= ws[-1][1]:
+            ws[-1] = (ws[-1][0], max(ws[-1][1], b))
+        else:
+            ws.append((a, b))
+    out = []
+    for a, b in ws:
+        while b - a > size:
+            out.append((a, a + size)); a += size
+        out.append((a, b))
+    return hits, out
+
+
+def names_his_show(title):
+    """Pass 75: a title naming one of his shows (sponsorblock_select.HIS_SHOWS, as reader_distill leakcheck (c)); a
+    loose regex, so some are false positives — left out anyway."""
+    sys.path.insert(0, HERE)
+    import sponsorblock_select as sbs
+    return bool(sbs.HIS_SHOWS.search(title or ""))
+
+
+def held_sets():
+    """Everything a teacher batch must never contain: (multi-genre channels incl. his, benchmark guids, test guids,
+    test titles, test show keys). Channels are bare YouTube channel ids (pool shows are "YouTube @<id>")."""
+    sys.path.insert(0, os.path.join(ROOT, "Tools", "DetectionLab"))
+    os.environ["HOLD_TEST"] = "1"; os.environ["HOLD_MULTIGENRE"] = "1"
+    import reader_distill as rd
+    held_channels, held_guids = rd.multigenre_held()
+    test_guids, test_titles, test_shows = rd.test_held()
+    return rd, held_channels | rd.HIS_CHANNELS, held_guids, test_guids, test_titles, test_shows
+
+
+def mid(a):
+    rd, held_channels, held_guids, test_guids, test_titles, test_shows = held_sets()
+    counts, cands, seen = collections.Counter(), [], set()
+    for path in a.pools.split(","):
+        for e in json.load(open(path)):
+            if not e["sents"]:
+                continue
+            if e["guid"] in seen:
+                counts["duplicate"] += 1
+                continue
+            seen.add(e["guid"])
+            ch = e["show"].removeprefix("YouTube @")
+            if (e["guid"] in held_guids or ch in held_channels or e["guid"] in test_guids
+                    or rd.norm(e["title"]) in test_titles or rd.show_key(e["show"]) in test_shows
+                    or names_his_show(e["title"])):
+                counts["held out"] += 1
+                continue
+            if e["sents"][-1]["end"] < 2 * a.zone + 60:
+                counts["too short for a mid zone"] += 1
+                continue
+            hits, ws = mid_windows(e["sents"], e.get("labels"), a.zone, a.context)
+            if not ws:
+                counts["no unmarked mid cue"] += 1
+                continue
+            counts["candidate"] += 1
+            cands.append(dict({k: e.get(k, "") for k in ("guid", "show", "title", "genre", "sents")},
+                              pattern="mid", hits=hits, windows=ws))
+        print(f"   {os.path.basename(os.path.dirname(path))}: {dict(counts)}", flush=True)
+    by = collections.defaultdict(list)
+    for e in sorted(cands, key=lambda e: (-len(e["windows"]), h(e["guid"]))):
+        by[e["show"]].append(e)
+    chans = sorted(by, key=h)
+    picked, total, k = [], 0, 0
+    while total < a.windows and k < a.per_channel:
+        for c in chans:
+            if k < len(by[c]) and total + len(by[c][k]["windows"]) <= a.windows:
+                picked.append(by[c][k]); total += len(by[c][k]["windows"])
+        k += 1
+    sb_windows = total
+    if a.sporc_windows > 0:
+        picked += mid_sporc(a, rd, held_channels, held_guids, test_guids, test_titles, test_shows)
+    os.makedirs(a.out, exist_ok=True)
+    n, big, nbytes = 0, 0, 0
+    with open(os.path.join(a.out, "batch-input.jsonl"), "w") as f:
+        for e in picked:
+            lines = [(s_["text"], s_["start"], s_["end"]) for s_ in e["sents"]]
+            for w in e["windows"]:
+                body = dr.request_body("teacher", 2048, dr.user_prompt(e, lines, w), "why-first")
+                line = json.dumps({"custom_id": f"{e['guid']}|{w[0]}|{w[1]}", "method": "POST",
+                                   "url": "/v1/chat/completions", "body": body})
+                big += len(line.encode()) > WARN_BYTES
+                nbytes += len(line.encode()) + 1
+                f.write(line + "\n")
+                n += 1
+    json.dump([{k2: e[k2] for k2 in ("guid", "show", "title", "genre", "sents", "pattern", "hits", "windows")}
+               for e in picked], open(os.path.join(a.out, "episodes.json"), "w"))
+    print(f"candidates: {dict(counts)}")
+    print(f"{len(picked)} episodes ({len({e['show'] for e in picked})} channels), {n} windows "
+          f"({big} over {WARN_BYTES} bytes, {nbytes / 1e6:.1f} MB), {sum(len(e['hits']) for e in picked)} cue hits "
+          f"→ {a.out}/batch-input.jsonl")
+    src = collections.Counter("sporc" if e["guid"].startswith("sporc") or not e["guid"].startswith("sponsorblock:") else "sb"
+                              for e in picked for _ in e["windows"])
+    print(f"windows by source: {dict(src)} (SponsorBlock pools {sb_windows})")
+    g = collections.Counter(e.get("genre") or "?" for e in picked)
+    print("genres:", ", ".join(f"{k2} {v}" for k2, v in g.most_common(12)))
+
+
+def mid_sporc(a, rd, held_channels, held_guids, test_guids, test_titles, test_shows):
+    """Pass 75: the SPoRC part of `mid` — every sporc66 episodes*.json episode (none labelled by people, so every mid
+    cue counts), <= 90 min, not in --skip (earlier teacher batches), not held out; round-robin over SPoRC genres,
+    sponsor-richest first within a genre, at most --per-channel episodes a show, until --sporc-windows windows.
+    Two passes so only the chosen episodes' sentences stay in memory."""
+    skip = set()
+    for path in filter(None, a.skip.split(",")):
+        skip |= {e["guid"] for e in json.load(open(path))}
+    files = sorted(f for f in os.listdir(D) if re.fullmatch(r"episodes(-\d+)?\.json", f))
+    counts, cands, seen = collections.Counter(), collections.defaultdict(list), set()
+    for name in files:
+        for e in json.load(open(os.path.join(D, name))):
+            if not e["sents"] or e["sents"][-1]["end"] > 5400 or e["guid"] in seen:
+                continue
+            seen.add(e["guid"])
+            if e["guid"] in skip:
+                counts["already sent to a teacher"] += 1
+                continue
+            if (e["guid"] in held_guids or e["show"].removeprefix("YouTube @") in held_channels or e["guid"] in test_guids
+                    or rd.norm(e["title"]) in test_titles or rd.show_key(e["show"]) in test_shows
+                    or names_his_show(e["title"])):
+                counts["held out"] += 1
+                continue
+            hits, ws = mid_windows(e["sents"], None, a.zone, a.context)
+            if not ws:
+                counts["no mid cue"] += 1
+                continue
+            counts["candidate"] += 1
+            cands[e.get("genre") or "?"].append((-len(ws), h(e["guid"]), e["guid"], e["show"], len(ws)))
+        print(f"   sporc66/{name}: {dict(counts)}", flush=True)
+    order = {g: sorted(v) for g, v in cands.items()}
+    chosen, per_show, k, total = set(), collections.Counter(), collections.Counter(), 0
+    genres = sorted(order)
+    while total < a.sporc_windows and any(k[g] < len(order[g]) for g in genres):
+        for g in genres:
+            while k[g] < len(order[g]):
+                _, _, guid, show, nw = order[g][k[g]]
+                k[g] += 1
+                if per_show[show] >= a.per_channel or total + nw > a.sporc_windows:
+                    continue
+                chosen.add(guid); per_show[show] += 1; total += nw
+                break
+    out = {}
+    for name in files:
+        for e in json.load(open(os.path.join(D, name))):
+            if e["guid"] in chosen and e["guid"] not in out:
+                hits, ws = mid_windows(e["sents"], None, a.zone, a.context)
+                out[e["guid"]] = dict({k2: e.get(k2, "") for k2 in ("guid", "show", "title", "genre", "sents")},
+                                      pattern="mid", hits=hits, windows=ws)
+    print(f"   SPoRC: {dict(counts)}; chose {len(out)} episodes, {total} windows", flush=True)
+    return sorted(out.values(), key=lambda e: h(e["guid"]))
+
+
 def answers(path, eps):
     """({guid: [(first, last, label), …]} with episode line numbers, {guids with >= 1 answered window}).
     Pass 69: an episode a teacher answered with no parts is answered (it found nothing), not missing."""
@@ -416,8 +600,17 @@ def main():
     en.add_argument("out")
     en.add_argument("--edge", type=float, default=240.0, help="seconds at each end of the episode")
     en.add_argument("--pools", default=",".join(SB_POOLS))
+    md = sub.add_parser("mid")
+    md.add_argument("out")
+    md.add_argument("--windows", type=int, default=4000)
+    md.add_argument("--context", type=int, default=60, help="sentences each side of a cue hit")
+    md.add_argument("--zone", type=float, default=600.0, help="seconds from either end that are not mid-episode")
+    md.add_argument("--per-channel", type=int, default=2)
+    md.add_argument("--pools", default=",".join(SB_POOLS))
+    md.add_argument("--sporc-windows", type=int, default=0, help="SPoRC windows on top of the SponsorBlock pools' (0: none)")
+    md.add_argument("--skip", default="", help="episodes.json files of earlier teacher batches (left out of the SPoRC part)")
     args = ap.parse_args()
-    {"build": build, "labels": labels, "patterns": patterns, "ends": ends}[args.cmd](args)
+    {"build": build, "labels": labels, "patterns": patterns, "ends": ends, "mid": mid}[args.cmd](args)
 
 
 if __name__ == "__main__":

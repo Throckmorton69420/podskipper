@@ -1,8 +1,57 @@
-# PodSkipper — Handoff (Pass 74, 29 November 2026: two Reader routes falsified against pre-registered bars — edge v2 on finalv7pu (folds Sens 92.0 at the shipped Spec, multi-genre 80.0, τ unstable) and the v7pu+v8 ensemble (Hard 98 but folds Spec down); nothing ships, ens2 + edge with a fixed τ also falsified (base Spec); route 2 audio parked (AUC 0.56 on misses); the 11 test stay unread; Pass 73, 26–28 November 2026: v8 (PU + agreed `ends` labels) passes rule v6 but not the clinical bar, outros unchanged; edge re-scorer fails rule v6 on 11-test show cut; Kaggle account B runs the `ends` teacher (ends-gemma), ends-q36 ready for account A after the reset, kaggle_auto queue alert instead of re-push, the label veto would drop outros, edge decoder falsified; Pass 72, 26 November 2026: heroBlur hero cards, the Reader's ceiling is SponsorBlock's partial labels, partial-label retrain queued; Pass 71, 26 November 2026: the Reader is one pair again — finalv4 under ship rule v6, detector 67; Up Next rows open their episode page; Pass 70, 25 November 2026: Import in every model row, SSD plug-and-play, Core AI read from the SSD, Reader policy follows the detector, 27.3 from the binaries, hardware-only phone list, ship rule v6, Reader v6 started; Pass 69: teacher labels on the three failing patterns, v5 — the four Readers stay; Pass 68: clean benchmark, v4; Pass 67: multi-genre benchmark, distillation v2/v3; Pass 66: four Readers)
+# PodSkipper — Handoff (Pass 75, 30 November 2026: route 2 park confirmed out of sample (audio AUC 0.58 on held-out misses); multi-genre misses are mostly within-read context gaps; the all-views Reader pilot falsified; a 6,648-window mid-episode dual-teacher Kaggle batch staged, leak-clean, not launched; Pass 74, 29 November 2026: two Reader routes falsified against pre-registered bars — edge v2 on finalv7pu (folds Sens 92.0 at the shipped Spec, multi-genre 80.0, τ unstable) and the v7pu+v8 ensemble (Hard 98 but folds Spec down); nothing ships, ens2 + edge with a fixed τ also falsified (base Spec); route 2 audio parked (AUC 0.56 on misses); the 11 test stay unread; Pass 73, 26–28 November 2026: v8 (PU + agreed `ends` labels) passes rule v6 but not the clinical bar, outros unchanged; edge re-scorer fails rule v6 on 11-test show cut; Kaggle account B runs the `ends` teacher (ends-gemma), ends-q36 ready for account A after the reset, kaggle_auto queue alert instead of re-push, the label veto would drop outros, edge decoder falsified; Pass 72, 26 November 2026: heroBlur hero cards, the Reader's ceiling is SponsorBlock's partial labels, partial-label retrain queued; Pass 71, 26 November 2026: the Reader is one pair again — finalv4 under ship rule v6, detector 67; Up Next rows open their episode page; Pass 70, 25 November 2026: Import in every model row, SSD plug-and-play, Core AI read from the SSD, Reader policy follows the detector, 27.3 from the binaries, hardware-only phone list, ship rule v6, Reader v6 started; Pass 69: teacher labels on the three failing patterns, v5 — the four Readers stay; Pass 68: clean benchmark, v4; Pass 67: multi-genre benchmark, distillation v2/v3; Pass 66: four Readers)
 
 Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X67-01…08: his 17 Nov runbook; checklist at the end of TASKS.md), the **Pass 66 overlay** (X66-01…04, G: the first batch of his 16 Nov mission; checklist and what is still open at the end of TASKS.md), the **Pass 65 overlay** (X65-01…05, G: his 14 Nov continuation prompt, Parts 1 and 2; checklist at the end of TASKS.md), the **Pass 64 overlay** (X64-01…07, G: one row per objective of his 13 Nov message; checklist in TASKS.md), the **Pass 63 overlay** (X63-01…08, G: one row per workstream of his 10 Nov message) and [MODEL-TEST §9](MODEL-TEST.md), the **Pass 62 overlay** (X62-A1…A6, B1…B5, G: Part A = his 8 Nov phone run, Part B = the carried-forward backlog), the **Pass 60 overlay** (X60-01…04), the **Pass 59 overlay** (X59-01…09) and [MODEL-TEST](MODEL-TEST.md) (§8: the phone test), the **Pass 58 overlay** (X58-01…08), the [Pass 58 evidence](evidence/2026-11-05-pass58.md), the **Pass 57 overlay** (X57-01…12), the [Pass 57 evidence](evidence/2026-11-04-pass57.md), the **Pass 56 overlay** (X56-01…08), the [Pass 56 evidence](evidence/2026-10-31-pass56.md), the **Pass 55 overlay** (X55-01…09), the [Pass 55 evidence](evidence/2026-10-31-pass55.md), the **Pass 54 overlay** (X54-01…08), the [Pass 54 evidence](evidence/2026-10-30-pass54.md), the **Pass 53 overlay** (X53-01…11), **Pass 52 overlay** (X52-01…04), **Pass 51 overlay** (X51-01…05), **Pass 50 overlay** (X50-01…05), **Pass 49 overlay** (X49-01…05), **Pass 48 overlay** (X48-01…05) and **Pass 47 overlay** (X47-01…09) at its top, then older overlays and the base rows — and the [Pass 50](evidence/2026-10-28-pass50.md), [Pass 49](evidence/2026-10-28-pass49.md), [Pass 48](evidence/2026-10-28-pass48.md) and [Pass 47](evidence/2026-10-28-pass47.md) evidence. Then the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md) and [Implementation Plan](../IMPLEMENTATION-PLAN.md).
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
+
+## 1z11. Pass 75 (30 Nov; his Pass 75 prompt: out-of-sample route 2 verdict, mid-episode structural pilot, dual-teacher batch staging)
+
+- **Stage 1, route 2 out of sample: PARK CONFIRMED** (pre-registered `build/p75/r2-oos-prereg.md`, one run, no retuning).
+  Census fixed (pool `show` is "YouTube @<id>"): 340 usable episodes from the held-out multi-genre channels, outside
+  both benchmarks, 60 channels, 355.5 h. `build/p75/r2_oos_probe.py` (detached, 1,192 s, 0 episodes skipped; a
+  skip-and-log guard was added for empty rows / bad audio and never fired) → `build/p75/r2oos/probe.json`: mid A 11,948,
+  mid C 254,513, **missed A 2,294 sentences (5,884 s)**, powered.
+
+  | | AUC all mid A vs C | AUC on misses | missed A s recovered @ 0.3 s/h C | τ |
+  |---|---|---|---|---|
+  | P audio (sb65-trained → OOS) | 0.662 | **0.583** | 18 (0.3 %) | 0.645 |
+  | S audio (3-fold channel CV) | 0.595 | 0.468 | 1 (0.0 %) | 0.772 |
+  | P text+audio | 0.972 | 0.855 | 232 (3.9 %) | 0.815 |
+  | S text+audio | 0.957 | 0.780 | 225 (3.8 %) | 0.764 |
+
+  Calibration divergence: P text+audio ranks misses better than S (0.855 vs 0.780, τ 0.815 vs 0.764), but both
+  recover the same ~3.9 % at the budget, so neither the ranking nor the calibration gap matters for the verdict.
+- **Stage 2A diagnostic** (`build/p75/mg_miss_diag.py` → `mg-miss-diag.json`; finalv7pu rows cached in
+  `build/p75/mgrows`). Of missed mid-episode sponsor seconds (clean 1,667 / p67 2,080): **inside a read the detector
+  partly cut, with the Reader's own p_skip < 0.2: 43 % / 32 %**; the whole read blind (label/teacher coverage) 11 % /
+  22 %; the row says skip but the detector dropped it 14 % / 20 %; in partly cut reads 57 % / 47 % of interior
+  misses have no sponsor cue within 40 s. Dominant mode = within-read context: the Reader catches the cue and calls
+  the rest of the read show.
+- **Stage 2A pilot, pre-registered in `build/p75/architecture-decision.md`: FALSIFIED.** Inference-only: each
+  sentence gets the mean of every window that encodes it (V1, no extra encoder cost) or of two window grids (V2).
+  Gate 0 passed (Python pair vs Swift rows 6.5e-6 over 313 episodes; centre cuts reproduce 113/113, 200/200).
+  Clean Sens 79.94 → **79.07 / 78.55**, p67 85.68 → **85.45 / 85.23**, show cut down (clean 561.9 → 559.9 / 488.8 s).
+  More views = a more conservative pair. G3 (LabBench) not measurable this way: Swift splits the bench samples into
+  other lines than `lab-bench dump` (finalv7pu native: Basic 93, Hard 97 16/17). Not re-tried.
+- **Stage 2B, mid-episode dual-teacher batch staged, NOT launched** (`build/p75/teacher/mid`). New
+  `sporc_teacher_batch.py mid`: an unmarked mid-episode sponsor cue (MIDCUE) in a SponsorBlock pool episode, or any
+  mid cue in SPoRC, ±60 sentences, merged, ≤ 2 episodes a channel/show, SPoRC round-robin over its genres, earlier
+  teacher batches skipped. **6,648 windows (364 SponsorBlock-pool, 6,284 SPoRC), 5,390 episodes, 4,189
+  channels/shows, 86.6 MB, 12 genres ~340 windows each, 7 windows > 65 KB.** Only 572 pool episodes have an
+  unmarked mid cue (716 windows), so SPoRC fills the budget. Leakcheck `build/p75/batch_leakcheck.py` (bench files +
+  HOLD_MULTIGENRE + HOLD_TEST + his shows, three channel normalisations, negative control caught a planted
+  channel): first build had **2 titles naming his shows** (regex false positives); the builder now drops them,
+  rebuilt, **0 on all 11 checks** (`build/p75/teacher/mid/leakcheck.txt`). Estimated from Pass 69/73 rates (Gemma
+  3.4 s + 0.88 s/KB, Qwen 0.9 s + 0.30 s/KB per window): **account B Gemma first 4,400 windows ≈ 18.1 h + setup ≈
+  20 GPU-h; account A Qwen all ≈ 8.9 h + Gemma last 2,248 ≈ 9.3 h + setup ≈ 20 GPU-h; ≈ 40 of 60.** Launch scripts
+  `build/p75/teacher/run-mid-{gemma-account-b,q36-account-a,gemma-account-a}.sh` refuse to start below their quota
+  floor (reset 2026-12-05T00:00Z). For `labels` use `--no-veto-patterns mid` (the four-Reader veto would drop exactly
+  these reads). Not dry-run past staging: no answers exist yet.
+- Noted, not changed: `ends` picks compared `e["show"]` to bare channel ids, so it could include held-out channels;
+  training's `external_episodes()` strips the prefix and holds them out, so nothing leaked, at most some GPU time.
+- Tests (fresh, after the last edit): `build/p73/test_kaggle_auto.py` 2/2, `test_weak_over_show.py` 1/1,
+  `test_max_sessions.py` 1/1, `build/p74/test_edge2.py` 5/5, new `build/p75/test_mid_batch.py` 6/6.
+- Nothing phone-verified; no app code, no shipped weights, no upload, the 11 test episodes untouched.
 
 ## 1z10. Pass 74 (29 Nov; his Pass 74 prompt: independent architecture appraisal, falsification pilot, full evaluation)
 
