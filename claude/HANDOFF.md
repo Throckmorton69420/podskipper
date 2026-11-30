@@ -13,7 +13,7 @@ windows; `ionisger/podskipper-run-mid-gemma-b-b` QUEUED ≥ 75 min — capacity,
 Qwen, all 6,648; RUNNING), `mid-gemma-a` PID 77629 (waits on 77621). Logs `build/p75/teacher/mid-*-kaggle.log`. Next
 after both: `sporc_teacher_batch.py labels … --no-veto-patterns mid` → retrain → rule v6 + clinical.
 
-**Phase B — app (code 726243e, pushed alone; IPA run in progress at push).** Diagnostics read as inert data with
+**Phase B — app (code 726243e, pushed alone; IPA run 46439914367 succeeded).** Diagnostics read as inert data with
 `python3 -I` slices only.
 - *Position reverting* (trace: `play from 3 s`, 23 min, call → `restarted after format change` at 3.1 s; 3,827 → 1,872 s):
   `AudioEngine.lastMeasuredTime` was set only by play/pause/stop, so once iOS stopped the engine (`lastRenderTime` nil)
@@ -46,7 +46,13 @@ after both: `sporc_teacher_batch.py labels … --no-veto-patterns mid` → retra
   testPass76HeroButtons, testPass76ExcludeShow) on iPhone 16 Pro iOS 27.2 `A445E4D5-AF9E-486E-A1D8-5D069BBCEA49`;
   device build succeeded, the same 7 warnings as Pass 71, none in touched files. Screenshots `build/p76/shots/`.
 
-**Phase C — Reader.** See `build/p76/architecture-decision.md` (pre-registered) and the result below.
+**Phase C — Reader: trained stage-2 context layer over frozen finalv4 — FALSIFIED as pre-registered (informative).**
+Gate L 0/11 (1,752 SponsorBlock pool episodes, 338 shows, minus finalv4's stage-2 68); Gate 0 113/113 + 200/200. Clean
+multi-genre: finalv4 80.28 / Spec 99.826 / PPV 95.42 / LR+ 460.5 / show 569.9 s → **S2-GRU 84.91** / 99.666 / 92.00 / 254.1 /
+1,092.3 s; **S2-TCN 83.86** / 99.683 / 92.29 / 264.7 / 1,035.7 s. p67: 86.68 (1,481.4 s) → 89.98 (1,851.7 s) / 90.96 (2,297.3 s).
+First candidate past four's 80.75, but show cut ≈ 1.8× → fails C1/C2; not retuned. Base A recall 92.5 % on the pool vs
+76.9 % on the benchmark. Next, pre-registered first: stage 2 at finalv4's show-cut rate (PROMO_W 1, threshold fixed on
+pool val), and the Kaggle mid-episode labels. Details `build/p76/architecture-decision.md`.
 
 ## 1z11. Pass 75 (30 Nov; his Pass 75 prompt: out-of-sample route 2 verdict, mid-episode structural pilot, dual-teacher batch staging)
 

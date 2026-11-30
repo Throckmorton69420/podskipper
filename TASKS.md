@@ -450,4 +450,11 @@ No IPA size cap any more (his words: the Reader/IPA can be several GB, packaged 
 - [x] Choice: a trained stage-2 episode-level context layer over the frozen finalv4 pair (S2-GRU, S2-TCN), CPU < 5 ms per episode, < 0.5 MB.
 - [x] Gate L: `build/p75/batch_leakcheck.py build/p76/s2/pool` → 1,752 episodes, 338 shows, **0 on all 11 checks**. Gate 0: 113/113 + 200/200.
 - [x] Pilot detached: `build/p76/s2-run.log` (PID in `.pid`), features on the SSD `p76-s2/`; result `build/p76/s2/result.json`.
+- [x] **Result — both configs FAIL C1/C2 (informative):** clean Sens 84.91 (GRU) / 83.86 (TCN) vs finalv4 80.28, p67 89.98 / 90.96 vs 86.68, but show seconds cut 1,092 / 1,036 vs 570 (clean) and 1,852 / 2,297 vs 1,481 (p67). Not retuned. Nothing ships.
+
+## Still open after Pass 76
+- Phone: the four Pass 76 fixes on the 726243e IPA (position after a call/format change, removing the playing episode, Exclude from Automatic Ad-Skipping, hero Follow/Play).
+- Kaggle teacher batch running → labels → retrain → rule v6 + clinical.
+- Stage 2 at an equal show-cut operating point (pre-register first); a passing config then needs the Swift port + LabBench.
+- No Reader candidate clears the clinical bar yet; finalv4 stays shipped.
 - [x] Python lab tests fresh: 2/2, 1/1, 1/1, 5/5, 6/6, new `build/p76/test_s2_pilot.py` 4/4.

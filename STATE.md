@@ -12,12 +12,13 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 2. **Reader quality (D05):** shipped finalv4 pair. Open gap: clean multi-genre Sens ≈ 80.3 vs four 80.75. Misses are
    mostly within partly cut reads (context, 43 % / 32 %) and whole reads never seen (labels, 11 % / 22 %).
 3. **Labels lever (running):** mid-episode dual-teacher batch on Kaggle since 30 Nov 06:24 (see Next).
-4. **Context lever (piloted Pass 76):** stage-2 episode-level layer over frozen finalv4 — `build/p76/s2/result.json`.
+4. **Context lever (Pass 76 pilot, falsified as pre-registered):** stage 2 over frozen finalv4 lifts clean Sens
+   80.28 → 84.91 (GRU) / 83.86 (TCN) but ≈ 1.8× show cut. Next: same layer at finalv4's show-cut rate, pre-registered.
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
 ## Verified (command → result)
-- Pass 76 code **726243e** (pushed alone, 63e6351..726243e; "Build unsigned IPA" in progress at push):
+- Pass 76 code **726243e** (pushed alone, 63e6351..726243e; "Build unsigned IPA" run 46439914367 **success**):
   `./Scripts/unit-test.sh` → **726 / 0 failures / 3 skipped**; `./Scripts/uitest.sh <17 tests> p76gate "iPhone 16 Pro"`
   → **17 / 17** (sim `A445E4D5-AF9E-486E-A1D8-5D069BBCEA49`, iOS 27.2); `./Scripts/device-build.sh` → BUILD SUCCEEDED,
   same 7 warnings as Pass 71, none in touched files. Regression check: Pass76AudioTests fail with the fix removed.
@@ -28,13 +29,13 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   test_mid_batch 6/6, test_s2_pilot 4/4.
 
 ## Next / in progress
-- Kaggle (detached, don't sleep-poll): `mid-q36` PID 77621 (A, RUNNING), `mid-gemma-b` PID 77615 (B, QUEUED at 07:41),
+- Kaggle (detached, don't sleep-poll): `mid-q36` PID 77621 (A, RUNNING), `mid-gemma-b` PID 77615 (B, still QUEUED 376 min at 12:42 — Kaggle capacity; not re-pushed),
   `mid-gemma-a` PID 77629 (A, waits for 77621). Logs `build/p75/teacher/mid-*-kaggle.log`. When both teachers are done:
   `sporc_teacher_batch.py labels build/p75/teacher/mid build/p75/teacher/mid-gemma-all.jsonl
   build/p75/teacher/mid-q36/batch-output.jsonl build/p75/weak/mid-agree.json --show-veto 0.85 --no-veto-patterns mid`,
   then the v7pu recipe + `WEAK_OVER_SHOW=1` → rule v6 + `build/p72/clinical.py`.
-- Phase C pilot (detached): `build/p76/s2-run.log` → `build/p76/s2/result.json`; verdict goes in
-  `build/p76/architecture-decision.md`. A passing config needs the Swift port + LabBench (C3) before anything ships.
+- Stage 2 equal-show-cut test: PROMO_W 1, operating point fixed on the pool's val shows to finalv4's show-cut rate, same
+  C1/C2 bars; features already on the SSD (`p76-s2/`), TCN trains in ~5 min. Pre-register in `build/p76/` first.
 
 ## Blocked / waiting on him
 - Phone checks (above). Gemma inference is banned on this Mac (froze/rebooted it); Gemma runs only on Kaggle.
@@ -43,6 +44,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Edge/decoder stages on a near-clone base: multi-genre 80.0 ± 0.3 every time (P72–P74). Near-clone ensembles share
   ~97 % of missed seconds (P72). Learned decoder C1 trades Spec for Sens (P72). 4× FP penalty: wrong direction (P72).
 - Averaging the Reader's window views (V1/V2, P75): more conservative, Sens down on both benchmarks.
+- Stage 2 trained with PROMO_W 2 + PU at its natural threshold (P76): Sens +3.6–4.6 pt but show cut ≈ 1.8×.
 - Route 2 audio side features: AUC 0.56 in sample (P74), 0.58 out of sample (P75).
 - SPoRC + SponsorBlock title joins: 38 episodes (P65). A local 4B teacher: 64.5 vs Reader 91.8 (P65).
 - Simulator can't run 27.3 binaries (arm64e). coreai-build crashes for the Neural Engine; compile for the GPU.

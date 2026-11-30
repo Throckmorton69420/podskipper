@@ -55,3 +55,31 @@ Reported, not bars: Spec/PPV/LR+/LR− on both, base-missed mid A seconds recove
   the teacher labels now running on Kaggle (whole-read coverage), then an end-to-end retrain with cross-window context
   (CTX over episode-level vectors inside training) or a stronger encoder.
 - No retuning after scoring; one run per config; the 11 test episodes are not read.
+
+## Result (30 Nov, one run per config, `build/p76/s2_pilot.py run` → `build/p76/s2/result.json`, log `build/p76/s2-run.log`)
+Gate L 0 on 11 checks (1,752 episodes, 338 shows); Gate 0 113/113 + 200/200 (the Python finalv4 pair's cuts = the
+cached Swift cuts, so "base (python)" equals finalv4 to the second). Split 1,548 train / 204 val (46 val shows).
+Caveat measured: finalv4's A-sentence recall is **92.45 % on the pool's val shows vs 76.88 % on clean multi-genre** —
+the pool is easier for the base (weakly in sample and/or a different mix), as anticipated.
+
+| engine | clean Sens | Spec | PPV | LR+ | LR− | show s cut (≤ 569.9) | p67 Sens | p67 show s cut (≤ 1,542.2) | p67 LR+ |
+|---|---|---|---|---|---|---|---|---|---|
+| finalv4 | 80.28 | 99.826 | 95.42 | 460.5 | 0.198 | 569.9 | 86.68 | 1,481.4 | 338.8 |
+| S2-GRU (0.16 M, 11 epochs, 2.6 h CPU) | **84.91** | 99.666 | 92.00 | 254.1 | 0.151 | 1,092.3 | **89.98** | 1,851.7 | 281.3 |
+| S2-TCN (0.10 M, 6 epochs, 5 min CPU) | **83.86** | 99.683 | 92.29 | 264.7 | 0.162 | 1,035.7 | **90.96** | 2,297.3 | 229.2 |
+
+**Both FAIL C1 and C2** (Sens clears the bar on both benchmarks — clean > 80.75 by 3–4 points, the first candidate to
+do so — but show seconds cut rise ≈ 1.8–1.9× on clean and 1.25–1.55× on p67, so Spec/PPV/LR+ fall). C3 not measured.
+Inference cost is negligible (stage 2 + Swift detector for 313 episodes: 22–25 s). Nothing ships; no retuning.
+
+**Diagnosis.** The trained context layer moves a lot of missed sponsor time into cuts (+686 s clean, +925 s p67 for GRU)
+— the context gap is real and learnable — but at this operating point it pays ≈ 0.76 s of show for every sponsor second
+gained on clean. Two causes are visible in the setup, not tuned: (1) the loss weights sponsor sentences ×2 (`PROMO_W`)
+and the PU marginal lets unmarked show be "any unmarked kind", both pushing probability mass toward skipping; (2) the
+pool's base recall (92 %) is far above the benchmark's (77 %), so the layer learned on easier inputs. Whether stage 2 is a
+better *frontier* (not just a more aggressive point) is not answered by this pre-registration and was not looked at.
+
+**Next (pre-register before running; this family has used its 2 configs this pass):** an equal-show-cut comparison —
+stage 2 with `PROMO_W` 1 and its operating point fixed on the pool's val shows to finalv4's show-cut rate there (no
+benchmark look), judged by the same C1/C2 bars; and, independently, the mid-episode teacher labels now running on Kaggle,
+which address the pool-vs-benchmark gap at the source.
