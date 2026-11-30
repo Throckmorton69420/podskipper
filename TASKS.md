@@ -406,8 +406,10 @@ No IPA size cap any more (his words: the Reader/IPA can be several GB, packaged 
 - [x] **Stage 3A not run**: no pilot cleared its bars, so the 11 test episodes stay unread. Nothing shipped; no Sources/ or Resources/Detection/ change. Verdict and next tests in `architecture-decision.md` §8: edge-stage τ stability (fixed τ 0.9), ens2 as the edge stage's base (Hard 98, multi-genre LR+ 545), and a mid-episode signal for multi-genre (route 2; needs his OK for the >1 GB pool audio plus Sources/).
 - [x] Stage 3B: TASKS, HANDOFF §1z10 (and the stale §1z9 header/footer), REQUEST-CATALOG X74-01…03; tests `build/p73/test_kaggle_auto.py`, `test_weak_over_show.py`, `test_max_sessions.py`, new `build/p74/test_edge2.py` (4 tests).
 
+- [x] **Follow-up (his 29 Nov "Yes, run it here"): ens2 base + edge v2 with τ fixed at 0.9, pre-registered §9 before running — falsified** (`BASE=ens2 TAU_FIXED=0.9 NAME=ens2edge build/p74/edge2_pilot.py run`, 444 s → `build/p74/pilot-ens2edge.txt`; the pilot gained BASE/TAU_FIXED/NAME options, defaults reproduce edge2's and ens2's verdicts). 60 non-test folds: Sens **91.78** (ens2 89.99), Spec 99.840 (show cut 437.9 vs finalv4 398.4 s; ens2 429.0), PPV 97.81, LR+ 572; multi-genre 79.97 (LR+ 545); **Hard 98 17/17**, Basic 93; τ 0.9 on all folds. FAIL P2, P3, P4, P6. With τ fixed the stage is stable and adds +1.79 pt for +8.9 s; the base has no Spec room (99% Invisible +13.3 s/h).
+
 ## Still open after Pass 74
 - No Reader candidate clears the clinical bar. Folds best: edge v2 (Sens 92.01 at finalv4's Spec less 0.1 s; τ unstable). Multi-genre stuck at 80.0 ± 0.3 across all candidates (mid-episode misses). Hard 98: only ens2.
-- Next pre-registrable test: ens2 + edge v2 with τ fixed at 0.9, on the same 60 + 113 + Basic/Hard, with the 11 test unread until a pilot passes.
+- ens2 + edge v2 (τ 0.9) tested and falsified (base Spec). Neither base satisfies every bar: v7pu has the Spec room but Hard 97; ens2 has Hard 98 but no Spec room. The 11 test stay unread.
 - Route 2 (whole-episode acoustic side features) needs his OK for the SponsorBlock-pool audio download (> 1 GB) and a Sources/ change.
 - Nothing phone-verified; Pass 74 changed no app code and no shipped weights.
