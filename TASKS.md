@@ -430,3 +430,24 @@ No IPA size cap any more (his words: the Reader/IPA can be several GB, packaged 
 - Untried lever for the context gap: a trained episode-level context layer (tagger `CTX > 0`), a training run.
 - Nothing phone-verified; Pass 75 changed no app code and no shipped weights.
 
+
+# Pass 76 (30 Nov; his Pass 76 prompt: break recurring loops, ship app fixes, break the Reader ceiling)
+
+## Phase A — Kaggle mid-episode teacher batch (his explicit go-ahead in the prompt)
+- [x] **Live quota checked** (not guessed): both accounts 30.00 / 30.00 GPU-h, used 0, refreshAt 2026-12-05 (the *next* reset; Pass 75 misread it as a wait date). No running kernels on either account (A's last `ends-gemma-a-b` COMPLETE; B's `ends-gemma2-b` CANCEL_ACKNOWLEDGED).
+- [x] Budget: all three scripts ≈ 40 GPU-h (B 20, A 10 + 10) → ≈ 20 left (≥ 15) → **all three launched**, none deferred. Stale "wait for the 2026-12-05 reset" text and "NOT LAUNCHED" headers fixed in `build/p75/teacher/run-mid-*.sh` (zsh -n clean; a backticked `kaggle quota` that would have run as a command substitution removed).
+- [x] Detached (`Tools/ReaderData/detach.py`): `mid-gemma-b` PID 77615 (B, Gemma-4-31B, first 4,400 windows; notebook `ionisger/podskipper-run-mid-gemma-b-b`, QUEUED ≥ 75 min at last check — capacity, not re-pushed); `mid-q36` PID 77621 (A, Qwen3.6-35B-A3B, all 6,648; `throck/podskipper-run-mid-q36-b` RUNNING after 5 min); `mid-gemma-a` PID 77629 (A, Gemma, last 2,248; waits on PID 77621 so A runs one GPU job at a time). Logs `build/p75/teacher/mid-*-kaggle.log`. Not sleep-polled.
+- [ ] After both teachers: `sporc_teacher_batch.py labels build/p75/teacher/mid build/p75/teacher/mid-gemma-all.jsonl build/p75/teacher/mid-q36/batch-output.jsonl build/p75/weak/mid-agree.json --show-veto 0.85 --no-veto-patterns mid`, then a retrain through rule v6 + clinical.
+
+## Phase B — app fixes (code 726243e, pushed alone)
+- [x] **Playback position reverting** — root cause confirmed in the trace and code (stale `lastMeasuredTime` after a resume, copied by non-rendering ticks, restarted from by the format-change handler). Fixed in `AudioEngine.currentTime` + `PlayerEngine.tick()`. **unit** (real engine; fails without the fix). **phone: open**.
+- [x] **Removal crash path** — list rows leave with their swipe (`isInQueue` live: Up Next, Home, Playing Next); Playing Next's reorder mode deferred. **unit + UI** (removes the playing episode on three screens while playing). Exact UIKit assertion unsymbolicated. **phone: open**.
+- [x] **Exclude from Automatic Ad-Skipping** — switch + show menu, all kinds, all automatic ad-finding, Find Ads kept, legacy Ads: Off → excluded, CloudKit both ways, store migration on a pre-76 copy. **unit + UI**. **phone: open**.
+- [x] **27.3 hero cards / short play label** — Follow + play real buttons, `shortFallback` on hero cards and the show page. **UI + screenshots** (`build/p76/shots/`, inspected).
+- [x] Gates: unit 726/0/3; UI 17/17; device build OK (7 pre-existing warnings, none in touched files).
+
+## Phase C — Reader (pre-registered `build/p76/architecture-decision.md`)
+- [x] Choice: a trained stage-2 episode-level context layer over the frozen finalv4 pair (S2-GRU, S2-TCN), CPU < 5 ms per episode, < 0.5 MB.
+- [x] Gate L: `build/p75/batch_leakcheck.py build/p76/s2/pool` → 1,752 episodes, 338 shows, **0 on all 11 checks**. Gate 0: 113/113 + 200/200.
+- [x] Pilot detached: `build/p76/s2-run.log` (PID in `.pid`), features on the SSD `p76-s2/`; result `build/p76/s2/result.json`.
+- [x] Python lab tests fresh: 2/2, 1/1, 1/1, 5/5, 6/6, new `build/p76/test_s2_pilot.py` 4/4.

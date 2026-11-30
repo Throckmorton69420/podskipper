@@ -1,8 +1,52 @@
-# PodSkipper — Handoff (Pass 75, 30 November 2026: route 2 park confirmed out of sample (audio AUC 0.58 on held-out misses); multi-genre misses are mostly within-read context gaps; the all-views Reader pilot falsified; a 6,648-window mid-episode dual-teacher Kaggle batch staged, leak-clean, not launched; Pass 74, 29 November 2026: two Reader routes falsified against pre-registered bars — edge v2 on finalv7pu (folds Sens 92.0 at the shipped Spec, multi-genre 80.0, τ unstable) and the v7pu+v8 ensemble (Hard 98 but folds Spec down); nothing ships, ens2 + edge with a fixed τ also falsified (base Spec); route 2 audio parked (AUC 0.56 on misses); the 11 test stay unread; Pass 73, 26–28 November 2026: v8 (PU + agreed `ends` labels) passes rule v6 but not the clinical bar, outros unchanged; edge re-scorer fails rule v6 on 11-test show cut; Kaggle account B runs the `ends` teacher (ends-gemma), ends-q36 ready for account A after the reset, kaggle_auto queue alert instead of re-push, the label veto would drop outros, edge decoder falsified; Pass 72, 26 November 2026: heroBlur hero cards, the Reader's ceiling is SponsorBlock's partial labels, partial-label retrain queued; Pass 71, 26 November 2026: the Reader is one pair again — finalv4 under ship rule v6, detector 67; Up Next rows open their episode page; Pass 70, 25 November 2026: Import in every model row, SSD plug-and-play, Core AI read from the SSD, Reader policy follows the detector, 27.3 from the binaries, hardware-only phone list, ship rule v6, Reader v6 started; Pass 69: teacher labels on the three failing patterns, v5 — the four Readers stay; Pass 68: clean benchmark, v4; Pass 67: multi-genre benchmark, distillation v2/v3; Pass 66: four Readers)
+# PodSkipper — Handoff (Pass 76, 30 November 2026: playback position no longer reverts after iOS stops the engine, the queue-removal crash path hardened, per-show Exclude from Automatic Ad-Skipping, interactive 27.3 hero cards (code 726243e); the Kaggle mid-episode teacher batch launched; a trained episode-level context layer piloted; Pass 75, 30 November 2026: route 2 park confirmed out of sample (audio AUC 0.58 on held-out misses); multi-genre misses are mostly within-read context gaps; the all-views Reader pilot falsified; a 6,648-window mid-episode dual-teacher Kaggle batch staged, leak-clean, not launched; Pass 74, 29 November 2026: two Reader routes falsified against pre-registered bars — edge v2 on finalv7pu (folds Sens 92.0 at the shipped Spec, multi-genre 80.0, τ unstable) and the v7pu+v8 ensemble (Hard 98 but folds Spec down); nothing ships, ens2 + edge with a fixed τ also falsified (base Spec); route 2 audio parked (AUC 0.56 on misses); the 11 test stay unread; Pass 73, 26–28 November 2026: v8 (PU + agreed `ends` labels) passes rule v6 but not the clinical bar, outros unchanged; edge re-scorer fails rule v6 on 11-test show cut; Kaggle account B runs the `ends` teacher (ends-gemma), ends-q36 ready for account A after the reset, kaggle_auto queue alert instead of re-push, the label veto would drop outros, edge decoder falsified; Pass 72, 26 November 2026: heroBlur hero cards, the Reader's ceiling is SponsorBlock's partial labels, partial-label retrain queued; Pass 71, 26 November 2026: the Reader is one pair again — finalv4 under ship rule v6, detector 67; Up Next rows open their episode page; Pass 70, 25 November 2026: Import in every model row, SSD plug-and-play, Core AI read from the SSD, Reader policy follows the detector, 27.3 from the binaries, hardware-only phone list, ship rule v6, Reader v6 started; Pass 69: teacher labels on the three failing patterns, v5 — the four Readers stay; Pass 68: clean benchmark, v4; Pass 67: multi-genre benchmark, distillation v2/v3; Pass 66: four Readers)
 
 Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X67-01…08: his 17 Nov runbook; checklist at the end of TASKS.md), the **Pass 66 overlay** (X66-01…04, G: the first batch of his 16 Nov mission; checklist and what is still open at the end of TASKS.md), the **Pass 65 overlay** (X65-01…05, G: his 14 Nov continuation prompt, Parts 1 and 2; checklist at the end of TASKS.md), the **Pass 64 overlay** (X64-01…07, G: one row per objective of his 13 Nov message; checklist in TASKS.md), the **Pass 63 overlay** (X63-01…08, G: one row per workstream of his 10 Nov message) and [MODEL-TEST §9](MODEL-TEST.md), the **Pass 62 overlay** (X62-A1…A6, B1…B5, G: Part A = his 8 Nov phone run, Part B = the carried-forward backlog), the **Pass 60 overlay** (X60-01…04), the **Pass 59 overlay** (X59-01…09) and [MODEL-TEST](MODEL-TEST.md) (§8: the phone test), the **Pass 58 overlay** (X58-01…08), the [Pass 58 evidence](evidence/2026-11-05-pass58.md), the **Pass 57 overlay** (X57-01…12), the [Pass 57 evidence](evidence/2026-11-04-pass57.md), the **Pass 56 overlay** (X56-01…08), the [Pass 56 evidence](evidence/2026-10-31-pass56.md), the **Pass 55 overlay** (X55-01…09), the [Pass 55 evidence](evidence/2026-10-31-pass55.md), the **Pass 54 overlay** (X54-01…08), the [Pass 54 evidence](evidence/2026-10-30-pass54.md), the **Pass 53 overlay** (X53-01…11), **Pass 52 overlay** (X52-01…04), **Pass 51 overlay** (X51-01…05), **Pass 50 overlay** (X50-01…05), **Pass 49 overlay** (X49-01…05), **Pass 48 overlay** (X48-01…05) and **Pass 47 overlay** (X47-01…09) at its top, then older overlays and the base rows — and the [Pass 50](evidence/2026-10-28-pass50.md), [Pass 49](evidence/2026-10-28-pass49.md), [Pass 48](evidence/2026-10-28-pass48.md) and [Pass 47](evidence/2026-10-28-pass47.md) evidence. Then the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md) and [Implementation Plan](../IMPLEMENTATION-PLAN.md).
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
+
+## 1z12. Pass 76 (30 Nov; his Pass 76 prompt: break recurring loops, ship app fixes, break the Reader ceiling)
+
+**Phase A — Kaggle (his explicit go-ahead).** `kaggle quota` run live: A (throck) and B (ionisger) both 30.00 GPU-h free,
+used 0; `refreshAt 2026-12-05` is the *next* weekly reset, not a wait date (Pass 75's misreading). No running kernels.
+All three staged jobs launched detached (≈ 40 GPU-h, ≈ 20 left): `mid-gemma-b` PID 77615 (B, Gemma, first 4,400
+windows; `ionisger/podskipper-run-mid-gemma-b-b` QUEUED ≥ 75 min — capacity, never re-pushed), `mid-q36` PID 77621 (A,
+Qwen, all 6,648; RUNNING), `mid-gemma-a` PID 77629 (waits on 77621). Logs `build/p75/teacher/mid-*-kaggle.log`. Next
+after both: `sporc_teacher_batch.py labels … --no-veto-patterns mid` → retrain → rule v6 + clinical.
+
+**Phase B — app (code 726243e, pushed alone; IPA run in progress at push).** Diagnostics read as inert data with
+`python3 -I` slices only.
+- *Position reverting* (trace: `play from 3 s`, 23 min, call → `restarted after format change` at 3.1 s; 3,827 → 1,872 s):
+  `AudioEngine.lastMeasuredTime` was set only by play/pause/stop, so once iOS stopped the engine (`lastRenderTime` nil)
+  the position was the schedule's start — after a *resume* (no reschedule) that was the original play-from point; the
+  tick copied it into the player and `handleEngineConfigurationChange` played from it. Fix: every valid reading is
+  remembered; the tick returns early on non-rendering ticks. `Pass76AudioTests` (real engine,
+  `stopEngineLikeTheSystemForTesting`) fail with the fix removed and pass with it.
+- *Removal crash* (MetricKit MK[0] 30 Nov 00:39, MK[11] 25 Nov 19:07, identical SIGABRT: QuartzCore layout → UIKit →
+  SwiftUI update → NSException; no app frames; no 27.2.1 device symbols here): rows filtered on `isLive` only, so a
+  destructive swipe animated a row out while the list's data still held it (Home refetches 600 ms later; Up Next/Playing
+  Next on the query's next report); Playing Next's `.constant(count > 1 ? .active : .inactive)` left editing inside the
+  same update that removed a row. Fix: `isInQueue` read live in all three; reorder mode is state changed one turn later
+  without animation. UI test removes the playing episode while it plays (Up Next, Playing Next 2 → 1 → 0, Home): no crash.
+  Not proven to be *the* crash (unsymbolicated) — phone check.
+- *Exclude from Automatic Ad-Skipping*: `Podcast.excludedFromAdSkipping: Bool?` (additive; migration opened on a copy of
+  the simulator's pre-76 library, `build/p76/migration`). `isExcludedFromAdSkipping` = the field, else an older build's
+  `autoSkipEnabled == false`; setting it writes `autoSkipEnabled` Off / back to Default for older devices. All five
+  `skips…` accessors return false; `process(origin: .automatic)`, `enqueueBackground`, `processPending(.automatic)`,
+  PrepareAhead, auto-download's find-ads and Apple-model catch-up skip it; Find Ads (`.user`) runs. Show Settings: switch
+  above the four kinds (dimmed while on) + footnote; show ⋯ menu: Exclude from / Include in Ad-Skipping; the playing
+  episode's skips refresh at once. CloudRecords `ShowValue.excludedFromAdSkipping` optional; `apply` only writes a sent
+  value (an older device's record can't clear it).
+- *27.3 hero cards*: `StoreCarousel(cellHasControls:)` opens the card on a tap gesture so `ShowHeroCard`'s Follow
+  (`HeroCardActions.follow`, as a show preview's Follow) and play (trailer for "Trailer", else newest, as a preview or the
+  library's copy) take their own taps; VoiceOver opens the show from the text element. 27.3's `shortFallback`: the whole
+  button row tries the title, then "Play" (27.3 en `PLAY_ACTION_LATEST_EPISODE_SHORTER` = "Latest Episode", so the only
+  shorter label is `PLAY_ACTION_PLAY`); same on the show page before it stacks. Touch areas grow by content shape, not
+  layout (a 44-pt frame had pushed "Latest Episode" to "Play" — caught on the screenshot and fixed).
+- Gates on 726243e's code: unit **726 / 0 / 3 skipped**; UI **17 / 17** (Pass 72's 14 + testPass76RemovePlayingEpisode,
+  testPass76HeroButtons, testPass76ExcludeShow) on iPhone 16 Pro iOS 27.2 `A445E4D5-AF9E-486E-A1D8-5D069BBCEA49`;
+  device build succeeded, the same 7 warnings as Pass 71, none in touched files. Screenshots `build/p76/shots/`.
+
+**Phase C — Reader.** See `build/p76/architecture-decision.md` (pre-registered) and the result below.
 
 ## 1z11. Pass 75 (30 Nov; his Pass 75 prompt: out-of-sample route 2 verdict, mid-episode structural pilot, dual-teacher batch staging)
 
