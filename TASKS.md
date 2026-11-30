@@ -408,8 +408,10 @@ No IPA size cap any more (his words: the Reader/IPA can be several GB, packaged 
 
 - [x] **Follow-up (his 29 Nov "Yes, run it here"): ens2 base + edge v2 with τ fixed at 0.9, pre-registered §9 before running — falsified** (`BASE=ens2 TAU_FIXED=0.9 NAME=ens2edge build/p74/edge2_pilot.py run`, 444 s → `build/p74/pilot-ens2edge.txt`; the pilot gained BASE/TAU_FIXED/NAME options, defaults reproduce edge2's and ens2's verdicts). 60 non-test folds: Sens **91.78** (ens2 89.99), Spec 99.840 (show cut 437.9 vs finalv4 398.4 s; ens2 429.0), PPV 97.81, LR+ 572; multi-genre 79.97 (LR+ 545); **Hard 98 17/17**, Basic 93; τ 0.9 on all folds. FAIL P2, P3, P4, P6. With τ fixed the stage is stable and adds +1.79 pt for +8.9 s; the base has no Spec room (99% Invisible +13.3 s/h).
 
+- [x] **Route 2 planned and probed** (his 29 Nov "Yes, plan it here"; `build/p74/route2-plan.md`). No download needed: sb58/sb65/sb66 already hold audio for all 3,083 training episodes (3,422 h, 133 GB on the SSD), transcribed from those same files. App path designed (AudioAnalyzer's existing vDSP decode pass → 8 frame features; `nfeat` 22 → 41 only for new weights; the learner already drops old heads). **Pre-registered go/no-go → PARK:** `build/p74/r2_probe.py` (300 sb65 episodes, 300 channels, 637 s CPU): audio-only AUC on finalv7pu's missed mid-episode sponsor sentences **0.56** (< 0.65), all mid A vs C 0.659; text+audio recovers 133 of 2,065 missed s (6.5 %) at 0.3 s/h. No retrain, no Sources/ change.
+
 ## Still open after Pass 74
 - No Reader candidate clears the clinical bar. Folds best: edge v2 (Sens 92.01 at finalv4's Spec less 0.1 s; τ unstable). Multi-genre stuck at 80.0 ± 0.3 across all candidates (mid-episode misses). Hard 98: only ens2.
 - ens2 + edge v2 (τ 0.9) tested and falsified (base Spec). Neither base satisfies every bar: v7pu has the Spec room but Hard 97; ens2 has Hard 98 but no Spec room. The 11 test stay unread.
-- Route 2 (whole-episode acoustic side features) needs his OK for the SponsorBlock-pool audio download (> 1 GB) and a Sources/ change.
+- Route 2 (whole-episode acoustic side features) parked: audio-only AUC 0.56 on the mid-episode sponsor misses. Multi-genre recall's remaining lever is labels (SponsorBlock's partial "A" marks), not audio or capacity.
 - Nothing phone-verified; Pass 74 changed no app code and no shipped weights.
