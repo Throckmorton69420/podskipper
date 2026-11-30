@@ -37,7 +37,11 @@ struct HomeView: View {
     var body: some View {
         let continuing = continuePlaying
         let fresh = newEpisodes
-        let queued = queue.filter(\.isLive)
+        // Pass 76: still queued, read live. The queue array is fetched again
+        // 600 ms after a save, so a swiped-away row stayed in the list's
+        // data while the swipe had already animated it out — the mismatch
+        // behind his two crashes removing an episode (25 and 30 Nov).
+        let queued = queue.filter { $0.isLive && $0.isInQueue }
         return List {
             if !continuing.isEmpty {
                 SectionHeader("Continue Playing")

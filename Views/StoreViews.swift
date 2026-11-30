@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 // MARK: - Drawing Apple's pages
 //
@@ -218,8 +219,9 @@ struct StoreShelfView: View {
                 EpisodeHeroCard(item: item)
             } onTap: { open(.episode($0)) }
         case .showHero:
-            StoreCarousel(items: shelf.items, width: StoreMetrics.showHeroWidth, spacing: 12) { item in
-                ShowHeroCard(item: item)
+            // Pass 76: its follow and play buttons take their own taps.
+            StoreCarousel(items: shelf.items, width: StoreMetrics.showHeroWidth, spacing: 12, cellHasControls: true) { item in
+                ShowHeroCard(item: item, open: { open(.show(item)) })
             } onTap: { open(.show($0)) }
         case .brick:
             StoreCarousel(items: shelf.items, width: StoreMetrics.heroWidth, spacing: 12) { item in
@@ -310,6 +312,11 @@ struct StoreCarousel<Cell: View>: View {
     let items: [StoreItem]
     let width: CGFloat
     var spacing: CGFloat = 14
+    /// Pass 76: a cell with buttons of its own (the show hero card's follow
+    /// and play). A whole-cell `Button` swallowed their taps; the cell opens
+    /// on a tap gesture instead, which a button inside it takes first, and
+    /// says how VoiceOver opens it itself.
+    var cellHasControls = false
     @ViewBuilder var cell: (StoreItem) -> Cell
     var onTap: (StoreItem) -> Void
 
@@ -317,11 +324,17 @@ struct StoreCarousel<Cell: View>: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: spacing) {
                 ForEach(items) { item in
-                    Button { onTap(item) } label: {
+                    if cellHasControls {
                         cell(item).frame(width: width, alignment: .topLeading).contentShape(Rectangle())
+                            .onTapGesture { onTap(item) }
+                            .rowScrollTransition(axis: .horizontal)
+                    } else {
+                        Button { onTap(item) } label: {
+                            cell(item).frame(width: width, alignment: .topLeading).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .rowScrollTransition(axis: .horizontal)
                     }
-                    .buttonStyle(.plain)
-                    .rowScrollTransition(axis: .horizontal)
                 }
             }
             .scrollTargetLayout()
@@ -657,11 +670,81 @@ struct HeroArtworkFade: View {
 /// (Pass 72: 27.3's `heroBlur` hero card and its spacing).
 struct ShowHeroCard: View {
     let item: StoreItem
+    /// Pass 76: opens the show. The card is no longer one big button (its
+    /// follow and play buttons have to take their own taps), so VoiceOver's
+    /// activate on the card's text does this.
+    var open: (() -> Void)? = nil
+
+    @Environment(\.modelContext) private var context
+    @Environment(AppSettings.self) private var settings
+    @Environment(ProcessingPipeline.self) private var pipeline
+    @State private var followed = false
+    @State private var working: Working?
+    @State private var failure: String?
+
+    private enum Working { case follow, play }
 
     private var art: StoreArtwork? { item.uber ?? item.artwork }
 
     var body: some View {
         HeroCardLookReader { look in card(look) }
+            .task(id: item.id) { followed = HeroCardActions.followed(item, context: context) != nil }
+            .alert("Couldn't Do That", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure ?? "")
+            }
+    }
+
+    private func follow() {
+        guard working == nil, !followed else { return }
+        working = .follow
+        Task {
+            defer { working = nil }
+            do {
+                _ = try await HeroCardActions.follow(item, context: context)
+                followed = true
+                Haptics.success()
+            } catch {
+                failure = error.localizedDescription
+            }
+        }
+    }
+
+    private func buttonRow(label: String?, color: HeroCardColor, look: HeroCardLook) -> some View {
+        HStack(spacing: HeroContainer.spaceBetweenPlayButtonAndContextMenu) {
+            if let label, let full = item.buttonTitle {
+                Button(action: play) {
+                    HeroPlayCapsule(title: label, color: color, look: look, isWorking: working == .play)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(full)
+                .accessibilityHint("Plays it without following the show")
+                .accessibilityIdentifier("hero.play")
+            }
+            Spacer(minLength: 0)
+            Button(action: follow) {
+                ShowHeroFollowCircle(color: color, look: look, isFollowing: followed, isWorking: working == .follow)
+            }
+            .buttonStyle(.plain)
+            .disabled(followed)
+            .accessibilityLabel(followed ? "Following" : "Follow")
+            .accessibilityIdentifier("hero.follow")
+        }
+    }
+
+    private func play() {
+        guard working == nil else { return }
+        working = .play
+        Feel.selection.play()
+        Task {
+            defer { working = nil }
+            do {
+                try await HeroCardActions.play(item, context: context, settings: settings, pipeline: pipeline)
+            } catch {
+                failure = error.localizedDescription
+            }
+        }
     }
 
     private func card(_ look: HeroCardLook) -> some View {
@@ -688,6 +771,7 @@ struct ShowHeroCard: View {
                     .frame(width: width, height: artHeight)
             }
             VStack(alignment: .leading, spacing: HeroContainer.showMetadataSpacing) {
+                VStack(alignment: .leading, spacing: HeroContainer.showMetadataSpacing) {
                 if let summary = item.summary {
                     Text(summary)
                         .font(.footnote)
@@ -709,14 +793,21 @@ struct ShowHeroCard: View {
                 .font(.caption)
                 .foregroundStyle(secondary)
                 .lineLimit(1)
+                }
+                // Pass 76: the words are one element that opens the show;
+                // the two buttons below are their own.
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { open?() }
                 // 27.3 with heroBlur: 10 pt from the text to the buttons
                 // (`showSpaceBetweenTextAndButtons`; 14 with the flag off).
-                HStack(spacing: HeroContainer.spaceBetweenPlayButtonAndContextMenu) {
-                    if let button = item.buttonTitle {
-                        HeroPlayCapsule(title: button, color: color, look: look)
-                    }
-                    Spacer()
-                    ShowHeroFollowCircle(color: color, look: look)
+                // The buttons' 44-point touch areas overlap the spacing they
+                // sit in, as Apple's `showPlayButtonInsets` reach past theirs.
+                // 27.3's short fallback: the whole row tries the full label
+                // first (a row's ideal width ignores its spacer), then "Play".
+                ViewThatFits(in: .horizontal) {
+                    buttonRow(label: item.buttonTitle, color: color, look: look)
+                    buttonRow(label: item.buttonTitle.map { _ in "Play" }, color: color, look: look)
                 }
                 .padding(.top, HeroContainer.showSpaceBetweenTextAndButtons - HeroContainer.showMetadataSpacing)
             }
@@ -728,7 +819,7 @@ struct ShowHeroCard: View {
             HeroCardBackgroundView(artwork: art, sourceSize: blurSize, color: color, look: look)
         }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.cardCorner, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(item.title)
     }
 }

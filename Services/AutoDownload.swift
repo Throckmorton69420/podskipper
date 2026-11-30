@@ -86,7 +86,9 @@ extension Podcast {
     }
 
     func effectiveAutoFindAds(_ settings: AppSettings) -> Bool {
-        autoDownloadFindAds ?? settings.autoDownloadFindAds
+        // Pass 76: a show excluded from ad skipping isn't searched on its own.
+        if isExcludedFromAdSkipping { return false }
+        return autoDownloadFindAds ?? settings.autoDownloadFindAds
     }
 }
 

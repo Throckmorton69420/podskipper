@@ -51,11 +51,13 @@ final class PrepareAhead {
 
     var limit: Int { settings?.preprocessAhead ?? 0 }
 
-    var pending: [Episode] { targets.filter { $0.processingState != .ready } }
+    /// Pass 76: not a show excluded from ad skipping — there is nothing to
+    /// get ready in one; it plays as it is.
+    var pending: [Episode] { targets.filter { $0.processingState != .ready && !$0.isExcludedFromAdSkipping } }
 
     /// What a target is doing, in words, for its row in Up Next.
     func status(of episode: Episode) -> String? {
-        guard targets.contains(where: { $0.guid == episode.guid }) else { return nil }
+        guard targets.contains(where: { $0.guid == episode.guid }), !episode.isExcludedFromAdSkipping else { return nil }
         let pipeline = ProcessingPipeline.shared
         if episode.processingState == .ready { return nil }
         if pipeline.isProcessing(episode) { return nil }
@@ -81,7 +83,9 @@ final class PrepareAhead {
         targets = list
         // Unplayed first. Everything here gets prepared, but an episode queued
         // to hear again can wait behind one not heard yet.
-        let open = list.filter { $0.processingState != .ready && $0.processingState != .failed }
+        let open = list.filter {
+            $0.processingState != .ready && $0.processingState != .failed && !$0.isExcludedFromAdSkipping
+        }
         let waiting = open.filter { !$0.isPlayed } + open.filter(\.isPlayed)
         if !waiting.isEmpty {
             ProcessingPipeline.shared.enqueueBackground(waiting)

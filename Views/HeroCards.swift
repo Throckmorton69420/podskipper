@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import UIKit
 
 // Pass 72: Apple Podcasts 27.3's hero cards with its `heroBlur` feature on.
@@ -200,48 +201,74 @@ struct HeroCardBackgroundView: View {
     }
 }
 
-/// The follow control on a show's hero card: a plus in a translucent circle.
+/// The follow control on a show's hero card: a plus in a translucent circle,
+/// a tick once the show is followed (Pass 76: a real button, see
+/// `ShowHeroCard`).
 struct ShowHeroFollowCircle: View {
     let color: HeroCardColor
     let look: HeroCardLook
+    var isFollowing = false
+    var isWorking = false
     @ScaledMetric(relativeTo: .caption) private var side: CGFloat = 28
 
     var body: some View {
         let glyph = color.textStyle(.primary)
-        Image(systemName: "plus")
-            .font(.caption.weight(.bold))
-            .foregroundStyle(glyph)
-            .frame(width: side, height: side)
-            .background {
-                if look.reduceTransparency {
-                    Circle().fill(glyph.opacity(0.22))
-                } else {
-                    Circle().fill(.ultraThinMaterial)
-                        .overlay(Circle().fill(glyph.opacity(0.14)))
-                }
+        Group {
+            if isWorking {
+                ProgressView().controlSize(.mini).tint(glyph)
+            } else {
+                Image(systemName: isFollowing ? "checkmark" : "plus")
+                    .font(.caption.weight(.bold))
+                    .contentTransition(.symbolEffect(.replace))
             }
-            .overlay {
-                if look.increasedContrast {
-                    Circle().strokeBorder(glyph.opacity(0.75), lineWidth: 1)
-                }
+        }
+        .foregroundStyle(glyph)
+        .frame(width: side, height: side)
+        .background {
+            if look.reduceTransparency {
+                Circle().fill(glyph.opacity(0.22))
+            } else {
+                Circle().fill(.ultraThinMaterial)
+                    .overlay(Circle().fill(glyph.opacity(0.14)))
             }
-            .clipShape(Circle())
-            .environment(\.colorScheme, color.colorScheme)
-            .accessibilityLabel("Follow")
+        }
+        .overlay {
+            if look.increasedContrast {
+                Circle().strokeBorder(glyph.opacity(0.75), lineWidth: 1)
+            }
+        }
+        .clipShape(Circle())
+        // A 44-point touch area around the 28-point circle without taking
+        // more room in the row (a 44-point frame pushed "Latest Episode" to
+        // its short label).
+        .contentShape(Circle().inset(by: -8))
+        .environment(\.colorScheme, color.colorScheme)
     }
 }
 
 /// The play button on a hero card ("Trailer", "Latest Episode").
+///
+/// Pass 76: `ShowHeroCard` passes "Play" when its row can't hold the title —
+/// 27.3's `PlayButtonPresenter.Data.Label.shortFallback` (27.3's English
+/// `PLAY_ACTION_LATEST_EPISODE_SHORTER` is the same words as the long one, so
+/// the only shorter English label is `PLAY_ACTION_PLAY`).
 struct HeroPlayCapsule: View {
     let title: String
     let color: HeroCardColor
     let look: HeroCardLook
+    var isWorking = false
 
-    var body: some View {
+    var body: some View { capsule(title) }
+
+    private func capsule(_ label: String) -> some View {
         let text = color.textStyle(.primary)
-        HStack(spacing: 5) {
-            Image(systemName: "play.fill").font(.caption2)
-            Text(title).font(.caption.weight(.semibold))
+        return HStack(spacing: 5) {
+            if isWorking {
+                ProgressView().controlSize(.mini).tint(text)
+            } else {
+                Image(systemName: "play.fill").font(.caption2)
+            }
+            Text(label).font(.caption.weight(.semibold)).lineLimit(1)
         }
         .foregroundStyle(text)
         .padding(.horizontal, 10).padding(.vertical, 6)
@@ -249,6 +276,101 @@ struct HeroPlayCapsule: View {
         .overlay {
             if look.increasedContrast { Capsule().strokeBorder(text.opacity(0.75), lineWidth: 1) }
         }
+        .fixedSize()
+        // A taller touch area than the drawn capsule, outside its layout.
+        .contentShape(Capsule().inset(by: -8))
+    }
+}
+
+/// Pass 76: what a show hero card's two buttons do. Follow adds the show to
+/// the library (as a show preview's Follow does); play plays the trailer or
+/// the newest episode as a preview, without adding anything — or the
+/// library's copy when the show is already followed.
+@MainActor
+enum HeroCardActions {
+    enum Failure: LocalizedError {
+        case noFeed, nothingToPlay
+        var errorDescription: String? {
+            switch self {
+            case .noFeed: "This show's feed isn't listed in the directory."
+            case .nothingToPlay: "This show has no episode to play yet."
+            }
+        }
+    }
+
+    /// Test screen only (`HeroCardGallery`): a feed without the network.
+    static var feedOverride: ((StoreItem) -> ParsedFeed?)?
+
+    private static func showID(_ item: StoreItem) -> Int? {
+        (item.adamID ?? item.showAdamID).flatMap { Int($0) }
+    }
+
+    static func feed(for item: StoreItem) async throws -> (url: String, feed: ParsedFeed) {
+        if let feedOverride, let feed = feedOverride(item) {
+            return (item.feedURL ?? "https://example.invalid/hero/\(item.id).xml", feed)
+        }
+        guard let url = try await PreviewFeedAddress.resolve(feedURL: item.feedURL, showID: showID(item)) else {
+            throw Failure.noFeed
+        }
+        return (url, try await FeedParser.fetch(url))
+    }
+
+    /// The library's copy of the show, when its feed address is known.
+    static func followed(_ item: StoreItem, context: ModelContext) -> Podcast? {
+        guard let feedURL = item.feedURL, !feedURL.isEmpty else { return nil }
+        var descriptor = FetchDescriptor<Podcast>(predicate: #Predicate { $0.feedURL == feedURL })
+        descriptor.fetchLimit = 1
+        return (try? context.fetch(descriptor))?.first
+    }
+
+    static func follow(_ item: StoreItem, context: ModelContext) async throws -> Podcast {
+        let (url, feed) = try await feed(for: item)
+        var descriptor = FetchDescriptor<Podcast>(predicate: #Predicate { $0.feedURL == url })
+        descriptor.fetchLimit = 1
+        if let existing = (try? context.fetch(descriptor))?.first { return existing }
+        let podcast = Podcast(feedURL: url,
+                              title: feed.title.isEmpty ? item.title : feed.title,
+                              author: feed.author,
+                              summary: feed.summary,
+                              artworkURL: feed.artworkURL ?? item.artwork?.url(width: 600, height: 600),
+                              category: item.genre ?? "")
+        context.insert(podcast)
+        do { try context.save() } catch {
+            context.delete(podcast)
+            throw error
+        }
+        await EpisodeCatalogue.fill(podcast, from: feed, context: context)
+        return podcast
+    }
+
+    /// "Trailer" plays the show's trailer when it has one; anything else
+    /// (and a show without one) the newest episode.
+    nonisolated static func choose(for buttonTitle: String?, in items: [ParsedItem]) -> ParsedItem? {
+        if (buttonTitle ?? "").localizedCaseInsensitiveContains("trailer"),
+           let trailer = items.filter({ $0.episodeType == "trailer" }).max(by: { $0.publishedAt < $1.publishedAt }) {
+            return trailer
+        }
+        return items.max(by: { $0.publishedAt < $1.publishedAt })
+    }
+
+    static func play(_ item: StoreItem, context: ModelContext, settings: AppSettings,
+                     pipeline: ProcessingPipeline) async throws {
+        let (url, feed) = try await feed(for: item)
+        guard var chosen = choose(for: item.buttonTitle, in: feed.items), !chosen.audioURL.isEmpty else {
+            throw Failure.nothingToPlay
+        }
+        let guid = chosen.guid
+        if !guid.isEmpty {
+            var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.guid == guid })
+            descriptor.fetchLimit = 1
+            if let mine = (try? context.fetch(descriptor))?.first {
+                PlayCoordinator.play(mine, settings: settings, pipeline: pipeline)
+                return
+            }
+        }
+        if chosen.guid.isEmpty { chosen.guid = "preview:\(PreviewEpisodeIdentity.address(url) ?? item.title)|\(chosen.audioURL)" }
+        // Not inserted: a preview doesn't add anything to the library.
+        PlayCoordinator.play(Episode(item: chosen), settings: settings, pipeline: pipeline)
     }
 }
 
@@ -282,6 +404,11 @@ struct HeroCardGallery: View {
             item.genre = genre
             item.rating = rating
             item.ratingCount = 1204
+            // Pass 76: a feed address, so Follow and the tick work offline
+            // (`HeroCardActions.feedOverride`). Signal Loss is a demo show
+            // already in the library: it shows the tick from the start.
+            item.feedURL = id == "hero-inset" ? "https://example.invalid/demo/0.xml"
+                                             : "https://example.invalid/hero/\(id).xml"
             return item
         }
         return [
@@ -322,6 +449,37 @@ struct HeroCardGallery: View {
         .environment(\.heroCardLookOverride, look)
     }
 
+    @Environment(\.modelContext) private var context
+
+    /// Pass 76: offline, a show's feed is one episode — a demo episode
+    /// already downloaded, so Play plays it from the library.
+    private func installOfflineFeeds() {
+        // Read when a button is tapped, not when the screen opens: the demo
+        // library is still being made then (run 1 found no episode).
+        let context = self.context
+        HeroCardActions.feedOverride = { store in
+            var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.localFilename != nil },
+                                                      sortBy: [SortDescriptor(\.publishedAt, order: .reverse)])
+            descriptor.fetchLimit = 1
+            var feed = ParsedFeed()
+            feed.title = store.title
+            feed.author = "PodSkipper Demo"
+            feed.summary = store.summary ?? ""
+            // No downloaded episode yet (the demo library is still being
+            // made): the show alone, so Follow works and Play says so.
+            if let sample = (try? context.fetch(descriptor))?.first {
+                var item = ParsedItem()
+                item.guid = sample.guid
+                item.title = sample.title
+                item.audioURL = sample.audioURL
+                item.publishedAt = sample.publishedAt
+                item.duration = sample.duration
+                feed.items = [item]
+            }
+            return feed
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -332,6 +490,7 @@ struct HeroCardGallery: View {
             .padding(.vertical, 16)
         }
         .background(Color(.systemBackground).ignoresSafeArea())
+        .onAppear(perform: installOfflineFeeds)
         .accessibilityIdentifier("heroCardGallery")
     }
 }

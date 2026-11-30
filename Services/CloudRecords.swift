@@ -95,6 +95,10 @@ enum CloudRecords {
         var correctionData: Data?
         /// Pass 58. Optional, so records and backups made before read as nil (always on).
         var ownSoundUseRaw: String?, ownSoundOutputsRaw: String?
+        /// Pass 76: Exclude from Automatic Ad-Skipping. Optional, so a record
+        /// from an older build (no key) decodes as nil, and an older build
+        /// reading this one ignores the key it doesn't know.
+        var excludedFromAdSkipping: Bool?
 
         init(_ p: Podcast) {
             autoSkipEnabled = p.autoSkipEnabled; playbackSpeedOverride = p.playbackSpeedOverride
@@ -109,6 +113,7 @@ enum CloudRecords {
             episodeFilter = p.episodeFilter; priority = p.priority; knownSponsors = p.knownSponsors
             correctionData = p.correctionData
             ownSoundUseRaw = p.ownSoundUseRaw; ownSoundOutputsRaw = p.ownSoundOutputsRaw
+            excludedFromAdSkipping = p.excludedFromAdSkipping
         }
 
         func apply(to p: Podcast) {
@@ -124,6 +129,10 @@ enum CloudRecords {
             p.episodeFilter = episodeFilter; p.priority = priority; p.knownSponsors = knownSponsors
             p.correctionData = correctionData
             p.ownSoundUseRaw = ownSoundUseRaw; p.ownSoundOutputsRaw = ownSoundOutputsRaw
+            // Pass 76: only a value that was sent. An older build's record
+            // has none, and must not clear a choice made on a newer one; its
+            // `autoSkipEnabled` above still says what it knew.
+            if let excludedFromAdSkipping { p.excludedFromAdSkipping = excludedFromAdSkipping }
         }
     }
 

@@ -54,6 +54,7 @@ final class ScreenshotTests: XCTestCase {
         if name.contains("testPassTwelve") { app.launchArguments += ["-HLSDemo", "-UnknownShelfDemo", "-SimulateRoutePause"] }
         if name.contains("testVideoPlayer") { app.launchArguments += ["-SimulateRoutePause"] }
         if name.contains("testHeroCards") { app.launchArguments += ["-HeroCardDemo"] }
+        if name.contains("testPass76Hero") { app.launchArguments += ["-HeroCardDemo"] }
         if name.contains("testVideoFailure") { app.launchArguments += ["-VideoFailureDemo"] }
         if name.contains("testPassEleven") { app.launchArguments += ["-YouTubeDemo", "-StatusDemo"] }
         if name.contains("testPassNineteen") { app.launchArguments += ["-UITestStalledJob", "-SegmentTagPreview"] }
@@ -131,6 +132,205 @@ final class ScreenshotTests: XCTestCase {
         sleep(2)
         capture("hero-5-system-dark")
         XCUIDevice.shared.appearance = .light
+    }
+
+    // MARK: Pass 76
+
+    /// His two crashes (25 and 30 Nov, SIGABRT in UIKit under a SwiftUI list
+    /// update) removing an episode. Here the playing episode and others are
+    /// swiped away on Up Next, in Playing Next (where the list used to leave
+    /// editing in the same update, 2 → 1) and on Home, while it plays.
+    func testPass76RemovePlayingEpisode() throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        dismissOnboarding()
+        guard tapTab("Up Next") else { XCTFail("No Up Next page."); return }
+        settle(timeout: 3)
+        let playAll = app.buttons["Play All"].firstMatch
+        XCTAssertTrue(playAll.waitForExistence(timeout: 5), "Play All")
+        if playAll.isHittable { playAll.tap() } else { _ = tapCentre(of: playAll) }
+        let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
+        XCTAssertTrue(mini.waitForExistence(timeout: 8), "Nothing playing.")
+        settle(timeout: 2)
+        capture("r76-1-upnext-playing")
+
+        // Up Next: the playing episode's row first, then another.
+        let removedHere = removeRows(times: 2)
+        XCTAssertGreaterThanOrEqual(removedHere, 1, "No row could be removed on Up Next")
+        XCTAssertEqual(app.state, .runningForeground, "the app quit removing from Up Next")
+        XCTAssertTrue(mini.exists, "still playing after its row was removed")
+        capture("r76-2-upnext-removed")
+
+        // Playing Next, from the player: play one of its rows (it leaves the
+        // list as it starts — 2 → 1 is where editing used to switch off
+        // inside the same update), then swipe the last one away (1 → 0).
+        func openPlayingNext() -> Bool {
+            if !app.buttons["Playing Next"].firstMatch.exists {
+                if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+            }
+            let next = app.buttons["Playing Next"].firstMatch
+            guard next.waitForExistence(timeout: 6) else { return false }
+            next.tap()
+            return app.navigationBars["Playing Next"].firstMatch.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(openPlayingNext(), "Playing Next opens from the player")
+        sleep(1)
+        capture("r76-3-playing-next")
+        let sheet = app.collectionViews.firstMatch
+        let queued = episodeCells(in: sheet).dropFirst()      // the first is Now Playing
+        if let row = queued.first { _ = tapCentre(of: row.cell); sleep(2) }
+        XCTAssertEqual(app.state, .runningForeground, "the app quit playing from Playing Next")
+        if !app.navigationBars["Playing Next"].firstMatch.exists { XCTAssertTrue(openPlayingNext()) }
+        sleep(1)
+        _ = removeRows(times: 1, in: app.collectionViews.firstMatch, skipping: 1)
+        XCTAssertEqual(app.state, .runningForeground, "the app quit removing in Playing Next")
+        capture("r76-4-playing-next-removed")
+        if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap(); sleep(1) }
+        if app.buttons["Close"].firstMatch.exists { app.buttons["Close"].firstMatch.tap() } else { app.swipeDown() }
+        settle(timeout: 2)
+
+        // Home's Up Next rows.
+        guard tapTab("Home") else { XCTFail("No Home tab."); return }
+        settle(timeout: 2)
+        let upNextHeader = app.descendants(matching: .any)["home.upNext"].firstMatch
+        for _ in 0..<8 where !(upNextHeader.exists && upNextHeader.isHittable) { app.swipeUp(velocity: .slow); sleep(1) }
+        _ = removeRows(times: 1, below: upNextHeader)
+        XCTAssertEqual(app.state, .runningForeground, "the app quit removing on Home")
+        sleep(1)
+        capture("r76-5-home-removed")
+        XCTAssertTrue(mini.exists, "still playing")
+    }
+
+    /// Visible episode rows (a title and at least two more lines), top to bottom.
+    private func episodeCells(in list: XCUIElement) -> [(cell: XCUIElement, title: String, frame: CGRect)] {
+        var out: [(XCUIElement, String, CGRect)] = []
+        let window = app.windows.firstMatch.frame
+        for index in 0..<min(list.cells.count, 14) {
+            let cell = list.cells.element(boundBy: index)
+            guard let snap = try? cell.snapshot(), snap.frame.height > 40,
+                  window.contains(CGPoint(x: snap.frame.midX, y: snap.frame.midY)) else { continue }
+            func labels(_ node: XCUIElementSnapshot) -> [String] {
+                (node.elementType == .staticText ? [node.label] : []) + node.children.flatMap(labels)
+            }
+            let texts = labels(snap)
+            // An episode row: show, date, title, notes, time left — not the
+            // ready-ahead card or the totals line (run 3).
+            guard texts.count >= 4, let title = texts.max(by: { $0.count < $1.count }), title.count > 12 else { continue }
+            out.append((cell, title, snap.frame))
+        }
+        return out.sorted { $0.2.minY < $1.2.minY }.map { (cell: $0.0, title: $0.1, frame: $0.2) }
+    }
+
+    /// Swipes episode rows left and taps Remove, up to `times`; each removed
+    /// row's title must be gone at once (not after a reload). Never swipes
+    /// right: that is the back gesture, and it popped the page (run 1).
+    private func removeRows(times: Int, in container: XCUIElement? = nil, below header: XCUIElement? = nil,
+                            skipping: Int = 0) -> Int {
+        let list = container ?? app.collectionViews.firstMatch
+        var removed = 0
+        for _ in 0..<times {
+            var rows = Array(episodeCells(in: list).dropFirst(skipping))
+            if let header, let top = try? header.snapshot().frame { rows = rows.filter { $0.frame.minY > top.maxY } }
+            let remove = app.buttons["Remove"].firstMatch
+            var picked: (cell: XCUIElement, title: String, frame: CGRect)?
+            for row in rows.prefix(3) {
+                row.cell.swipeLeft()
+                if remove.waitForExistence(timeout: 2), remove.isHittable { picked = row; break }
+            }
+            guard let row = picked else { break }
+            remove.tap()
+            // Off screen counts as gone: the page under this one in the
+            // navigation stack (Home) lists the same episode (run 4).
+            let gone = NSPredicate(format: "exists == false || hittable == false")
+            let still = list.staticTexts[row.title].firstMatch
+            let wait = XCTNSPredicateExpectation(predicate: gone, object: still)
+            XCTAssertEqual(XCTWaiter.wait(for: [wait], timeout: 1.5), .completed,
+                           "\"\(row.title)\" left the list straight away")
+            removed += 1
+            sleep(1)
+        }
+        return removed
+    }
+
+    /// Pass 76: the show hero card's follow and play are real buttons.
+    func testPass76HeroButtons() throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        let gallery = app.descendants(matching: .any)["heroCardGallery"]
+        XCTAssertTrue(gallery.waitForExistence(timeout: 10), "the hero-card gallery opened")
+        sleep(2)
+        capture("h76-1-cards")
+        let follows = app.buttons.matching(identifier: "hero.follow")
+        XCTAssertGreaterThanOrEqual(follows.count, 3)
+        // Signal Loss is a show already in the library.
+        XCTAssertTrue(follows.matching(NSPredicate(format: "label == 'Following'")).firstMatch.waitForExistence(timeout: 5),
+                      "a followed show shows the tick")
+        // Night Desk, the first card of the first row (Signal Loss has a tick
+        // in every row, so a count of ticks proves nothing — run 6).
+        let nightDesk = follows.element(boundBy: 0)
+        XCTAssertEqual(nightDesk.label, "Follow")
+        nightDesk.tap()
+        let ticked = NSPredicate(format: "label == 'Following'")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ticked, object: nightDesk)], timeout: 8),
+                       .completed, "tapping Follow followed Night Desk (and didn't open it)")
+        capture("h76-2-followed")
+        XCTAssertTrue(gallery.exists, "the card's Follow didn't open the show")
+
+        let play = app.buttons.matching(identifier: "hero.play").firstMatch
+        XCTAssertTrue(play.exists)
+        let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
+        let prompt = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play now'")).firstMatch
+        // Until the demo library has a downloaded episode, Play says there is
+        // nothing to play; try again a few times.
+        for _ in 0..<6 where !(mini.exists || prompt.exists) {
+            play.tap()
+            let started = Date().addingTimeInterval(4)
+            while !(mini.exists || prompt.exists), Date() < started { sleep(1) }
+            if app.alerts.firstMatch.exists { app.alerts.buttons["OK"].firstMatch.tap(); sleep(3) }
+        }
+        XCTAssertTrue(mini.exists || prompt.exists, "tapping the play button played the episode")
+        capture("h76-3-played")
+    }
+
+    /// Pass 76: Exclude from Automatic Ad-Skipping, from the show's menu and
+    /// in Show Settings, where it dims the four kinds it overrides.
+    func testPass76ExcludeShow() throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        dismissOnboarding()
+        // The show page itself (from Library › Shows), not an episode page.
+        app.tabBars.buttons["Library"].firstMatch.tap()
+        sleep(2)
+        let shows = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Shows")).firstMatch
+        XCTAssertTrue(shows.waitForExistence(timeout: 5), "Shows")
+        shows.tap()
+        settle()
+        guard ["Quiet Hours", "Hard Drive Full", "The Long Way Round"]
+            .contains(where: { tapAnything($0) && app.buttons["show.play"].waitForExistence(timeout: 4) })
+        else { XCTFail("Could not open a show page."); return }
+        settle()
+        let more = app.buttons["More"].firstMatch
+        more.tap()
+        let exclude = app.buttons["Exclude from Ad-Skipping"].firstMatch
+        XCTAssertTrue(exclude.waitForExistence(timeout: 3), "the show menu offers it")
+        capture("x76-1-menu")
+        exclude.tap()
+        sleep(1)
+        more.tap()
+        XCTAssertTrue(app.buttons["Include in Ad-Skipping"].firstMatch.waitForExistence(timeout: 3), "and now offers the way back")
+        app.buttons["Show Settings"].firstMatch.tap()
+        let toggle = app.switches["show.excludeFromAdSkipping"].firstMatch
+        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) { app.swipeUp(velocity: .slow); sleep(1) }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the switch in Show Settings")
+        XCTAssertEqual(toggle.value as? String, "1", "on, as set from the menu")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Nothing in this show is skipped'")).firstMatch.exists)
+        let adsPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ads'")).firstMatch
+        if adsPicker.exists { XCTAssertFalse(adsPicker.isEnabled, "the kinds are dimmed while excluded") }
+        capture("x76-2-settings-excluded")
+        // The switch itself, not its label (a coordinate on the row missed, run 2).
+        let knob = toggle.switches.firstMatch
+        if knob.exists { knob.tap() } else { toggle.tap() }
+        sleep(1)
+        XCTAssertEqual(toggle.value as? String, "0")
+        if adsPicker.exists { XCTAssertTrue(adsPicker.isEnabled) }
+        capture("x76-3-settings-included")
     }
 
     func testPlayer() throws {

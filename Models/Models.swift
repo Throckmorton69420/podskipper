@@ -69,6 +69,13 @@ final class Podcast {
 
     // Per-show settings, all optional overrides of the global default
     var autoSkipEnabled: Bool?
+    /// Pass 76 (his request): leave this show alone — nothing found in it is
+    /// skipped automatically, of any kind, and its episodes aren't searched
+    /// for ads in the background (Find Ads by hand still works). Optional so
+    /// the store migrates by itself and older records read as nil; read it
+    /// through `isExcludedFromAdSkipping`, which turns nil into what an
+    /// older build's "Ads: Off" meant.
+    var excludedFromAdSkipping: Bool?
     var playbackSpeedOverride: Double?
     var skipIntroSeconds: Double = 0
     var skipOutroSeconds: Double = 0
@@ -233,6 +240,23 @@ final class Podcast {
 // finds in the class itself, and these carry attributes it has no reason to
 // see. An extension is invisible to it.
 extension Podcast {
+
+    /// Pass 76: Exclude from Automatic Ad-Skipping, as the show's switch
+    /// reads it. Until the switch has been set, a show an older build had at
+    /// "Ads: Off" counts as excluded — that was the only way to say "leave
+    /// this show's ads in", and it left self-promotion, cross-promotion,
+    /// intros and outros still being cut.
+    ///
+    /// Setting it also writes the old field, so a device still on an older
+    /// build at least stops skipping this show's ads: on, `autoSkipEnabled`
+    /// becomes Off; off, an Off left over from before goes back to Default.
+    var isExcludedFromAdSkipping: Bool {
+        get { excludedFromAdSkipping ?? (autoSkipEnabled == false) }
+        set {
+            excludedFromAdSkipping = newValue
+            if newValue { autoSkipEnabled = false } else if autoSkipEnabled == false { autoSkipEnabled = nil }
+        }
+    }
 
     /// These three walk the whole episode relationship, and they are read from
     /// inside list rows that SwiftUI re-evaluates constantly. `CountsCache`
@@ -878,6 +902,7 @@ final class Episode {
     /// override still wins where someone set it, so nobody's existing choice
     /// silently changes meaning.
     func skipsIntro(default fallback: Bool) -> Bool {
+        if isExcludedFromAdSkipping { return false }
         if let mine = skipIntroOverride { return mine }
         if let show = podcast, let theirs = show.skipIntroOverride { return theirs }
         if let mine = skipIntroOutroOverride { return mine }
@@ -887,6 +912,7 @@ final class Episode {
 
     /// The closing — credits, sign-off, next-week tease.
     func skipsOutro(default fallback: Bool) -> Bool {
+        if isExcludedFromAdSkipping { return false }
         if let mine = skipOutroOverride { return mine }
         if let show = podcast, let theirs = show.skipOutroOverride { return theirs }
         if let mine = skipIntroOutroOverride { return mine }
@@ -894,7 +920,12 @@ final class Episode {
         return fallback
     }
 
+    /// Pass 76: the show is excluded from automatic ad skipping. Nothing in
+    /// it is cut, whatever each kind's own setting says.
+    var isExcludedFromAdSkipping: Bool { podcast?.isExcludedFromAdSkipping ?? false }
+
     func skipsAds(default fallback: Bool) -> Bool {
+        if isExcludedFromAdSkipping { return false }
         // Flattened by hand. The show's value is itself optional, so a single
         // ?? against a Bool would infer Bool? and not match the return type.
         let showPreference: Bool? = podcast.flatMap { $0.autoSkipEnabled }
@@ -902,11 +933,13 @@ final class Episode {
     }
 
     func skipsSelfPromotion(default fallback: Bool) -> Bool {
+        if isExcludedFromAdSkipping { return false }
         let showPreference: Bool? = podcast.flatMap { $0.skipSelfPromoOverride }
         return showPreference ?? fallback
     }
 
     func skipsCrossPromotion(default fallback: Bool) -> Bool {
+        if isExcludedFromAdSkipping { return false }
         let showPreference: Bool? = podcast.flatMap { $0.skipCrossPromoOverride }
         return showPreference ?? fallback
     }

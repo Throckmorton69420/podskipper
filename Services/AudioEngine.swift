@@ -879,7 +879,22 @@ final class AudioEngine: PlaybackEngine {
         // Pass 42: never past the audio the node was given. A starved node's
         // clock runs on over silence; the listener hasn't heard that.
         let givenUntil = Double(withFeed { $0.next }) / sampleRate
-        return min(measured, givenUntil, duration)
+        let heard = min(measured, givenUntil, duration)
+        // Pass 76 (his 30 Nov trace: 1,381 s → 3.1 s): every reading is
+        // remembered, not only the ones `pause` and `play(from:)` take. iOS
+        // stops the engine itself for a call or a new output format, and
+        // from then on there is no clock to read. Without this the answer
+        // was where the last schedule began — 23 minutes back, after a
+        // resume that never rescheduled — and the restart played from there.
+        lastMeasuredTime = heard
+        return heard
+    }
+
+    /// Pass 76: stops the `AVAudioEngine` the way iOS does for a call or an
+    /// output-format change — without `pause`/`stop`, so nothing here gets a
+    /// chance to measure first.
+    func stopEngineLikeTheSystemForTesting() {
+        engine.stop()
     }
 }
 

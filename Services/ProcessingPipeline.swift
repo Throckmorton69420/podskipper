@@ -507,6 +507,9 @@ final class ProcessingPipeline {
     /// step 3 (his report, 23 Sep). Now a second call waits its turn.
     func process(_ episode: Episode, origin: Origin = .automatic) async {
         guard modelContext != nil, settings != nil else { return }
+        // Pass 76: a show he excluded from ad skipping is only searched when
+        // he asks (Find Ads, the line). Every automatic path ends here.
+        guard origin == .user || !episode.isExcludedFromAdSkipping else { return }
         let guid = episode.guid
         let queued = waitingQueue.contains(guid)
         // Queue order is checked again after taking the shared resource: a
@@ -2554,7 +2557,7 @@ final class ProcessingPipeline {
                 }
                 context.saveOrReport()
                 var list = pending.filter { $0.modelPending || $0.needsFullModelRead }
-                    .filter { !self.modelCatchUpTried.contains($0.guid) }
+                    .filter { !self.modelCatchUpTried.contains($0.guid) && !$0.isExcludedFromAdSkipping }
                 var old = false
                 if list.isEmpty, !byApple, let next = self.oldEpisodeForModel(excluding: self.modelCatchUpTried) {
                     list = [next]
@@ -2979,6 +2982,7 @@ final class ProcessingPipeline {
         // forever. A failure is retried when someone presses Find Ads.
         let worth = episodes.filter {
             $0.processingState != .ready && $0.processingState != .failed && !stoppedByUser.contains($0.guid)
+                && !$0.isExcludedFromAdSkipping   // Pass 76
         }
         guard !worth.isEmpty, !pausedLine.isPaused else { return }
         // Busy with something someone asked for: remember the list and start
@@ -3862,7 +3866,8 @@ final class ProcessingPipeline {
         )
         guard let queued = try? context.fetch(descriptor) else { return }
         let pending = Array(queued.filter {
-            $0.processingState != .ready && (origin == .user || !stoppedByUser.contains($0.guid))
+            $0.processingState != .ready
+                && (origin == .user || (!stoppedByUser.contains($0.guid) && !$0.isExcludedFromAdSkipping))
         }.prefix(limit))
         for (index, episode) in pending.enumerated() {
             guard !Task.isCancelled else { break }

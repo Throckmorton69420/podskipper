@@ -54,7 +54,9 @@ struct UpNextView: View {
 
     /// Everything you queued, played or not. Hiding played episodes meant an
     /// episode added to hear again simply never appeared.
-    private var base: [Episode] { queue.filter(\.isLive) }
+    /// Pass 76: `isInQueue` read live, so a removed row leaves the list in
+    /// the same update as its swipe, not when the query next reports.
+    private var base: [Episode] { queue.filter { $0.isLive && $0.isInQueue } }
 
     private var visible: [Episode] {
         var list = base
@@ -232,7 +234,7 @@ struct UpNextView: View {
                 EpisodeListRow(episode: episode,
                                status: ahead.status(of: episode).map(EpisodeRowStatus.gettingReady),
                                removal: EpisodeRemoval(title: "Remove", systemImage: "minus.circle") {
-                                   episode.isInQueue = false; context.saveOrReport()
+                                   episode.removeFromUpNext(context: context)
                                },
                                choosing: EpisodeChoosing(isActive: selecting,
                                                          isSelected: selection.contains(episode.persistentModelID),
@@ -401,10 +403,16 @@ struct PlayingNextView: View {
     @State private var comingUp: [Episode] = []
     @State private var chaptersOpen = false
     @State private var confirmClear = false
+    /// Pass 76: handles show with two or more to order. This was
+    /// `.constant(upNext.count > 1 ? …)`, so removing or playing a row
+    /// (2 → 1) switched the list out of editing inside the same update that
+    /// deleted the row — UIKit raises on that. It changes one turn later,
+    /// once the list has applied the removal, and without animation.
+    @State private var reorderMode: EditMode = .inactive
 
     /// The queue without the episode playing.
     private var upNext: [Episode] {
-        queue.filter { $0.isLive && $0.guid != player.currentEpisode?.guid }
+        queue.filter { $0.isLive && $0.isInQueue && $0.guid != player.currentEpisode?.guid }
     }
 
     var body: some View {
@@ -478,7 +486,16 @@ struct PlayingNextView: View {
                 }
             }
         }
-        .environment(\.editMode, .constant(upNext.count > 1 ? .active : .inactive))
+        .environment(\.editMode, $reorderMode)
+        .onChange(of: upNext.count > 1, initial: true) { _, many in
+            let wanted: EditMode = many ? .active : .inactive
+            guard wanted != reorderMode else { return }
+            Task { @MainActor in
+                var quiet = Transaction()
+                quiet.disablesAnimations = true
+                withTransaction(quiet) { reorderMode = wanted }
+            }
+        }
         .navigationTitle("Playing Next")
         .watchName("Playing Next")
         .navigationBarTitleDisplayMode(.inline)

@@ -1794,6 +1794,16 @@ struct ShowDetailView: View {
                     publishButton(fills: false, iconOnly: true)
                     moreMenu
                 }
+                // Pass 76: 27.3's shorter play label before giving the
+                // button a row of its own (`PlayButtonPresenter.Data.Label
+                // .shortFallback`; in English only "Play" is shorter).
+                if playTitle != shortPlayTitle {
+                    HStack(spacing: 10) {
+                        showPlayButton(title: shortPlayTitle)
+                        publishButton(fills: false, iconOnly: true)
+                        moreMenu
+                    }
+                }
                 VStack(spacing: 10) {
                     showPlayButton
                     HStack(spacing: 10) {
@@ -1806,12 +1816,18 @@ struct ShowDetailView: View {
         .padding(.top, 2)
     }
 
-    private var showPlayButton: some View {
-        ShowPlayButton(title: playTitle, isPlaying: isPlayingThisShow) {
+    private var showPlayButton: some View { showPlayButton(title: playTitle) }
+
+    private func showPlayButton(title: String) -> some View {
+        ShowPlayButton(title: title, isPlaying: isPlayingThisShow) {
             togglePlayLatest()
         }
+        .accessibilityLabel(playTitle)
         .accessibilityIdentifier("show.play")
     }
+
+    /// "Latest Episode" shortened for a narrow row; the others are short already.
+    private var shortPlayTitle: String { playTitle == "Latest Episode" ? "Play" : playTitle }
 
     private func publishButton(fills: Bool, iconOnly: Bool = false) -> some View {
         ShowSecondaryButton(
@@ -1849,6 +1865,13 @@ struct ShowDetailView: View {
         Button("Show Settings", systemImage: "slider.horizontal.3") {
             showingSettings = true
         }
+        // Pass 76: the same switch as Show Settings, one tap from the show.
+        Button(podcast.isExcludedFromAdSkipping ? "Include in Ad-Skipping" : "Exclude from Ad-Skipping",
+               systemImage: podcast.isExcludedFromAdSkipping ? "forward.end" : "nosign") {
+            podcast.isExcludedFromAdSkipping.toggle()
+            ShowAdSkipping.changed(podcast, context: context)
+        }
+        .accessibilityIdentifier("show.menu.excludeFromAdSkipping")
         Button("Queue Unplayed", systemImage: "text.append") { queueUnplayed() }
         Button("Mark All As Played", systemImage: "checkmark.circle") { markAllPlayed() }
         if let feed = podcast.publishedFeedURL {
@@ -2849,8 +2872,24 @@ struct EpisodeRow: View {
 
 // MARK: - Per-show settings
 
+/// Pass 76: after Exclude from Automatic Ad-Skipping changes — saved at
+/// once, the playing episode's skips follow now rather than at its next
+/// load, and getting-ready-ahead drops or picks the show up.
+@MainActor
+enum ShowAdSkipping {
+    static func changed(_ podcast: Podcast, context: ModelContext) {
+        context.saveOrReport()
+        let player = PlayerEngine.shared
+        if let playing = player.currentEpisode?.podcast, playing.persistentModelID == podcast.persistentModelID {
+            player.refreshSkipRanges()
+        }
+        PrepareAhead.shared.refresh()
+    }
+}
+
 struct ShowSettingsView: View {
     @Bindable var podcast: Podcast
+    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSettings.self) private var settings
 
@@ -3033,21 +3072,50 @@ struct ShowSettingsView: View {
         Group {
             SectionHeader("Ads and Sponsors")
 
-            overridePicker(title: SegmentKind.ad.name,
-                           value: $podcast.autoSkipEnabled,
-                           fallback: settings.autoSkipEnabled)
+            // Pass 76 (his request): one switch that leaves the whole show
+            // alone, above the four it overrides.
+            Toggle("Exclude from Automatic Ad-Skipping", isOn: Binding(
+                get: { podcast.isExcludedFromAdSkipping },
+                set: { podcast.isExcludedFromAdSkipping = $0; ShowAdSkipping.changed(podcast, context: context) }
+            ))
+            .feel(.selection, trigger: podcast.isExcludedFromAdSkipping)
+            .accessibilityIdentifier("show.excludeFromAdSkipping")
+            .contentRow()
 
-            overridePicker(title: SegmentKind.selfPromo.name,
-                           value: $podcast.skipSelfPromoOverride,
-                           fallback: settings.skipSelfPromo)
+            if podcast.isExcludedFromAdSkipping {
+                Text("Nothing in this show is skipped, and its episodes aren't searched for ads on their own. Find Ads still works when you tap it. The fixed trims below still apply.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .contentRow()
+            }
 
-            overridePicker(title: SegmentKind.crossPromo.name,
-                           value: $podcast.skipCrossPromoOverride,
-                           fallback: settings.skipCrossPromo)
+            Group {
+                overridePicker(title: SegmentKind.ad.name,
+                               value: Binding(
+                                   get: { podcast.autoSkipEnabled },
+                                   set: { value in
+                                       // Pass 76: an Ads choice made here is just that. Without
+                                       // this, Off with the switch never set would read as an
+                                       // older build's Off — the whole show excluded.
+                                       if podcast.excludedFromAdSkipping == nil { podcast.excludedFromAdSkipping = false }
+                                       podcast.autoSkipEnabled = value
+                                   }),
+                               fallback: settings.autoSkipEnabled)
 
-            overridePicker(title: "Intros and Outros",
-                           value: $podcast.skipIntroOutroOverride,
-                           fallback: settings.skipIntroOutro)
+                overridePicker(title: SegmentKind.selfPromo.name,
+                               value: $podcast.skipSelfPromoOverride,
+                               fallback: settings.skipSelfPromo)
+
+                overridePicker(title: SegmentKind.crossPromo.name,
+                               value: $podcast.skipCrossPromoOverride,
+                               fallback: settings.skipCrossPromo)
+
+                overridePicker(title: "Intros and Outros",
+                               value: $podcast.skipIntroOutroOverride,
+                               fallback: settings.skipIntroOutro)
+            }
+            .disabled(podcast.isExcludedFromAdSkipping)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("show.adKindPickers")
 
             if !podcast.knownSponsors.isEmpty {
                 // Worth showing: it is the app explaining why it is getting

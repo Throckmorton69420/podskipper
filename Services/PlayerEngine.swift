@@ -1588,6 +1588,13 @@ final class PlayerEngine {
                 updateNowPlaying()
                 return
             }
+            // Pass 76 (his 30 Nov trace): nothing is rendering, so there is
+            // no new position to take. The engine's answer now is a
+            // remembered one at best; copying it here is what put him back at
+            // 3 s after 23 minutes, when the format-change restart then
+            // played from it. Keep the last heard position until sound runs
+            // again (or the watchdog above calls it an interruption).
+            return
         }
         // Pass 42: the flags above stayed true through his eight silent
         // minutes. Ask whether the node still has sound to play and whether
