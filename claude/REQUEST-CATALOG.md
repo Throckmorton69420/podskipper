@@ -1,12 +1,22 @@
 # PodSkipper — Current Request Catalog
 
-Updated **26 November 2026** (Pass 71). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **29 November 2026** (Pass 74; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
-**178 base acceptance/decision rows plus P21–P23 and the X28–X71 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
+**178 base acceptance/decision rows plus P21–P23 and the X28–X74 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 74 overlay (29 November 2026): his Pass 74 prompt — Reader clinical ceiling: independent appraisal, falsification pilot, full evaluation
+
+Source: his 29 Nov Pass 74 prompt (11 test episodes one-shot in Stage 3A only; no Sources/ or Resources/Detection/ change, no IPA, no uploads; ≤ 2 subagents, none used). Evidence: HANDOFF §1z10; TASKS.md "Pass 74"; `build/p74/` (git-ignored). **Nothing below is phone-verified.**
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X74-01 | **Independent architecture appraisal + pre-registered bars** | X73-08 | **D/L:** `build/p74/architecture-decision.md`. Pass 73's added show cut = bleed into sign-offs next to true outros/intros (centred context + hard 0.98), SELF unseen, unstable τ, v8 base. Ranked: edge v2 on v7pu → native acoustics (blocked: >1 GB audio + Sources/) → v7pu+v8 ensemble → ettin backbone (90–400 s background CPU per episode-hour; labels, not capacity). P1–P9 written before scoring |
+| X74-02 | **Falsification pilot, zero leak** | X74-01 | **T/L:** leakcheck no leak; pilot leak gate (test removed before loading; 70 multi-genre episodes carry `ends` labels but the trainer holds all out). **edge v2 FAILED** P2/P4/P6/P7/P8: folds Sens 92.01 (finalv4 89.36) at finalv4's Spec (0.1 s over), multi-genre 80.01, Hard 97 16/17, τ unstable. **ens2 (pivot) FAILED** P1/P2/P3/P4/P6: folds Sens 89.99, show cut 5.15 s/h; multi-genre 79.97 (LR+ 545); Hard 98 17/17 |
+| X74-03 | **Full evaluation (Stage 3A)** | X74-02 | **Not run:** no pilot cleared its bars, so the 11 test stay unread. Nothing shipped; finalv4 remains in `Resources/Detection/` |
 
 ## Pass 73 overlay (26 November 2026): his Pass 73 prompt — Tier 2 check, account B ends-gemma, post-reset ends-q36, next Reader upgrade
 

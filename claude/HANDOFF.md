@@ -1,10 +1,38 @@
-# PodSkipper — Handoff (Pass 73, 26 November 2026: v8 (PU + agreed `ends` labels) passes rule v6 but not the clinical bar, outros unchanged; Kaggle account B runs the `ends` teacher (ends-gemma), ends-q36 ready for account A after the reset, kaggle_auto queue alert instead of re-push, the label veto would drop outros, edge decoder falsified; Pass 72, 26 November 2026: heroBlur hero cards, the Reader's ceiling is SponsorBlock's partial labels, partial-label retrain queued; Pass 71, 26 November 2026: the Reader is one pair again — finalv4 under ship rule v6, detector 67; Up Next rows open their episode page; Pass 70, 25 November 2026: Import in every model row, SSD plug-and-play, Core AI read from the SSD, Reader policy follows the detector, 27.3 from the binaries, hardware-only phone list, ship rule v6, Reader v6 started; Pass 69: teacher labels on the three failing patterns, v5 — the four Readers stay; Pass 68: clean benchmark, v4; Pass 67: multi-genre benchmark, distillation v2/v3; Pass 66: four Readers)
+# PodSkipper — Handoff (Pass 74, 29 November 2026: two Reader routes falsified against pre-registered bars — edge v2 on finalv7pu (folds Sens 92.0 at the shipped Spec, multi-genre 80.0, τ unstable) and the v7pu+v8 ensemble (Hard 98 but folds Spec down); nothing ships, the 11 test stay unread; Pass 73, 26–28 November 2026: v8 (PU + agreed `ends` labels) passes rule v6 but not the clinical bar, outros unchanged; edge re-scorer fails rule v6 on 11-test show cut; Kaggle account B runs the `ends` teacher (ends-gemma), ends-q36 ready for account A after the reset, kaggle_auto queue alert instead of re-push, the label veto would drop outros, edge decoder falsified; Pass 72, 26 November 2026: heroBlur hero cards, the Reader's ceiling is SponsorBlock's partial labels, partial-label retrain queued; Pass 71, 26 November 2026: the Reader is one pair again — finalv4 under ship rule v6, detector 67; Up Next rows open their episode page; Pass 70, 25 November 2026: Import in every model row, SSD plug-and-play, Core AI read from the SSD, Reader policy follows the detector, 27.3 from the binaries, hardware-only phone list, ship rule v6, Reader v6 started; Pass 69: teacher labels on the three failing patterns, v5 — the four Readers stay; Pass 68: clean benchmark, v4; Pass 67: multi-genre benchmark, distillation v2/v3; Pass 66: four Readers)
 
 Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X67-01…08: his 17 Nov runbook; checklist at the end of TASKS.md), the **Pass 66 overlay** (X66-01…04, G: the first batch of his 16 Nov mission; checklist and what is still open at the end of TASKS.md), the **Pass 65 overlay** (X65-01…05, G: his 14 Nov continuation prompt, Parts 1 and 2; checklist at the end of TASKS.md), the **Pass 64 overlay** (X64-01…07, G: one row per objective of his 13 Nov message; checklist in TASKS.md), the **Pass 63 overlay** (X63-01…08, G: one row per workstream of his 10 Nov message) and [MODEL-TEST §9](MODEL-TEST.md), the **Pass 62 overlay** (X62-A1…A6, B1…B5, G: Part A = his 8 Nov phone run, Part B = the carried-forward backlog), the **Pass 60 overlay** (X60-01…04), the **Pass 59 overlay** (X59-01…09) and [MODEL-TEST](MODEL-TEST.md) (§8: the phone test), the **Pass 58 overlay** (X58-01…08), the [Pass 58 evidence](evidence/2026-11-05-pass58.md), the **Pass 57 overlay** (X57-01…12), the [Pass 57 evidence](evidence/2026-11-04-pass57.md), the **Pass 56 overlay** (X56-01…08), the [Pass 56 evidence](evidence/2026-10-31-pass56.md), the **Pass 55 overlay** (X55-01…09), the [Pass 55 evidence](evidence/2026-10-31-pass55.md), the **Pass 54 overlay** (X54-01…08), the [Pass 54 evidence](evidence/2026-10-30-pass54.md), the **Pass 53 overlay** (X53-01…11), **Pass 52 overlay** (X52-01…04), **Pass 51 overlay** (X51-01…05), **Pass 50 overlay** (X50-01…05), **Pass 49 overlay** (X49-01…05), **Pass 48 overlay** (X48-01…05) and **Pass 47 overlay** (X47-01…09) at its top, then older overlays and the base rows — and the [Pass 50](evidence/2026-10-28-pass50.md), [Pass 49](evidence/2026-10-28-pass49.md), [Pass 48](evidence/2026-10-28-pass48.md) and [Pass 47](evidence/2026-10-28-pass47.md) evidence. Then the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md) and [Implementation Plan](../IMPLEMENTATION-PLAN.md).
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
-## 1z9. Pass 73 (26 Nov; his Pass 73 prompt: Tier 2 check, account B `ends-gemma`, post-reset `ends-q36`, next Reader upgrade)
+## 1z10. Pass 74 (29 Nov; his Pass 74 prompt: independent architecture appraisal, falsification pilot, full evaluation)
+
+- **Decision first** (`build/p74/architecture-decision.md`, written before any new scoring). The 11 test episodes are
+  a **subset of the 71 folds** (`podtest.scope_of`), so every pilot number is on **folds − test = 60 episodes**. The
+  pilots remove the test episodes before loading anything. Audit of Pass 73's edge re-scorer on those 60: its extra
+  show cut is **bleed into sign-off sentences next to true outros/intros** (69/69 s audio arm, 108/114 s text arm
+  within 120 s of a labelled break), caused by centred ±2/±7 context means and the hard 0.98 override. Also: SELF was
+  never in training (SELF→OUTRO 11 → 33); per-fold τ 0.18–0.75 / 0.55–0.98; and finalv8 is a base with no Spec room
+  (show cut v7pu 4.29 < finalv4 4.78 < v8 5.12 s/h). A suspected temp-file race was checked and ruled out:
+  `frontier.detect` is already thread-safe. Ranked: edge v2 on v7pu → native acoustics (blocked: > 1 GB audio +
+  Sources/) → v7pu+v8 ensemble → ettin 68m/150m (90–400 s background CPU per episode-hour; labels, not capacity).
+  Bars P1–P9.
+- **Leak gate:** `reader_distill.py leakcheck` (v8 env) no leak. The pilot gate found **70 of the 113 clean
+  multi-genre episodes in `ends-agree.json`**. Running the trainer's own `external_episodes()` with v8's environment
+  over sb66/sb58/sb65 shows none reach training (the HOLD_MULTIGENRE `continue` precedes WEAK), so finalv8's
+  multi-genre numbers stand.
+- **Route 1, edge v2 on finalv7pu — falsified** (`build/p74/edge2_pilot.py`, 409 s CPU): 3-class zone head with
+  hard negatives, one-sided context, grid τ under a show-cut budget, soft blend. Folds Sens **92.01** (v7pu 90.04,
+  finalv4 89.36), Spec equal to finalv4 but 0.1 s more show cut (398.5 vs 398.4 s), PPV 98.01, LR+ 630, LR− 0.080;
+  SELF→OUTRO back to 3. Clean multi-genre 80.01; Basic 96; Hard 97 16/17; τ 0.95/0.80/0.50; 21 ms + 1.4 s CPU per
+  hour, 2.2 MB. Fails P2, P4, P6, P7, P8.
+- **Route 3 pivot, ens2 = mean of v7pu and v8 — falsified** (pre-registered §6, 6 min): folds Sens 89.99, show cut
+  5.15 s/h; multi-genre 79.97 but LR+ 545 (finalv4 460.5); **Hard 98 17/17**. Fails P1, P2, P3, P4, P6.
+- **Stage 3A not run; nothing ships**; finalv4 stays. Next pre-registrable test (§8): ens2 as the base + edge v2 with
+  a fixed τ 0.9. Multi-genre needs a mid-episode signal (57 % of its misses), i.e. route 2 with his OK for the pool
+  audio. Lab scripts live in git-ignored `build/p74/`; tests: `build/p74/test_edge2.py` plus Pass 73's three.
+- No app code or weights changed; nothing phone-verified; docs-only commit `[skip ci]`.
+
+## 1z9. Pass 73 (26–28 Nov; his Pass 73 prompt: Tier 2 check, account B `ends-gemma`, post-reset `ends-q36`, next Reader upgrade; check-ins 1–5, last commit 8c5756a)
 
 - **Tier 2 (finalv7pu) done** 27 Nov 03:35, after one resume by `build/p73/tier2-resume.sh` (22:30). It **passes ship rule
   v6** and is v6's pick: ΔG +5.15 (finalv4 +5.00); folds 85.9 / show cut 3.2 (finalv4 84.9 / 3.9); clean multi-genre
@@ -83,7 +111,9 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
   `edge-pilot-v7pu.txt`). **Verdict** (`build/p73/next-architecture.md`): finish the label repair (v8 = PU + agreed
   `ends` labels), then acoustic side features for theme-music outros/produced spots (needs his OK to download the fold
   episodes' audio). No new backbone or sequence decoder for now.
-- No app code changed; nothing phone-verified. Tools commit **cfa102a**, docs `[skip ci]` (one push, no IPA build).
+- No app code changed; nothing phone-verified. Tools/lab commits **cfa102a**, 3533633, 9a8da24, 31df87f, d577fdf, then
+  check-in docs through **8c5756a** (check-in 5: edge re-scorer judged; LabBench lab-only LAB_TAGDUMP/LAB_TAGPROBS), all
+  `[skip ci]` or Tools-only. No IPA build. Pass 74 (§1z10) supersedes this section's "rerun needs a pre-registered change".
 
 ## 1z8. Pass 72 (26 Nov; his Pass 72 prompt: 27.3 simulator patch, heroBlur, Reader ceiling diagnosis, architecture bake-off, gates)
 
