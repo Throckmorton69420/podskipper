@@ -4,6 +4,34 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z13. Pass 77 (30 Nov; his Pass 77 prompt: accountability audit, Kaggle Gemma-B rescue, stage-2 equal-show-cut test, long-context backbone)
+
+**Accountability audit** (`build/p77/architecture-decision.md` §1): Pass 76 dismissed Ettin/ModernBERT on a false claim
+(they *do* widen cross-window context: 8k positions vs ELECTRA-small's 512), trained stage 2 on 1,548 weakly in-sample
+episodes, and scored it at the detector's finalv4-tuned threshold (cause of its 1.8× show cut, with PROMO_W 2 and PU).
+
+**Kaggle** (live 17:10): A 19.42 GPU-h left, `mid-gemma-a` RUNNING; B 30.00 h, `mid-gemma-b` QUEUED since 06:26; `mid-q36`
+COMPLETE 6,648/6,648. Pass 76's follower processes (77629, 77615) were **dead without a reboot** — re-attached (the
+launchers now follow an existing run and skip the quota gate): A PID 13412, B PID 13418. The A-launcher's unconditional
+`cat` merge replaced by `build/p77/merge_mid_gemma.py` (exact 2,248 + 4,400 = 6,648, 0 dup custom_ids, ids == input
+order; else writes nothing; tests 6/6), run at the end of every follower with `--labels`. Fallback
+`build/p77/run-mid-gemma-b-on-a.sh` (PID 13441, log `build/p77/mid-gemma-b-on-a.log`): after A's job, if B still isn't
+RUNNING and A has ≥ 11 GPU-h, answers as many of B's unanswered windows as fit on A (own slug, own lock, `--kaggle-home
+"$HOME"`), logging how to stop B's run (web UI; the CLI has no cancel). Nothing on B was cancelled.
+
+**Track 1 — stage 2 at equal show cut (pre-registered, FAILED).** `build/p77/s2_calib.py`: one b_show on the show logit,
+fixed on the 204 val episodes to finalv4's val show cut 1,263.4 s, then one scoring. Clean (Sens / show s cut) · p67:
+finalv4 80.28 / 569.9 · 86.68 / 1,481.4; P76 TCN cal 81.18 / 651.6 · 87.79 / 1,553.0; P76 GRU cal 81.36 / 853.1 · 87.83 /
+1,500.8 (C2 ✓); **2B TCN retrain (PROMO_W 1, σ 1 noise on the base, logit dropout 0.2; 310 s) cal 81.45 / 587.1 · 88.70 /
+1,369.9** — C2 ✓ and better than finalv4 on both p67 axes, C1 ✗ by 17.2 s of show. No retuning; family closed.
+
+**Track 2 — Ettin-68M at 2,048 tokens (launched).** Gate L 0/11 over 3,133 episodes (sb58/sb65/sb66 after hold-outs +
+707 SPoRC pattern episodes; ends + patterns weak labels, PU, WEAK_OVER_SHOW). Smoke (`build/p77/ettin-smoke.json`): loss
+falls, 1.35 s/step @2×2048 on MPS, 9.2 GiB, fp16 |Δp| 2.8e-7, torch.export OK, 0.51 s CPU per window. `tagger.py` now
+passes token types only when the encoder has them (ELECTRA unchanged). `build/p77/run-ettin.sh` PID 26401 (log
+`build/p77/ettin.log`, 12 h cap): one epoch over 2,837 episodes (P76's 46 val shows held out), then val-calibrated scoring
+→ `build/p77/ettin/result.json`. Not yet scored; nothing ships from it this pass (needs chain stage 2 + Swift port).
+
 ## 1z12. Pass 76 (30 Nov; his Pass 76 prompt: break recurring loops, ship app fixes, break the Reader ceiling)
 
 **Phase A — Kaggle (his explicit go-ahead).** `kaggle quota` run live: A (throck) and B (ionisger) both 30.00 GPU-h free,

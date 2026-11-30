@@ -1,0 +1,67 @@
+{
+ "backbone": "jhu-clsp/ettin-encoder-68m",
+ "maxlen": 2048,
+ "batch": 2,
+ "promo_w": 2.0,
+ "specials": {
+  "cls": 50281,
+  "sep": 50282,
+  "pad": 50283,
+  "unk": 50280,
+  "vocab": 50280
+ },
+ "corpus": {
+  "episodes": 3133,
+  "training windows": 40237,
+  "tokens": 80487444,
+  "mean window tokens": 2000,
+  "seconds to tokenise": 85
+ },
+ "params M": 68.21,
+ "encoder": {
+  "type": "modernbert",
+  "layers": 19,
+  "hidden": 512,
+  "max positions": 7999
+ },
+ "batch shapes": {
+  "ids": [
+   2,
+   2048
+  ],
+  "sentences": 367,
+  "labelled": 367
+ },
+ "losses": [
+  1.1765,
+  0.7342,
+  0.3197,
+  0.5897,
+  0.1259,
+  0.1925,
+  0.0251,
+  0.0082,
+  0.0019,
+  0.001,
+  0.0005,
+  0.0003,
+  0.0002,
+  0.0001,
+  0.0001,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "loss falls": true,
+ "s/step (median, steps 4-20)": 1.35,
+ "tokens/s": 3034,
+ "mps driver memory GiB": 9.19,
+ "est. hours per epoch (longest-window timing, upper bound)": 7.5,
+ "est. hours per epoch (scaled by mean window length)": 7.4,
+ "float16-rounded max |dp|": 2.80604581348598e-07,
+ "CPU s per 2048-token window (M1 Pro, fp32)": 0.51,
+ "est. CPU s per episode-hour (\u2248 12k tokens/h, 2\u00d7 overlap)": 6,
+ "torch.export encoder @2048": "ok (1213 graph nodes)"
+}

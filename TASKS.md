@@ -458,3 +458,16 @@ No IPA size cap any more (his words: the Reader/IPA can be several GB, packaged 
 - Stage 2 at an equal show-cut operating point (pre-register first); a passing config then needs the Swift port + LabBench.
 - No Reader candidate clears the clinical bar yet; finalv4 stays shipped.
 - [x] Python lab tests fresh: 2/2, 1/1, 1/1, 5/5, 6/6, new `build/p76/test_s2_pilot.py` 4/4.
+
+# Pass 77 (30 Nov; his Pass 77 prompt: accountability audit, Gemma-B rescue, equal-show-cut stage 2, long-context backbone)
+- [x] **Live Kaggle checked**: A 19.42 GPU-h, `mid-gemma-a` RUNNING; B 30.00, `mid-gemma-b` QUEUED (≈ 11 h); `mid-q36` 6,648/6,648.
+- [x] **Dead followers found and re-attached** (no reboot; cause unknown): A PID 13412, B PID 13418 — follow, never re-push.
+- [x] **Merge fail-closed** (`build/p77/merge_mid_gemma.py`, 6/6 tests); launchers replaced atomically (temp + mv).
+- [x] **B-on-A fallback** `build/p77/run-mid-gemma-b-on-a.sh` syntax-checked, detached (PID 13441). B not cancelled (his call).
+- [x] **Accountability audit + pre-registration** written before scoring (`build/p77/architecture-decision.md`).
+- [x] **Track 1** equal-show-cut stage 2: 2A TCN ✗✗, 2A GRU ✗✓, 2B TCN ✗✓ (C1 misses by 17 s). Falsified; nothing to Phase 3.
+- [x] **Track 2** Gate L 0/11, smoke test passed, Ettin-68M @2048 launched detached (PID 26401).
+- [ ] Ettin result (`build/p77/ettin/result.json`) — read it next pass; then chain stage 2 / Swift port if it passes.
+- [ ] Mid-episode labels → retrain (after both Gemma halves merge at 6,648).
+- [ ] Phone pass on 726243e (his).
+

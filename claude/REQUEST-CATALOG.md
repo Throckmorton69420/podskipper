@@ -2,11 +2,22 @@
 
 Updated **30 November 2026** (Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
-**178 base acceptance/decision rows plus P21–P23 and the X28–X76 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
+**178 base acceptance/decision rows plus P21–P23 and the X28–X77 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 77 overlay (30 November 2026): his Pass 77 prompt — accountability audit, Gemma-B rescue, equal-show-cut stage 2, long-context backbone
+
+Source: his 30 Nov Pass 77 prompt. Evidence: HANDOFF §1z13; TASKS Pass 77; `build/p77/architecture-decision.md`. No app code changed.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X77-01 | **Kaggle Gemma-B rescue + fail-closed merge** | X76-01 | **I/T:** followers re-attached (dead without reboot); merge writes only at 6,648 / 0 dups (6/6 tests); B-on-A fallback detached; B not cancelled. **Labels OPEN** |
+| X77-02 | **Pass 76 accountability audit** | D05 | **D:** false Ettin dismissal, small in-sample pool and uncalibrated threshold recorded with corrections |
+| X77-03 | **Stage 2 at equal show cut (Track 1)** | X76 Phase C | **L:** pre-registered, falsified — best 2B clean 81.45 / 587.1 s (C1 ✗ by 17 s), p67 88.70 / 1,369.9 (C2 ✓). Family closed |
+| X77-04 | **Ettin-68M long-context Reader (Track 2)** | D05 | **I/L:** Gate L 0/11, smoke passed, launched detached (one epoch, 2,048 tokens, 3,133-episode corpus minus val shows). **Result OPEN** |
 
 ## Pass 76 overlay (30 November 2026): his Pass 76 prompt — break recurring loops, ship app fixes, break the Reader ceiling
 

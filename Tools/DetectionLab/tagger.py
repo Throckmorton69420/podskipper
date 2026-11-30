@@ -350,8 +350,9 @@ def build_model(backbone):
                 nn.init.zeros_(self.ctx.weight); nn.init.zeros_(self.ctx.bias)
 
         def pooled(self, ids, mask, spans):
-            h = self.enc(input_ids=ids, attention_mask=mask,
-                         token_type_ids=torch.zeros_like(ids)).last_hidden_state
+            # Pass 77: ModernBERT/Ettin has no token types (its forward takes no token_type_ids); ELECTRA unchanged.
+            kw = {"token_type_ids": torch.zeros_like(ids)} if getattr(self.enc.config, "type_vocab_size", 0) else {}
+            h = self.enc(input_ids=ids, attention_mask=mask, **kw).last_hidden_state
             cs = torch.cumsum(h, dim=1)
             cs = torch.cat([torch.zeros_like(cs[:, :1]), cs], dim=1)   # cs[:, t] = sum of h[:, :t]
             b, s, e = spans[:, 0], spans[:, 1], spans[:, 2]
