@@ -471,3 +471,13 @@ No IPA size cap any more (his words: the Reader/IPA can be several GB, packaged 
 - [ ] Mid-episode labels → retrain (after both Gemma halves merge at 6,648).
 - [ ] Phone pass on 726243e (his).
 
+# Pass 78 (30 Nov; his Pass 78 prompt: rescue Ettin-68M training, finish Kaggle mid-episode labels, break the 80.75 ceiling)
+- [x] **Stalled Ettin cleaned**: PID 26401 already gone, `build/p65/reader_run.lock` already cleared (trap).
+- [x] **Live Kaggle checked** (19:35): A 17.03 GPU-h, `mid-gemma-a` RUNNING; B 30.00, `mid-gemma-b` QUEUED; followers 13412/13418/13441 alive.
+- [ ] `mid-agree.json` merge — waits on `mid-gemma-b` (fail-closed merge runs automatically at the end of each follower).
+- [x] **Cause of the Pass 77 stall measured** (14 GB footprint → swap) and fixed in `tagger.py` (env-gated; defaults bit-identical).
+- [x] **Probes A–F** on 100 real shuffled steps; E chosen (1.24–1.31 s/step, 5.2 GiB MPS, swap flat).
+- [x] **Ettin-68M relaunched** 20:09 with resumable checkpoints (Gate L 0/11; ETA ≈ 6.1 h). Decision doc `build/p78/architecture-decision.md`.
+- [x] **Lab tests fresh**: p73 ×3, p74, p75, p76, p77 ×2, p78 (9/9) — all exit 0.
+- [ ] Ettin score (`build/p77/ettin/result.json`, C1/C2) — read next pass.
+- [ ] Phone pass on 726243e (his).

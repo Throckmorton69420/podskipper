@@ -1,0 +1,78 @@
+{
+ "env": {
+  "BACKBONE": "jhu-clsp/ettin-encoder-68m",
+  "MAXLEN": "2048",
+  "BATCH": "1",
+  "ACCUM": "2",
+  "AMP": "0",
+  "TPAD": "256",
+  "ROWPAD": "64",
+  "BUCKET": "8",
+  "GRAD_CKPT": null,
+  "EMPTY_CACHE": "50",
+  "PROBE": "60",
+  "LEAN": "1",
+  "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.8",
+  "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.6"
+ },
+ "rows": [
+  {
+   "step": 10,
+   "s_per_step": 1.9,
+   "alloc": 1.03,
+   "driver": 6.11,
+   "swap": 7.39,
+   "footprint": 11.0
+  },
+  {
+   "step": 20,
+   "s_per_step": 1.68,
+   "alloc": 1.03,
+   "driver": 7.11,
+   "swap": 9.29,
+   "footprint": 12.0
+  },
+  {
+   "step": 30,
+   "s_per_step": 2.25,
+   "alloc": 1.03,
+   "driver": 7.11,
+   "swap": 9.13,
+   "footprint": 12.0
+  },
+  {
+   "step": 40,
+   "s_per_step": 2.03,
+   "alloc": 1.03,
+   "driver": 7.11,
+   "swap": 9.24,
+   "footprint": 12.0
+  },
+  {
+   "step": 50,
+   "s_per_step": 2.09,
+   "alloc": 1.03,
+   "driver": 6.09,
+   "swap": 9.04,
+   "footprint": 11.0
+  },
+  {
+   "step": 60,
+   "s_per_step": 1.8,
+   "alloc": 1.03,
+   "driver": 7.11,
+   "swap": 9.4,
+   "footprint": 12.0
+  }
+ ],
+ "first_quarter_s_per_step": 1.68,
+ "last_quarter_s_per_step": 1.8,
+ "trend_last_over_first": 1.071,
+ "peak_driver_gib": 7.11,
+ "peak_alloc_gib": 1.03,
+ "peak_process_gib": 12.0,
+ "swap_start_gib": 5.12,
+ "swap_end_gib": 9.4,
+ "checkpoint_write_s": [],
+ "wall_s": 189
+}

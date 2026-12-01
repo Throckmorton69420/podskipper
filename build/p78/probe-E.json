@@ -1,0 +1,115 @@
+{
+ "env": {
+  "BACKBONE": "jhu-clsp/ettin-encoder-68m",
+  "MAXLEN": "2048",
+  "BATCH": "1",
+  "ACCUM": "2",
+  "AMP": "0",
+  "TPAD": "256",
+  "ROWPAD": "64",
+  "BUCKET": "8",
+  "GRAD_CKPT": null,
+  "EMPTY_CACHE": "50",
+  "PROBE": "100",
+  "LEAN": null,
+  "ITEMS_CACHE": "/Volumes/Samsung PSSD T9 Media/PodSkipper/p78-ettin/items-2048.npz",
+  "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.8",
+  "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.6"
+ },
+ "rows": [
+  {
+   "step": 10,
+   "s_per_step": 1.41,
+   "alloc": 1.03,
+   "driver": 4.17,
+   "swap": 5.67,
+   "footprint": 5.64
+  },
+  {
+   "step": 20,
+   "s_per_step": 1.27,
+   "alloc": 1.03,
+   "driver": 5.17,
+   "swap": 5.66,
+   "footprint": 6.73
+  },
+  {
+   "step": 30,
+   "s_per_step": 1.25,
+   "alloc": 1.03,
+   "driver": 5.17,
+   "swap": 5.65,
+   "footprint": 6.8
+  },
+  {
+   "step": 40,
+   "s_per_step": 1.26,
+   "alloc": 1.03,
+   "driver": 5.17,
+   "swap": 5.65,
+   "footprint": 6.88
+  },
+  {
+   "step": 50,
+   "s_per_step": 1.31,
+   "alloc": 1.03,
+   "driver": 4.16,
+   "swap": 5.65,
+   "footprint": 5.64
+  },
+  {
+   "step": 60,
+   "s_per_step": 1.41,
+   "alloc": 1.03,
+   "driver": 5.17,
+   "swap": 5.64,
+   "footprint": 6.78
+  },
+  {
+   "step": 70,
+   "s_per_step": 1.24,
+   "alloc": 1.03,
+   "driver": 5.17,
+   "swap": 5.64,
+   "footprint": 6.86
+  },
+  {
+   "step": 80,
+   "s_per_step": 1.24,
+   "alloc": 1.03,
+   "driver": 5.17,
+   "swap": 5.6,
+   "footprint": 6.92
+  },
+  {
+   "step": 90,
+   "s_per_step": 1.25,
+   "alloc": 1.03,
+   "driver": 5.17,
+   "swap": 5.58,
+   "footprint": 6.96
+  },
+  {
+   "step": 100,
+   "s_per_step": 1.36,
+   "alloc": 1.03,
+   "driver": 5.15,
+   "swap": 5.47,
+   "footprint": 6.74
+  }
+ ],
+ "first_quarter_s_per_step": 1.26,
+ "last_quarter_s_per_step": 1.305,
+ "trend_last_over_first": 1.036,
+ "peak_driver_gib": 5.17,
+ "peak_alloc_gib": 1.03,
+ "peak_process_gib": 6.96,
+ "swap_start_gib": 5.68,
+ "swap_end_gib": 5.47,
+ "checkpoint_write_s": [
+  1.1,
+  1.2
+ ],
+ "wall_s": 134,
+ "checkpoint_bytes": 819175282
+}

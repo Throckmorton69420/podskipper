@@ -1,7 +1,7 @@
-# STATE — PodSkipper (updated 2026-11-30, Pass 77)
+# STATE — PodSkipper (updated 2026-11-30, Pass 78)
 
-Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z13 = Pass 77, §1z12 = Pass 76),
-[TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X77), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
+Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z14 = Pass 78, §1z13 = Pass 77),
+[TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X78), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
 ## North star and open objectives (never drop silently)
@@ -11,8 +11,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
 2. **Reader quality (D05):** shipped finalv4 pair. Open gap: clean multi-genre Sens 80.28 vs four 80.75.
 3. **Labels lever (running):** mid-episode dual-teacher batch on Kaggle (see Next).
-4. **Long-context backbone (Pass 77 Track 2, running):** Ettin-68M (ModernBERT, 8k positions) stage-1 Reader at
-   2,048 tokens over the full labelled corpus — detached, result `build/p77/ettin/result.json`.
+4. **Long-context backbone (running, relaunched Pass 78):** Ettin-68M stage-1 Reader at 2,048 tokens over the labelled
+   corpus — detached 20:09, ETA ≈ 02:30, result `build/p77/ettin/result.json` (pre-registered scorer, C1/C2).
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
@@ -25,20 +25,23 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   on both axes)**. Bars: C1 clean Sens > 80.75 & show ≤ 569.9; C2 p67 Sens > 86.68 & show ≤ 1,542.2.
 - Pass 77 Track 2 Gate L: 3,133 episodes, 0 on 11 checks; smoke: Ettin 68.2 M, 1.35 s/step @2×2048 MPS, 9.2 GiB,
   fp16 |Δp| 2.8e-7, torch.export OK, ≈ 7.4 h/epoch.
-- Lab tests 30 Nov (Pass 77, fresh): kaggle_auto, weak_over_show, max_sessions, edge2, mid_batch, s2_pilot all exit 0;
-  new test_merge_mid_gemma 6/6, test_s2_calib 3/3.
+- Pass 78 (`build/p78/architecture-decision.md`): Pass 77 stall = 14 GB footprint (8.9 MPS + 5.4 heap) → swap. Probe E
+  (packed window cache + exact banded local attention + 1×2 accum, fp32): 1.24–1.31 s/step, 5.2 GiB MPS, 7.0 GB process,
+  swap flat, trend 1.04 (A–F in `build/p78/probe-*.json`). Banded attention within fp32 noise of SDPA (test).
+- Lab tests 30 Nov (Pass 78, fresh): p73 kaggle_auto/max_sessions/weak_over_show, p74 edge2 5, p75 mid_batch 6, p76
+  s2_pilot 4, p77 merge 6/6 + s2_calib 3/3, p78 test_tagger_train 9/9 — all exit 0.
 
 ## Next / in progress (detached — don't sleep-poll)
-- **Kaggle** (live 17:10: A 19.42 GPU-h left, B 30.00): `mid-q36` done 6,648/6,648. `mid-gemma-a` RUNNING on A (follower PID
-  13412, log `build/p75/teacher/mid-gemma-a-kaggle.log`); `mid-gemma-b` QUEUED on B since 06:26 (follower PID 13418, no
-  re-push). Fallback `build/p77/run-mid-gemma-b-on-a.sh` PID 13441 (log `build/p77/mid-gemma-b-on-a.log`) waits on 13412,
-  then answers B's unanswered windows on A if B isn't RUNNING and A has ≥ 11 GPU-h. Pass 76's followers died unexplained
-  (no reboot) — check the PIDs are alive when resuming; re-run the launcher scripts to re-attach (they follow, not push).
-- Merge is fail-closed: `build/p77/merge_mid_gemma.py merge --labels` (runs automatically at the end of each follower)
-  writes `mid-gemma-all.jsonl` only at exactly 2,248 + 4,400 = 6,648 / 0 dups, then `labels` → `build/p75/weak/mid-agree.json`.
-- **Ettin Track 2:** `build/p77/run-ettin.sh` PID 26401, log `build/p77/ettin.log` (12 h cap; train ≈ 6.3 h, then val-cal
-  scoring). If it passes C1 + C2 → next pass: stage 2 of the chain (phone labels), Swift ModernBERT + BPE port, C3, OOF folds.
-  If it fails narrowly → the chain's stage 2 on the Ettin stage 1 before any verdict on the backbone.
+- **Ettin-68M** `build/p78/run-ettin.sh` (detach PID 38676 → zsh; trainer `build/p78/ettin_train.py`), log
+  `build/p78/ettin.log`: Gate L 0/11, 17,599 steps @ ~1.27 s, checkpoint every 500 steps on the SSD
+  (`PodSkipper/p78-ettin/stage1.ckpt`; auto-resume ≤ 3×, 40-min stall kill), then `build/p77/ettin_score.py` →
+  `build/p77/ettin/result.json`. Re-running the same command resumes from the checkpoint. If it passes C1 + C2 → chain
+  stage 2 (phone labels) on the Ettin stage 1, Swift ModernBERT + BPE port, C3, OOF folds. If it fails narrowly → stage 2
+  over Ettin (+ bounded sporc66 soft replay / mid-agree labels) before any verdict on the backbone.
+- **Kaggle** (live 19:35): A 17.03 GPU-h left, `mid-gemma-a` RUNNING (follower 13412, `build/p75/teacher/mid-gemma-a-kaggle.log`);
+  B 30.00, `mid-gemma-b` QUEUED since 06:26 (follower 13418). Fallback 13441 (`build/p77/run-mid-gemma-b-on-a.sh`) waits on
+  13412 → B's windows on A if B isn't RUNNING and A has ≥ 11 GPU-h. Merge fail-closed (`build/p77/merge_mid_gemma.py`,
+  2,248 + 4,400 = 6,648 / 0 dups) → `build/p75/weak/mid-agree.json`. A RUNNING follower logs nothing (silence ≠ dead).
 
 ## Blocked / waiting on him
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.
@@ -54,6 +57,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Kaggle: Quick Save in the web UI hides runs from the CLI; a stuck QUEUED usually means capacity — wait.
 - UI tests: `swipeRight` on a list row is the back gesture (P76); grow hero touch areas with `contentShape` insets (P76).
 - Don't score a new reader at the detector's finalv4-tuned threshold: calibrate b_show on held-out val shows (P77).
+- Long-window MPS training (P78): fp16 autocast gives no speed on M1 (memory only); grad-ckpt costs +60 %; the corpus as
+  Python lists costs ~5 GB of heap — use the packed cache. Batch 2 at 2,048 swaps; 1 × 2 accumulated doesn't.
 
 ## Key commands and paths
 - Lab Python: `~/Developer/pk-ml/bin/python -I`. Pools: `~/Developer/pk-data/{sb58,sb65,sb66}` (audio on the SSD).
@@ -62,5 +67,6 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Long jobs: `~/Developer/pk-ml/bin/python -I Tools/ReaderData/detach.py <log> <cmd…>`.
 - Leakcheck: `reader_distill.py leakcheck build/phone-1029/results.json` with the run's exact env.
 - Stage-2 cache: SSD `PodSkipper/p76-s2/`; calibration `build/p77/s2_calib.py calib|retrain`; Ettin `build/p77/ettin_{smoke,train,score}.py`.
-- Tagger backbones: `BACKBONE`/`MAXLEN` env; `tagger.py` passes token types only when the encoder has them (P77, ModernBERT).
+- Tagger backbones: `BACKBONE`/`MAXLEN` env; token types only when the encoder has them (P77). P78 knobs: `ITEMS_CACHE`,
+  `ATTN=banded`, `CKPT`/`CKPT_EVERY`, `ACCUM`, `AMP`, `GRAD_CKPT`, `TPAD`/`ROWPAD`/`BUCKET`, `PROBE` (`build/p78/run-probe.sh`).
 - Ship rule v6: `build/p71/rule_v6.py`. Clinical: `build/p72/clinical.py`.

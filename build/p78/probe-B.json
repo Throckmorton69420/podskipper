@@ -1,0 +1,114 @@
+{
+ "env": {
+  "BACKBONE": "jhu-clsp/ettin-encoder-68m",
+  "MAXLEN": "2048",
+  "BATCH": "2",
+  "ACCUM": null,
+  "AMP": "fp16",
+  "TPAD": "256",
+  "ROWPAD": "64",
+  "BUCKET": "8",
+  "GRAD_CKPT": "1",
+  "EMPTY_CACHE": "50",
+  "PROBE": "100",
+  "LEAN": "1",
+  "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.8",
+  "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.6"
+ },
+ "rows": [
+  {
+   "step": 10,
+   "s_per_step": 2.89,
+   "alloc": 1.04,
+   "driver": 3.15,
+   "swap": 5.72,
+   "footprint": 8.03
+  },
+  {
+   "step": 20,
+   "s_per_step": 2.64,
+   "alloc": 1.04,
+   "driver": 3.16,
+   "swap": 5.63,
+   "footprint": 8.1
+  },
+  {
+   "step": 30,
+   "s_per_step": 2.75,
+   "alloc": 1.04,
+   "driver": 3.16,
+   "swap": 5.58,
+   "footprint": 8.16
+  },
+  {
+   "step": 40,
+   "s_per_step": 2.78,
+   "alloc": 1.04,
+   "driver": 3.16,
+   "swap": 5.47,
+   "footprint": 8.2
+  },
+  {
+   "step": 50,
+   "s_per_step": 2.79,
+   "alloc": 1.04,
+   "driver": 2.12,
+   "swap": 5.41,
+   "footprint": 7.12
+  },
+  {
+   "step": 60,
+   "s_per_step": 2.94,
+   "alloc": 1.04,
+   "driver": 3.15,
+   "swap": 5.41,
+   "footprint": 8.04
+  },
+  {
+   "step": 70,
+   "s_per_step": 2.78,
+   "alloc": 1.04,
+   "driver": 3.15,
+   "swap": 5.37,
+   "footprint": 8.09
+  },
+  {
+   "step": 80,
+   "s_per_step": 2.77,
+   "alloc": 1.04,
+   "driver": 3.15,
+   "swap": 5.33,
+   "footprint": 8.13
+  },
+  {
+   "step": 90,
+   "s_per_step": 2.75,
+   "alloc": 1.04,
+   "driver": 3.15,
+   "swap": 5.18,
+   "footprint": 8.17
+  },
+  {
+   "step": 100,
+   "s_per_step": 2.81,
+   "alloc": 1.04,
+   "driver": 3.11,
+   "swap": 5.18,
+   "footprint": 8.12
+  }
+ ],
+ "first_quarter_s_per_step": 2.695,
+ "last_quarter_s_per_step": 2.78,
+ "trend_last_over_first": 1.032,
+ "peak_driver_gib": 3.16,
+ "peak_alloc_gib": 1.04,
+ "peak_process_gib": 8.2,
+ "swap_start_gib": 5.87,
+ "swap_end_gib": 5.18,
+ "checkpoint_write_s": [
+  1.1,
+  1.1
+ ],
+ "wall_s": 346,
+ "checkpoint_bytes": 819069810
+}

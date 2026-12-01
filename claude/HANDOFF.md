@@ -4,6 +4,41 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z14. Pass 78 (30 Nov; his Pass 78 prompt: rescue Ettin-68M training, finish Kaggle mid-episode labels, break the 80.75 ceiling)
+
+**Pass 77's Ettin run** (PID 26401) was dead on arrival (no process, lock already cleared by its trap; log stops at step
+600, 2,335 s, no error line). **Cause measured** (`build/p78/architecture-decision.md` §1): training-process footprint
+14 GB on the 16 GB Mac = 8.9 GB MPS (dense 2,048² attention × 19 layers, batch 2) + ~5.4 GB Python heap (corpus 1.75 GB,
+5.0 GB once windows are built, 4.1 GB even after clearing: fragmentation) → swap 4.7 → 9.4 GiB in 5 min; plus ~0.4 s/step
+from the PU mask being written into an MPS tensor one sentence at a time.
+
+**Kaggle (live 19:35):** A `throck` 17.03 GPU-h left, `mid-gemma-a` RUNNING; B `ionisger` 30.00 h, `mid-gemma-b` still
+QUEUED (since 06:26). Followers 13412 / 13418 / fallback 13441 alive (the 18:26–18:51 poll errors recovered; a RUNNING
+state logs nothing). `mid-agree.json` not merged (B not run) → not in this run.
+
+**Fixes** (`Tools/DetectionLab/tagger.py`, all env-gated; defaults train bit-identically to e18259c — tested):
+packed window cache built in its own process (`ITEMS_CACHE`, `build/p78/ettin_items.py`, 1.05 GB `.npz` on the SSD,
+settings-checked); exact banded local attention (`ATTN=banded`: 64-token query blocks × 192 keys, band mask gathered
+from the model's own dense mask — within fp32 noise of stock SDPA); CPU-built PU mask; int32 token ids; resumable
+checkpoints (`CKPT`/`CKPT_EVERY`: model, AdamW, scheduler, order, position, RNG; atomic; foreign checkpoint refused;
+exact resume tested); `ACCUM`, `AMP`, `GRAD_CKPT`, `TPAD`/`ROWPAD`/`BUCKET`, `EMPTY_CACHE`, `LOG_EVERY`, `PROBE`, `LEAN`.
+
+**Probes** (100 real shuffled steps each, `build/p78/probe-{A..F}.json`): A fp16 b2 2.0–2.5 s/step, 14 GB, swap +4.7;
+B +grad-ckpt 2.8 s, 8.2 GB, no swap (13.6 h); C fp32 1×2 1.7–2.3 s, 12 GB, swap +4.3; D + packed cache 1.55–1.74 s,
+8.8 GB; **E + banded attention 1.24–1.31 s/step, MPS 5.2 GiB, process 7.0 GB, swap flat, trend 1.04 → chosen**;
+F (E at batch 2) 1.22 s but swap +1.1 GiB in 2 min. Checkpoint 819 MB written in 1.1–1.7 s.
+
+**Routing:** local MPS (E), not Kaggle — A's quota is reserved for `mid-gemma-a` + the B-on-A fallback (≥ 11 GPU-h), B's
+T4 queue hasn't started a run in 13 h+, and a Kaggle trainer needs a new kernel + ~1 GB upload. Kaggle = fallback if
+the local run fails twice. **sporc66 soft replay: not in stage 1** (Pass 66 distillation of the same soft rows failed
+gate B 93.6 → 88.6; it would pull Ettin toward the old Reader and ~8× the epoch) → bounded stage-2 option after the score.
+
+**Launched 20:09:47** `build/p78/run-ettin.sh` (detach PID 38676, log `build/p78/ettin.log`): Gate L 0/11 (3,133
+episodes), 35,198 windows, 17,599 steps, steps 100–500 at 1.27/1.41/1.26/1.35/1.29 s/step, first checkpoint written at step 500 (657 s; Pass 77 was at 2,335 s by step 600
+to step 400), ETA ≈ 6.1 h, checkpoint `SSD/PodSkipper/p78-ettin/stage1.ckpt` every 500 steps, ≤ 3 auto-resumes, 40-min
+stall kill; then the unchanged pre-registered scorer → `build/p77/ettin/result.json`. Deviations stated before scoring:
+2 windows/step as 2 × 1 accumulated, BUCKET 8 length grouping. Lab tests fresh: 9 suites exit 0 (new p78 9/9).
+
 ## 1z13. Pass 77 (30 Nov; his Pass 77 prompt: accountability audit, Kaggle Gemma-B rescue, stage-2 equal-show-cut test, long-context backbone)
 
 **Accountability audit** (`build/p77/architecture-decision.md` §1): Pass 76 dismissed Ettin/ModernBERT on a false claim

@@ -1,0 +1,111 @@
+{
+ "env": {
+  "BACKBONE": "jhu-clsp/ettin-encoder-68m",
+  "MAXLEN": "2048",
+  "BATCH": "2",
+  "ACCUM": "1",
+  "AMP": "0",
+  "TPAD": "256",
+  "ROWPAD": "64",
+  "BUCKET": "8",
+  "GRAD_CKPT": null,
+  "EMPTY_CACHE": "50",
+  "PROBE": "100",
+  "LEAN": null,
+  "ITEMS_CACHE": "/Volumes/Samsung PSSD T9 Media/PodSkipper/p78-ettin/items-2048.npz",
+  "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.8",
+  "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.6"
+ },
+ "rows": [
+  {
+   "step": 10,
+   "s_per_step": 1.57,
+   "alloc": 1.05,
+   "driver": 7.16,
+   "swap": 6.31,
+   "footprint": 8.53
+  },
+  {
+   "step": 20,
+   "s_per_step": 1.21,
+   "alloc": 1.05,
+   "driver": 7.18,
+   "swap": 6.58,
+   "footprint": 8.62
+  },
+  {
+   "step": 30,
+   "s_per_step": 1.19,
+   "alloc": 1.05,
+   "driver": 7.18,
+   "swap": 6.47,
+   "footprint": 8.67
+  },
+  {
+   "step": 40,
+   "s_per_step": 1.22,
+   "alloc": 1.05,
+   "driver": 7.18,
+   "swap": 6.57,
+   "footprint": 8.72
+  },
+  {
+   "step": 50,
+   "s_per_step": 1.26,
+   "alloc": 1.05,
+   "driver": 5.13,
+   "swap": 6.51,
+   "footprint": 6.52
+  },
+  {
+   "step": 60,
+   "s_per_step": 1.24,
+   "alloc": 1.05,
+   "driver": 7.16,
+   "swap": 6.6,
+   "footprint": 8.58
+  },
+  {
+   "step": 70,
+   "s_per_step": 1.24,
+   "alloc": 1.05,
+   "driver": 7.16,
+   "swap": 6.69,
+   "footprint": 8.61
+  },
+  {
+   "step": 80,
+   "s_per_step": 1.21,
+   "alloc": 1.05,
+   "driver": 7.16,
+   "swap": 6.63,
+   "footprint": 8.65
+  },
+  {
+   "step": 90,
+   "s_per_step": 1.22,
+   "alloc": 1.05,
+   "driver": 7.16,
+   "swap": 6.59,
+   "footprint": 8.69
+  },
+  {
+   "step": 100,
+   "s_per_step": 1.38,
+   "alloc": 1.05,
+   "driver": 6.13,
+   "swap": 6.57,
+   "footprint": 7.53
+  }
+ ],
+ "first_quarter_s_per_step": 1.2,
+ "last_quarter_s_per_step": 1.3,
+ "trend_last_over_first": 1.083,
+ "peak_driver_gib": 7.18,
+ "peak_alloc_gib": 1.05,
+ "peak_process_gib": 8.72,
+ "swap_start_gib": 5.46,
+ "swap_end_gib": 6.57,
+ "checkpoint_write_s": [],
+ "wall_s": 130
+}

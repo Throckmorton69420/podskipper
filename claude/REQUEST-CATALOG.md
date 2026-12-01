@@ -2,7 +2,7 @@
 
 Updated **30 November 2026** (Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
-**178 base acceptance/decision rows plus P21–P23 and the X28–X77 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
+**178 base acceptance/decision rows plus P21–P23 and the X28–X78 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
@@ -14,6 +14,9 @@ Source: his 30 Nov Pass 77 prompt. Evidence: HANDOFF §1z13; TASKS Pass 77; `bui
 
 | ID | Item | Extends | Status (D · I · T · L · S · P) |
 |---|---|---|---|
+| X78-01 | **Ettin-68M run rescue (survivable MPS training)** | X77-04 | **I/T/L:** cause measured (14 GB footprint: 8.9 MPS + 5.4 heap → swap); packed window cache, exact banded local attention, CPU PU mask, resumable checkpoints + auto-resume + stall kill (tests 9/9; defaults bit-identical to e18259c); probes A–F → E 1.24–1.31 s/step, 5.2 GiB MPS, swap flat; relaunched 20:09, Gate L 0/11, ETA ≈ 6.1 h. **Score OPEN** |
+| X78-02 | **Compute routing + sporc66 replay decision** | X77-04 | **D:** local MPS over Kaggle (A quota reserved for Gemma + fallback, B queue stuck 13 h+); sporc66 soft replay deferred to a bounded stage 2 (P66 gate B failure) |
+| X78-03 | **Kaggle mid-episode labels** | X77-01 | **I:** live 19:35 — A RUNNING (17.03 GPU-h left), B QUEUED (30.00); followers alive; merge not yet possible. **Labels OPEN** |
 | X77-01 | **Kaggle Gemma-B rescue + fail-closed merge** | X76-01 | **I/T:** followers re-attached (dead without reboot); merge writes only at 6,648 / 0 dups (6/6 tests); B-on-A fallback detached; B not cancelled. **Labels OPEN** |
 | X77-02 | **Pass 76 accountability audit** | D05 | **D:** false Ettin dismissal, small in-sample pool and uncalibrated threshold recorded with corrections |
 | X77-03 | **Stage 2 at equal show cut (Track 1)** | X76 Phase C | **L:** pre-registered, falsified — best 2B clean 81.45 / 587.1 s (C1 ✗ by 17 s), p67 88.70 / 1,369.9 (C2 ✓). Family closed |

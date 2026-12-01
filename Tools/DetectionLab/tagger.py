@@ -86,6 +86,35 @@ SOFT_W = float(E("SOFT_W", "1.0"))
 # the optimiser starts afresh). Unset, the schedule is unchanged.
 SCHED_FROM = float(E("SCHED_FROM", "0"))
 SCHED_TO = float(E("SCHED_TO", "1"))
+# Pass 78: long-window training that survives a 16 GiB Mac (Pass 77's Ettin run at 2,048 tokens thrashed swap and
+# stalled). All off by default, so every earlier recipe trains exactly as before.
+#   AMP=fp16|bf16   autocast the forward pass (fp16 with a GradScaler); the loss is computed in fp32.
+#   TPAD=n          pad every batch's length up to a multiple of n tokens, and ROWPAD=n its sentence rows to a
+#                   multiple of n (label -100, weight 0) — few distinct shapes, so MPS stops compiling and caching a
+#                   new graph for every batch.
+#   BUCKET=k        batches drawn from k-batch chunks of the shuffled order, sorted by length inside the chunk.
+#   GRAD_CKPT=1     gradient checkpointing in the encoder.   ACCUM=n   n micro-batches of BATCH per optimiser step.
+#   EMPTY_CACHE=n   torch.mps.empty_cache() every n optimiser steps.   LOG_EVERY=n (default 200)  progress lines.
+#   CKPT=<path> CKPT_EVERY=n   a resumable checkpoint (model, optimiser, scheduler, scaler, order, position, RNG)
+#                   every n optimiser steps, written atomically; a run that finds it resumes from it. Removed when
+#                   training ends. PROBE=n stops after n optimiser steps (memory/speed probes).
+AMP = E("AMP", "0")
+TPAD = int(E("TPAD", "0"))
+ROWPAD = int(E("ROWPAD", "0"))
+BUCKET = int(E("BUCKET", "0"))
+GRAD_CKPT = E("GRAD_CKPT", "0") == "1"
+ACCUM = max(1, int(E("ACCUM", "1")))
+EMPTY_CACHE = int(E("EMPTY_CACHE", "0"))
+LOG_EVERY = int(E("LOG_EVERY", "200"))
+CKPT = E("CKPT", "")
+CKPT_EVERY = int(E("CKPT_EVERY", "0"))
+PROBE = int(E("PROBE", "0"))
+# LEAN=1: after the windows are built, train_model drops each training episode's "_ids", "sents" and "_edges" (the
+# caller must not need them afterwards; build/p77/ettin_train.py saves the model and exits).
+LEAN = E("LEAN", "0") == "1"
+# ITEMS_CACHE=<file.npz>: train on the packed windows save_items wrote (same settings, checked) instead of building them
+# from the episodes — build/p78/ettin_items.py builds it in its own process.
+ITEMS_CACHE = E("ITEMS_CACHE", "")
 OUT = os.path.join(ROOT, "build", "tagger", TAG)
 
 # ---------------------------------------------------------------- sentences
@@ -320,7 +349,8 @@ def window_item(ep, a, b, cls, sep):
     wts = [ep["weight"] * (sw[i] if sw else 1.0) * (1.0 if ep["labels"][i] in ("C", None) else PROMO_W)
            * (EDGE_W if EDGE_W != 1 and near_edge(ep, i) else 1.0)
            for i in range(a, b)]
-    item = {"ids": ids, "spans": spans, "labels": labs, "weights": wts, "side": ep["_side"][a:b]}
+    # Pass 78: int32 array, not a Python list (a 2,048-token corpus held ~80 M list slots + int objects: GiBs of heap)
+    item = {"ids": np.asarray(ids, dtype=np.int32), "spans": spans, "labels": labs, "weights": wts, "side": ep["_side"][a:b]}
     if PU and ep.get("_U"):
         allow = [0] + [LABELS.index(k) for k in ep["_U"]]
         item["allow"] = [allow if l == 0 else None for l in labs]
@@ -333,14 +363,56 @@ def window_item(ep, a, b, cls, sep):
 
 # ---------------------------------------------------------------- model
 
+# Pass 78: ATTN=banded — ModernBERT/Ettin's local layers (|q - k| <= 64) computed over 64-token query blocks against
+# their 192-key neighbourhood instead of a full T x T masked attention; the band mask is gathered from the model's own
+# dense mask, so the result is the same function (build/p78/test_tagger_train.py checks it). Global layers and every
+# other encoder use the stock SDPA. Off by default.
+ATTN = E("ATTN", "")
+BAND_BLOCK = 64
+
+def register_banded_attention():
+    import torch
+    import torch.nn.functional as F
+    from transformers import AttentionInterface
+    from transformers.masking_utils import AttentionMaskInterface, sdpa_mask
+    from transformers.integrations.sdpa_attention import sdpa_attention_forward
+
+    def banded(module, query, key, value, attention_mask, dropout=0.0, scaling=None, sliding_window=None, **kw):
+        W = BAND_BLOCK
+        B, H, T, D = query.shape
+        if (sliding_window is None or attention_mask is None or attention_mask.dtype != torch.bool
+                or sliding_window - 1 > W or T <= 3 * W):
+            return sdpa_attention_forward(module, query, key, value, attention_mask, dropout=dropout, scaling=scaling,
+                                          sliding_window=sliding_window, **kw)
+        Tp = round_up(T, W); nb = Tp // W
+        q = F.pad(query, (0, 0, 0, Tp - T)).view(B, H, nb, W, D)
+        k = F.pad(key, (0, 0, W, Tp - T + W)).view(B, H, nb + 2, W, D)
+        v = F.pad(value, (0, 0, W, Tp - T + W)).view(B, H, nb + 2, W, D)
+        k = torch.cat([k[:, :, :nb], k[:, :, 1:nb + 1], k[:, :, 2:]], dim=3)
+        v = torch.cat([v[:, :, :nb], v[:, :, 1:nb + 1], v[:, :, 2:]], dim=3)
+        m = attention_mask.expand(B, 1, T, T)
+        m = F.pad(m, (W, Tp - T + W, 0, Tp - T), value=False).view(B, 1, nb, W, Tp + 2 * W)
+        idx = (torch.arange(nb, device=m.device)[:, None] * W + torch.arange(3 * W, device=m.device)[None, :])
+        band = m.gather(-1, idx.view(1, 1, nb, 1, 3 * W).expand(B, 1, nb, W, 3 * W))
+        out = F.scaled_dot_product_attention(q, k, v, attn_mask=band, dropout_p=dropout, scale=scaling)
+        out = out.reshape(B, H, Tp, D)[:, :, :T]
+        return out.transpose(1, 2).contiguous(), None
+
+    AttentionInterface.register("banded_sdpa", banded)
+    AttentionMaskInterface.register("banded_sdpa", sdpa_mask)
+
 def build_model(backbone):
     import torch, torch.nn as nn
     from transformers import AutoModel
+    enc_kw = {}
+    if ATTN == "banded":
+        register_banded_attention()
+        enc_kw["attn_implementation"] = "banded_sdpa"
 
     class Tagger(nn.Module):
         def __init__(self):
             super().__init__()
-            self.enc = AutoModel.from_pretrained(backbone)
+            self.enc = AutoModel.from_pretrained(backbone, **enc_kw)
             H = self.enc.config.hidden_size
             self.mid = nn.Linear(H + NFEAT, 128)
             self.out = nn.Linear(128, len(LABELS))
@@ -352,7 +424,8 @@ def build_model(backbone):
         def pooled(self, ids, mask, spans):
             # Pass 77: ModernBERT/Ettin has no token types (its forward takes no token_type_ids); ELECTRA unchanged.
             kw = {"token_type_ids": torch.zeros_like(ids)} if getattr(self.enc.config, "type_vocab_size", 0) else {}
-            h = self.enc(input_ids=ids, attention_mask=mask, **kw).last_hidden_state
+            # Pass 78: pooled in fp32 — a running sum over 2,048 fp16 tokens loses the sentence means (AMP).
+            h = self.enc(input_ids=ids, attention_mask=mask, **kw).last_hidden_state.float()
             cs = torch.cumsum(h, dim=1)
             cs = torch.cat([torch.zeros_like(cs[:, :1]), cs], dim=1)   # cs[:, t] = sum of h[:, :t]
             b, s, e = spans[:, 0], spans[:, 1], spans[:, 2]
@@ -380,20 +453,48 @@ def build_model(backbone):
               + (f", {len(missing)} new" if missing else ""), flush=True)
     return model
 
+def round_up(n, m):
+    return n if m <= 0 else -(-n // m) * m
+
+def pad_rows(items):
+    """Pass 78: dummy sentence rows ROWPAD adds after a batch's real ones (0 without ROWPAD or with CTX, whose
+    layer reads each window's rows as one consecutive run)."""
+    n = sum(len(x["spans"]) for x in items)
+    return 0 if CTX > 0 else round_up(n, ROWPAD) - n
+
 def collate(items, pad, device):
+    """A batch's tensors. Items may be window_item's lists or pack_items' arrays (Pass 78); both give the same tensors."""
     import torch
-    T = max(len(x["ids"]) for x in items)
+    T = round_up(max(len(x["ids"]) for x in items), TPAD)
     ids = torch.full((len(items), T), pad, dtype=torch.long)
     mask = torch.zeros((len(items), T), dtype=torch.long)
     spans, labs, wts, side = [], [], [], []
     for bi, x in enumerate(items):
-        ids[bi, :len(x["ids"])] = torch.tensor(x["ids"])
+        ids[bi, :len(x["ids"])] = torch.as_tensor(np.asarray(x["ids"], dtype=np.int64))
         mask[bi, :len(x["ids"])] = 1
-        for (s, e) in x["spans"]: spans.append((bi, s, e))
-        labs += x["labels"]; wts += x["weights"]; side.append(x["side"])
-    return (ids.to(device), mask.to(device), torch.tensor(spans, dtype=torch.long).to(device),
-            torch.tensor(np.concatenate(side), dtype=torch.float32).to(device),
-            torch.tensor(labs, dtype=torch.long).to(device), torch.tensor(wts, dtype=torch.float32).to(device))
+        sp = np.asarray(x["spans"], dtype=np.int64).reshape(-1, 2)
+        spans.append(np.concatenate([np.full((len(sp), 1), bi, dtype=np.int64), sp], axis=1))
+        labs.append(np.asarray(x["labels"], dtype=np.int64)); wts.append(np.asarray(x["weights"], dtype=np.float32))
+        side.append(x["side"])
+    extra = pad_rows(items)
+    if extra:
+        spans.append(np.tile(np.array([[0, 0, 1]], dtype=np.int64), (extra, 1)))
+        labs.append(np.full(extra, -100, dtype=np.int64)); wts.append(np.zeros(extra, dtype=np.float32))
+        side.append(np.zeros((extra, NFEAT), dtype=np.float32))
+    return (ids.to(device), mask.to(device), torch.from_numpy(np.concatenate(spans)).to(device),
+            torch.from_numpy(np.concatenate(side).astype(np.float32)).to(device),
+            torch.from_numpy(np.concatenate(labs)).to(device), torch.from_numpy(np.concatenate(wts)).to(device))
+
+def soft_rows(x):
+    """An item's soft targets as (rows [n, 6] float32, weights [n] float32), uniform rows with weight 0 where a
+    sentence has none."""
+    n = len(x["spans"])
+    soft, sw = x.get("soft"), x.get("softw")
+    if isinstance(soft, np.ndarray):
+        return soft, np.asarray(sw, dtype=np.float32)
+    soft, sw = soft or [None] * n, sw or [0.0] * n
+    rows = np.array([r if r is not None else [1.0 / len(LABELS)] * len(LABELS) for r in soft], dtype=np.float32)
+    return rows.reshape(n, len(LABELS)), np.array([v if r is not None else 0.0 for r, v in zip(soft, sw)], dtype=np.float32)
 
 def collate_soft(items, device):
     """Pass 66: the soft targets of a batch, in collate's sentence order, or
@@ -401,33 +502,177 @@ def collate_soft(items, device):
     import torch
     if not any("soft" in x for x in items):
         return None
-    rows, w = [], []
-    for x in items:
-        n = len(x["spans"])
-        soft, sw = x.get("soft") or [None] * n, x.get("softw") or [0.0] * n
-        for r, v in zip(soft, sw):
-            rows.append(r if r is not None else [1.0 / len(LABELS)] * len(LABELS))
-            w.append(v if r is not None else 0.0)
-    t = torch.tensor(rows, dtype=torch.float32).clamp(min=1e-6)
-    return (t / t.sum(1, keepdim=True)).to(device), torch.tensor(w, dtype=torch.float32).to(device)
+    rows, w = zip(*(soft_rows(x) for x in items))
+    rows, w = list(rows), list(w)
+    extra = pad_rows(items)
+    if extra:
+        rows.append(np.full((extra, len(LABELS)), 1.0 / len(LABELS), dtype=np.float32)); w.append(np.zeros(extra, dtype=np.float32))
+    t = torch.from_numpy(np.concatenate(rows)).clamp(min=1e-6)
+    return (t / t.sum(1, keepdim=True)).to(device), torch.from_numpy(np.concatenate(w)).to(device)
 
-def device():
-    import torch
-    return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+def allow_mask(x):
+    """An item's PU allow-mask [n, 6] bool (row all False where the sentence has no partial label), or None."""
+    al = x.get("allow")
+    if al is None or isinstance(al, np.ndarray):
+        return al
+    m = np.zeros((len(al), len(LABELS)), dtype=bool)
+    for r, a in enumerate(al):
+        if a is not None:
+            m[r, a] = True
+    return m
 
-def train_model(train_eps, tok, log=print):
-    import torch
-    torch.manual_seed(SEED); random.seed(SEED); np.random.seed(SEED)
-    dev = device()
-    model = build_model(BACKBONE).to(dev)
-    cls, sep, pad = tok.cls_token_id, tok.sep_token_id, tok.pad_token_id
+# ---------------------------------------------------------------- packed windows (Pass 78)
+# A long-window corpus as a few flat arrays instead of ~3.5 M small Python objects: built once by a separate process
+# (ITEMS_CACHE), so the training process never holds the corpus heap (Pass 78 probes: 5 GiB of heap + 7–9 GiB of MPS
+# swapped a 16 GiB Mac). unpack_items gives items collate/collate_soft/batch_loss read exactly like window_item's.
+
+def pack_items(items):
+    n_s = [len(x["spans"]) for x in items]
+    so = np.concatenate([[0], np.cumsum(n_s)]).astype(np.int64)
+    io = np.concatenate([[0], np.cumsum([len(x["ids"]) for x in items])]).astype(np.int64)
+    S = int(so[-1])
+    has_soft = np.array(["soft" in x for x in items], dtype=bool)
+    has_allow = np.array(["allow" in x for x in items], dtype=bool)
+    soft = np.full((S, len(LABELS)), 1.0 / len(LABELS), dtype=np.float32); softw = np.zeros(S, dtype=np.float32)
+    allow = np.zeros((S, len(LABELS)), dtype=bool)
+    for i, x in enumerate(items):
+        if has_soft[i]:
+            soft[so[i]:so[i + 1]], softw[so[i]:so[i + 1]] = soft_rows(x)
+        if has_allow[i]:
+            allow[so[i]:so[i + 1]] = allow_mask(x)
+    return {"ids": np.concatenate([np.asarray(x["ids"], dtype=np.int32) for x in items]), "ids_off": io,
+            "sent_off": so, "spans": np.concatenate([np.asarray(x["spans"], dtype=np.int32).reshape(-1, 2) for x in items]),
+            "labels": np.concatenate([np.asarray(x["labels"], dtype=np.int16) for x in items]),
+            "weights": np.concatenate([np.asarray(x["weights"], dtype=np.float32) for x in items]),
+            "side": np.concatenate([np.asarray(x["side"], dtype=np.float32) for x in items]),
+            "has_soft": has_soft, "soft": soft, "softw": softw, "has_allow": has_allow, "allow": allow}
+
+def unpack_items(z):
+    io, so = z["ids_off"], z["sent_off"]
+    out = []
+    for i in range(len(io) - 1):
+        a, b = so[i], so[i + 1]
+        it = {"ids": z["ids"][io[i]:io[i + 1]], "spans": z["spans"][a:b], "labels": z["labels"][a:b],
+              "weights": z["weights"][a:b], "side": z["side"][a:b]}
+        if z["has_allow"][i]:
+            it["allow"] = z["allow"][a:b]
+        if z["has_soft"][i]:
+            it["soft"], it["softw"] = z["soft"][a:b], z["softw"][a:b]
+        out.append(it)
+    return out
+
+def items_signature():
+    """What a cached window set depends on (besides the episodes, named by their sources)."""
+    keys = ("BACKBONE", "MAXLEN", "SENT_CAP", "PROMO_W", "EDGE_W", "PU", "EXTERNAL", "WEAK", "WEAK_W", "WEAK_OVER_SHOW",
+            "HOLD_TEST", "HOLD_MULTIGENRE", "PU_ANCHOR", "SOFT_W")
+    return {k: E(k, "") for k in keys}
+
+def save_items(items, path, info=None):
+    import json as _json
+    z = pack_items(items)
+    z["meta"] = np.frombuffer(_json.dumps({"sig": items_signature(), "info": info or {}}).encode(), dtype=np.uint8)
+    part = path + ".part.npz"
+    np.savez(part, **z)
+    os.replace(part, path)
+
+def load_items(path):
+    """(items, info) from save_items' file; refuses a file built under different settings."""
+    import json as _json
+    z = dict(np.load(path))
+    meta = _json.loads(bytes(z.pop("meta")).decode())
+    if meta["sig"] != items_signature():
+        raise SystemExit(f"window cache {path} was built under other settings: {meta['sig']} vs {items_signature()}")
+    return unpack_items(z), meta["info"]
+
+def build_items(train_eps, tok):
+    cls, sep = tok.cls_token_id, tok.sep_token_id
     items = []
     for ep in train_eps:
         sid = encode_episode(ep, tok)
         for a, b in windows(sid, MAXLEN - 2):
             it = window_item(ep, a, b, cls, sep)
             if any(l != -100 for l in it["labels"]) or any(it.get("softw") or []): items.append(it)
-    steps_per_epoch = math.ceil(len(items) / BATCH)
+    return items
+
+def device():
+    import torch
+    return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+
+def mps_memory():
+    """(allocated, driver) GiB on MPS, or (0, 0)."""
+    import torch
+    if torch.backends.mps.is_available():
+        return torch.mps.current_allocated_memory() / 2**30, torch.mps.driver_allocated_memory() / 2**30
+    return 0.0, 0.0
+
+def batch_plan(order, items):
+    """Pass 78: one pass over `order` as batches of item indices. BUCKET=k sorts each k-batch chunk by length and
+    shuffles the chunk's batches, so a batch pads little; without BUCKET, consecutive slices (the old order)."""
+    if BUCKET <= 0:
+        return [order[i:i + BATCH] for i in range(0, len(order), BATCH)]
+    out, chunk = [], BATCH * BUCKET
+    for c in range(0, len(order), chunk):
+        part = sorted(order[c:c + chunk], key=lambda j: len(items[j]["ids"]))
+        bs = [part[i:i + BATCH] for i in range(0, len(part), BATCH)]
+        random.shuffle(bs)
+        out += bs
+    return out
+
+def batch_loss(model, batch, pad, dev):
+    import torch
+    ids, mask, spans, side, labs, wts = collate(batch, pad, dev)
+    if AMP in ("fp16", "bf16"):
+        with torch.autocast(device_type=dev.type, dtype=torch.float16 if AMP == "fp16" else torch.bfloat16):
+            logits = model(ids, mask, spans, side)
+    else:
+        logits = model(ids, mask, spans, side)
+    logits = logits.float()
+    keep = labs != -100
+    loss = logits.sum() * 0.0
+    if keep.any():
+        loss_all = torch.nn.functional.cross_entropy(logits[keep], labs[keep], reduction="none")
+        if PU and any("allow" in x for x in batch):
+            # Pass 78: built on the CPU in one go (was one MPS write per sentence)
+            rows = [allow_mask(x) if "allow" in x else np.zeros((len(x["labels"]), len(LABELS)), dtype=bool) for x in batch]
+            extra = logits.shape[0] - sum(len(r) for r in rows)
+            if extra:
+                rows.append(np.zeros((extra, len(LABELS)), dtype=bool))
+            m = torch.from_numpy(np.concatenate(rows)).to(logits.device)
+            logp = torch.log_softmax(logits, dim=1)
+            marg = -torch.logsumexp(logp.masked_fill(~m, -1e9), dim=1) + PU_ANCHOR * (-logp[:, 0])
+            loss_all = torch.where(m.any(1)[keep], marg[keep], loss_all)
+        if FOCAL > 0:
+            loss_all = loss_all * (1 - torch.exp(-loss_all.detach())) ** FOCAL
+        loss = (loss_all * wts[keep]).sum() / wts[keep].sum().clamp(min=1e-6)
+    soft = collate_soft(batch, dev)
+    if soft is not None and SOFT_W > 0 and soft[1].sum() > 0:
+        target, sw = soft
+        kl = (target * (target.log() - torch.log_softmax(logits, dim=1))).sum(1)
+        loss = loss + SOFT_W * (kl * sw).sum() / sw.sum().clamp(min=1e-6)
+    return loss
+
+def train_model(train_eps, tok, log=print):
+    import torch
+    torch.manual_seed(SEED); random.seed(SEED); np.random.seed(SEED)
+    dev = device()
+    model = build_model(BACKBONE).to(dev)
+    if GRAD_CKPT:
+        model.enc.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    pad = tok.pad_token_id
+    if ITEMS_CACHE and os.path.exists(ITEMS_CACHE):
+        items, _ = load_items(ITEMS_CACHE)
+        log("   %d windows from %s" % (len(items), ITEMS_CACHE))
+    else:
+        items = build_items(train_eps, tok)
+    if LEAN and train_eps:
+        # the windows carry everything training reads; drop the episodes' token lists and sentence texts
+        import gc
+        for ep in train_eps:
+            for k in ("_ids", "sents", "_edges"):
+                ep.pop(k, None)
+        gc.collect()
+    micro_per_epoch = math.ceil(len(items) / BATCH)
+    steps_per_epoch = math.ceil(micro_per_epoch / ACCUM)
     total = int(steps_per_epoch * EPOCHS)
     enc_params = list(model.enc.parameters())
     head_params = list(model.mid.parameters()) + list(model.out.parameters()) + (list(model.ctx.parameters()) if CTX > 0 else [])
@@ -442,59 +687,89 @@ def train_model(train_eps, tok, log=print):
         sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / rewarm) * max(
             0.0, 1.0 - (SCHED_FROM + (SCHED_TO - SCHED_FROM) * s / max(1, total))))
         log("   schedule %.3f → %.3f of one decay (re-warm %d steps)" % (SCHED_FROM, SCHED_TO, rewarm))
-    log("   training on %d windows, %d steps, %s on %s" % (len(items), total, BACKBONE, dev))
-    model.train(); step = 0; t0 = time.time(); run = 0.0
+    scaler = torch.amp.GradScaler(dev.type) if AMP == "fp16" else None
+    log("   training on %d windows, %d steps, %s on %s" % (len(items), total, BACKBONE, dev)
+        + ("" if (AMP, TPAD, ROWPAD, BUCKET, GRAD_CKPT, ACCUM) == ("0", 0, 0, 0, False, 1) else
+           " · amp %s tpad %d rowpad %d bucket %d grad-ckpt %d accum %d" % (AMP, TPAD, ROWPAD, BUCKET, GRAD_CKPT, ACCUM)))
     swa_from = int(total * (1 - SWA)) if SWA > 0 else None
     swa, swa_n = None, 0
-    while step < total:
-        random.shuffle(items)
-        for i in range(0, len(items), BATCH):
-            if step >= total: break
-            batch = items[i:i + BATCH]
-            ids, mask, spans, side, labs, wts = collate(batch, pad, dev)
-            logits = model(ids, mask, spans, side)
-            keep = labs != -100
-            loss = logits.sum() * 0.0
-            if keep.any():
-                loss_all = torch.nn.functional.cross_entropy(logits[keep], labs[keep], reduction="none")
-                if PU and any("allow" in x for x in batch):
-                    m = torch.zeros_like(logits, dtype=torch.bool)
-                    r = 0
-                    for x in batch:
-                        for al in x.get("allow") or [None] * len(x["labels"]):
-                            if al is not None:
-                                m[r, al] = True
-                            r += 1
-                    logp = torch.log_softmax(logits, dim=1)
-                    marg = -torch.logsumexp(logp.masked_fill(~m, -1e9), dim=1) + PU_ANCHOR * (-logp[:, 0])
-                    loss_all = torch.where(m.any(1)[keep], marg[keep], loss_all)
-                if FOCAL > 0:
-                    loss_all = loss_all * (1 - torch.exp(-loss_all.detach())) ** FOCAL
-                loss = (loss_all * wts[keep]).sum() / wts[keep].sum().clamp(min=1e-6)
-            soft = collate_soft(batch, dev)
-            if soft is not None and SOFT_W > 0 and soft[1].sum() > 0:
-                target, sw = soft
-                kl = (target * (target.log() - torch.log_softmax(logits, dim=1))).sum(1)
-                loss = loss + SOFT_W * (kl * sw).sum() / sw.sum().clamp(min=1e-6)
-            opt.zero_grad(); loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            opt.step(); sched.step(); step += 1
-            if swa_from is not None and step >= swa_from and (step - swa_from) % SWA_EVERY == 0:
-                with torch.no_grad():
-                    if swa is None:
-                        swa = {k: v.detach().clone().float() for k, v in model.state_dict().items() if v.dtype.is_floating_point}
-                    else:
-                        for k, v in model.state_dict().items():
-                            if k in swa: swa[k].mul_(swa_n / (swa_n + 1)).add_(v.detach().float() / (swa_n + 1))
-                swa_n += 1
-            run = 0.98 * run + 0.02 * loss.item() if step > 1 else loss.item()
-            if step % 200 == 0:
-                log("   step %d/%d loss %.4f (%.0f s)" % (step, total, run, time.time() - t0))
-    log("   trained in %.0f s" % (time.time() - t0))
+    step, run, spent = 0, 0.0, 0.0
+    order, plan, pos = list(range(len(items))), None, 0
+    sig = {"backbone": BACKBONE, "maxlen": MAXLEN, "batch": BATCH, "accum": ACCUM, "bucket": BUCKET, "windows": len(items),
+           "total": total, "seed": SEED, "lr": LR, "head_lr": HEAD_LR, "amp": AMP}
+    if CKPT and os.path.exists(CKPT):
+        ck = torch.load(CKPT, map_location="cpu", weights_only=False)
+        if ck["sig"] != sig:
+            raise SystemExit(f"checkpoint {CKPT} is from another run: {ck['sig']} vs {sig} — move it away to start afresh")
+        model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
+        if scaler is not None and ck["scaler"]: scaler.load_state_dict(ck["scaler"])
+        step, run, spent, order, plan, pos = ck["step"], ck["run"], ck["spent"], ck["order"], ck["plan"], ck["pos"]
+        swa, swa_n = ck["swa"], ck["swa_n"]
+        if swa is not None: swa = {k: v.to(dev) for k, v in swa.items()}
+        random.setstate(ck["py_rng"]); np.random.set_state(ck["np_rng"]); torch.set_rng_state(ck["torch_rng"])
+        log("   resumed from %s at step %d/%d (%.0f s already spent)" % (CKPT, step, total, spent))
+        del ck
+
+    def save_checkpoint():
+        part = CKPT + ".part"
+        torch.save({"sig": sig, "model": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+                    "opt": opt.state_dict(), "sched": sched.state_dict(),
+                    "scaler": scaler.state_dict() if scaler is not None else None,
+                    "step": step, "run": run, "spent": spent + time.time() - t0, "order": order, "plan": plan, "pos": pos,
+                    "swa": None if swa is None else {k: v.cpu() for k, v in swa.items()}, "swa_n": swa_n,
+                    "py_rng": random.getstate(), "np_rng": np.random.get_state(), "torch_rng": torch.get_rng_state()}, part)
+        os.replace(part, CKPT)
+
+    model.train(); t0 = time.time(); t_last, s_last = t0, step
+    stop_at = min(total, step + PROBE) if PROBE > 0 else total
+    while step < stop_at:
+        opt.zero_grad(set_to_none=True)
+        n_micro, step_loss = 0, 0.0
+        while n_micro < ACCUM:
+            if plan is None or pos >= len(plan):
+                if n_micro: break          # an epoch's last partial step
+                random.shuffle(order); plan, pos = batch_plan(order, items), 0
+            batch = [items[j] for j in plan[pos]]; pos += 1
+            loss = batch_loss(model, batch, pad, dev) / ACCUM
+            (scaler.scale(loss) if scaler is not None else loss).backward()
+            step_loss += loss.item(); n_micro += 1
+        if scaler is not None:
+            scaler.unscale_(opt)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        if scaler is not None:
+            scaler.step(opt); scaler.update()
+        else:
+            opt.step()
+        sched.step(); step += 1
+        if swa_from is not None and step >= swa_from and (step - swa_from) % SWA_EVERY == 0:
+            with torch.no_grad():
+                if swa is None:
+                    swa = {k: v.detach().clone().float() for k, v in model.state_dict().items() if v.dtype.is_floating_point}
+                else:
+                    for k, v in model.state_dict().items():
+                        if k in swa: swa[k].mul_(swa_n / (swa_n + 1)).add_(v.detach().float() / (swa_n + 1))
+            swa_n += 1
+        run = 0.98 * run + 0.02 * step_loss if step > 1 else step_loss
+        if EMPTY_CACHE > 0 and step % EMPTY_CACHE == 0 and dev.type == "mps":
+            torch.mps.empty_cache()
+        if step % LOG_EVERY == 0:
+            now = time.time()
+            line = "   step %d/%d loss %.4f (%.0f s)" % (step, total, run, spent + now - t0)
+            if (AMP, TPAD, ROWPAD, BUCKET, GRAD_CKPT, ACCUM, CKPT) != ("0", 0, 0, 0, False, 1, ""):
+                a, d = mps_memory()
+                rate = (now - t_last) / max(1, step - s_last)
+                line += " · %.2f s/step · eta %.1f h · mps %.2f/%.2f GiB" % (rate, rate * (total - step) / 3600, a, d)
+            log(line); t_last, s_last = now, step
+        if CKPT and CKPT_EVERY > 0 and step % CKPT_EVERY == 0 and step < total:
+            save_checkpoint()
+            log("   checkpoint at step %d → %s" % (step, CKPT))
+    log("   trained in %.0f s" % (spent + time.time() - t0))
     if swa is not None:
         sd = model.state_dict()
         for k, v in swa.items(): sd[k].copy_(v.to(sd[k].dtype))
         log("   averaged the last %d of %d steps (%d snapshots)" % (total - swa_from, total, swa_n))
+    if CKPT and step >= total and os.path.exists(CKPT):
+        os.remove(CKPT)
     model.eval()
     return model
 
