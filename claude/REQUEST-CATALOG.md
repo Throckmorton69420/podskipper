@@ -2,11 +2,24 @@
 
 Updated **30 November 2026** (Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
-**178 base acceptance/decision rows plus P21–P23 and the X28–X78 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
+**178 base acceptance/decision rows plus P21–P23 and the X28–X79 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 79 overlay (1 December 2026): his Pass 79 prompt — Reader past 80.75 with large context; false-positive taxonomy wired into every backend
+
+Source: his 1 Dec Pass 79 prompt. Evidence: HANDOFF §1z15; `build/p79/next-wave.md`; STATE.md. App code 3ac75fa (local).
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X79-01 | **banded attention B > 1 + Ettin stage-1 score** | X78-01 | **I/T:** MPS SDPA needed 4-D tensors (fixed; tests 3/3 + 9/9); scored with P77 scorer: clean 88.91 / 609.4 s (C1 ✗), p67 91.37 / 1,586.9 s (C2 ✗) |
+| X79-02 | **Next wave E1 = Ettin ⊕ finalv4 (pre-registered)** | X79-01 | **T:** clean 84.64 / 574.7 s (**C1 ✗ by 4.8 s**), p67 90.66 / 1,510.4 s (**C2 ✓**). Not retuned. **No candidate locked; held-out 11 not read** |
+| X79-03 | **Keyword-triggered show cuts tracked** | X79-01 | **T:** finalv4 show cut ≈ 55 % edge spill, 38 % selling-word false alarms, 7 % keyword-only; Ettin adds spill; phone-1029: 1 rejection in 366 cuts |
+| X79-04 | **Mid-episode labels (Account A only)** | X78-03 | **I:** A's 2,248 merged (1,016 episodes); B-on-A RUNNING, detached re-merge waiter; B ignored as instructed. **OPEN until B-on-A lands** |
+| X79-05 | **False-positive taxonomy ("Not an ad" asks what it was)** | U/D feedback | **I/T/S:** 8 reasons, additive schema + decodeIfPresent everywhere; 3ac75fa; unit 742/0/3, device build OK, UI ✓. **P: phone check OPEN** |
+| X79-06 | **Every backend learns from it** | X79-05 | **I/T:** Reader damping + cut veto, learner reason weights + hard negatives, MLX/Core AI prompt + cut check, Apple Intelligence instructions + cut check (each unit-tested) |
 
 ## Pass 77 overlay (30 November 2026): his Pass 77 prompt — accountability audit, Gemma-B rescue, equal-show-cut stage 2, long-context backbone
 

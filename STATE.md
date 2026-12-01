@@ -1,7 +1,7 @@
-# STATE — PodSkipper (updated 2026-11-30, Pass 78)
+# STATE — PodSkipper (updated 2026-12-01, Pass 79)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z14 = Pass 78, §1z13 = Pass 77),
-[TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X78), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
+[TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X79), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
 ## North star and open objectives (never drop silently)
@@ -9,10 +9,12 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 1. **Phone pass (his):** PHONE-CHECKLIST on the 726243e IPA, plus Pass 76's four fixes: position after a call / AirPods
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
-2. **Reader quality (D05):** shipped finalv4 pair. Open gap: clean multi-genre Sens 80.28 vs four 80.75.
-3. **Labels lever (running):** mid-episode dual-teacher batch on Kaggle (see Next).
-4. **Long-context backbone (running, relaunched Pass 78):** Ettin-68M stage-1 Reader at 2,048 tokens over the labelled
-   corpus — detached 20:09, ETA ≈ 02:30, result `build/p77/ettin/result.json` (pre-registered scorer, C1/C2).
+2. **Reader quality (D05):** shipped finalv4 pair. Open gap: clean multi-genre Sens 80.28 vs four 80.75. Pass 79: Ettin
+   stage 1 and E1 (Ettin ⊕ finalv4) both raise Sens a lot but miss C1 on show seconds (see Verified). No candidate locked.
+3. **Labels lever:** mid-episode Gemma — A's 2,248 merged (`build/p79/weak/mid-agree-avail.json`, 1,016 episodes);
+   B-on-A (2,432 windows) RUNNING on Kaggle A; a waiter re-merges when its follower (PID 44304) exits. Account B ignored.
+4. **False-positive feedback (Pass 79, Objective 2):** "Not an ad" asks what it was (`NotAdReason`, 8 reasons) and every
+   detector reads it (`FalseAlarmGuard` + reason-aware memory/learner/prompts). Code **3ac75fa**, not pushed, not on phone.
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
@@ -31,22 +33,38 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Lab tests 30 Nov (Pass 78, fresh): p73 kaggle_auto/max_sessions/weak_over_show, p74 edge2 5, p75 mid_batch 6, p76
   s2_pilot 4, p77 merge 6/6 + s2_calib 3/3, p78 test_tagger_train 9/9 — all exit 0.
 
+- **Pass 79 app code 3ac75fa** (local, not pushed): unit **742/0/3** (16 new Pass 79 tests incl. pre-79 JSON fixture
+  `Tests/Fixtures/Pre79Feedback.json` + the pre-76 library copy opening with empty reasons); `./Scripts/device-build.sh`
+  BUILD SUCCEEDED; UI `testPass79NotAnAdAsksWhatItWas` passed; `testSkipEditorTypeAndGrade` passed alone (failed only
+  run second in one build: scroll flake); lab `build-segments`/`detect` binaries compile. No phone check yet.
+- Phone-1029 feedback use: 1 of 366 cuts marked "Not an ad", 29 confirmed, 336 untouched (`build/p79/phone-rejections.json`).
+- **Pass 79 Ettin-68M stage 1** (`build/p79/ettin-stage1-result.json`, P77 scorer, b_show −0.198 val-calibrated): clean
+  Sens 88.91 / show 609.4 s (C1 ✗ +39.5 s), p67 91.37 / 1,586.9 s (C2 ✗ +44.7 s); PPV 95.57 / 94.18, LR+ 477 / 333.
+  Checkpoint `build/p77/ettin/stage1.pt` (260 MB) kept; predict 517 eps in 20 min on MPS (B=16 × 2,048, 5.3 GB).
+- **Pass 79 E1 = Ettin ⊕ finalv4 geometric mean, α 0.5** (pre-registered `build/p79/next-wave.md`): clean 84.64 /
+  574.7 s (**C1 ✗ by 4.8 s**), p67 90.66 / 1,510.4 s (**C2 ✓**, beats finalv4 on both axes; LR+ 481.5 / 347.5).
+- Keyword-FP breakdown (`build/p79/keyword_fp.py`): finalv4's show cut = ~55 % edge spill around real ads, ~38 %
+  false-alarm cuts with selling words, ~7 % keyword-only. Ettin adds spill (clean 308→410 s, p67 812→979 s); its
+  keyword-only FAs fall on clean (41→0 s) but rise on p67 (82→200 s: podcast, sponsors, free, download, store).
+- Lab tests 1 Dec: `build/p79/test_tagger_banded_batch.py` 3/3 (CPU+MPS), `build/p78/test_tagger_train.py` 9/9.
+
 ## Next / in progress (detached — don't sleep-poll)
-- **Ettin-68M** `build/p78/run-ettin.sh` (detach PID 38676 → zsh; trainer `build/p78/ettin_train.py`), log
-  `build/p78/ettin.log`: Gate L 0/11, 17,599 steps @ ~1.27 s, checkpoint every 500 steps on the SSD
-  (`PodSkipper/p78-ettin/stage1.ckpt`; auto-resume ≤ 3×, 40-min stall kill), then `build/p77/ettin_score.py` →
-  `build/p77/ettin/result.json`. Re-running the same command resumes from the checkpoint. If it passes C1 + C2 → chain
-  stage 2 (phone labels) on the Ettin stage 1, Swift ModernBERT + BPE port, C3, OOF folds. If it fails narrowly → stage 2
-  over Ettin (+ bounded sporc66 soft replay / mid-agree labels) before any verdict on the backbone.
-- **Kaggle** (live 19:35): A 17.03 GPU-h left, `mid-gemma-a` RUNNING (follower 13412, `build/p75/teacher/mid-gemma-a-kaggle.log`);
-  B 30.00, `mid-gemma-b` QUEUED since 06:26 (follower 13418). Fallback 13441 (`build/p77/run-mid-gemma-b-on-a.sh`) waits on
-  13412 → B's windows on A if B isn't RUNNING and A has ≥ 11 GPU-h. Merge fail-closed (`build/p77/merge_mid_gemma.py`,
-  2,248 + 4,400 = 6,648 / 0 dups) → `build/p75/weak/mid-agree.json`. A RUNNING follower logs nothing (silence ≠ dead).
+- **Kaggle A** `mid-gemma-b-on-a` RUNNING (pushed 30 Nov 22:20, -t 39,600 s); follower PID 44304, log
+  `build/p77/mid-gemma-b-on-a.log`. Check: `unset KAGGLE_CONFIG_DIR; ~/Developer/pk-ml/bin/kaggle kernels status
+  throck/podskipper-run-mid-gemma-b-on-a-b`. When it lands: `~/Developer/pk-ml/bin/python -I build/p79/merge_mid_avail.py`
+  → `build/p79/weak/mid-agree-avail.json` (A + B-on-A, no fixed gate) — already armed: detached waiter PID 82515,
+  log `build/p79/wait-merge.log` (`MERGE_EXIT=` line when done). Quota A 8.33 GPU-h at 04:19 (resets 5 Dec); run cap ≈ 09:25.
+- Reader next (needs a decision, not run): the miss is edge spill, not keyword FAs. Options: (a) stage 2 over Ettin
+  features with the P77 2B recipe (Ettin pooled vectors for the 3,133-episode pool ≈ 2 h MPS) + mid-agree labels;
+  (b) Ettin stage 1 retrain with mid-agree + more spill-aware weighting (≈ 6.3 h MPS); (c) ship-path work for E1
+  (Swift ModernBERT + BPE port → C3, OOF folds, rule v6, the 11-episode held-out check — his go-ahead).
 
 ## Blocked / waiting on him
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.
 
 ## Dead ends (with evidence; don't repeat)
+- Ettin stage 1 alone at the val-calibrated point (P79): +8.6 / +4.7 Sens but +7 % show cut → C1/C2 ✗. E1 α 0.5
+  (P79): C1 ✗ by 4.8 s. Don't re-run either with a new α / target picked after seeing the benchmarks.
 - Stage 2 over frozen finalv4 (P76 ×2 at natural threshold, P77 ×3 calibrated): closed — best (2B) misses C1 by 17 s.
 - Edge/decoder stages on a near-clone base: multi-genre 80.0 ± 0.3 every time (P72–P74). Near-clone ensembles share
   ~97 % of missed seconds (P72). Learned decoder C1 trades Spec for Sens (P72). 4× FP penalty: wrong direction (P72).

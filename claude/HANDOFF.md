@@ -4,6 +4,34 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z15. Pass 79 (1 Dec; his Pass 79 prompt: Reader past the 80.75 ceiling with large context; false-positive taxonomy that every backend learns from)
+
+**Reader (lab only, nothing ported).** `tagger.py` ATTN=banded now folds the query-block axis into the batch (MPS SDPA
+raised "view size is not compatible" on the 5-D layout for any B > 1 — why `stage1.pt` scoring crashed). Scored with the
+P77 pre-registered scorer (outputs redirected to `build/p79`): **Ettin-68M stage 1** clean 88.91 Sens / 609.4 s show
+cut, p67 91.37 / 1,586.9 s — +8.6 / +4.7 Sens over finalv4 but ~7 % more show cut → C1 ✗ / C2 ✗. One pre-registered next
+wave (`build/p79/next-wave.md`): **E1 = Ettin ⊕ finalv4 geometric mean, α 0.5** → clean 84.64 / 574.7 s (C1 ✗ by 4.8 s),
+p67 90.66 / 1,510.4 s (C2 ✓, better than finalv4 on both axes). Not retuned. The 11 held-out test episodes were not read.
+
+**Where show seconds come from** (`build/p79/keyword_fp.py`): finalv4 ≈ 55 % edge spill around real ads, 38 % false-alarm
+cuts that contain selling wording, 7 % keyword-only false alarms. Ettin's extra show seconds are mostly spill (clean
+308 → 410 s); its keyword-only false alarms vanish on clean but grow on p67 (82 → 200 s). The next Reader lever is edge
+precision, not keywords. On his phone (`phone-1029`) only 1 of 366 cuts was ever marked "Not an ad".
+
+**App (3ac75fa, local).** "Not an ad" is a menu — what was it? (just the show; a brand / a movie or show / a tour or event
+talked about; a joke or bit; a regular part of the show; a cause or announcement; mostly the show, only part was an ad;
+or skip the question). `NotAdReason` + `PromoCues` + `FalseAlarmGuard` in `Models/DetectionTypes.swift`; the reason is
+stored on the cut (`AdSegment.notAdReasonRaw`), the show/global correction (`reason`, `triggers`), the ledger delta and the
+sync record, all additive with `decodeIfPresent`. Backends: Reader probability damping + cut veto (`SegmentDetector`),
+reason-weighted gold labels with hard negatives (`OnDeviceReaderLearner.goldLabels`), MLX/Core AI prompt block + cut check
+(`ModelFinder`), Apple Intelligence instructions + cut check (`AdDetector`); "mostly the show" is never remembered as the
+show and files no negative audio print. Known limit: changing a reason to "mostly the show" after an earlier plain
+"Not an ad" can't withdraw the audio negative already filed (the menu asks first, so this is rare).
+
+**Verified:** unit 742/0/3; device build OK; UI `testPass79NotAnAdAsksWhatItWas` ✓ (`build/shots-p79/`),
+`testSkipEditorTypeAndGrade` ✓ alone (a scroll flake when run second). **Open:** phone check of the menu; push (code alone
+first, then docs `[skip ci]`); B-on-A merge (detached waiter); his decision on the Reader route (STATE Next).
+
 ## 1z14. Pass 78 (30 Nov; his Pass 78 prompt: rescue Ettin-68M training, finish Kaggle mid-episode labels, break the 80.75 ceiling)
 
 **Pass 77's Ettin run** (PID 26401) was dead on arrival (no process, lock already cleared by its trap; log stops at step

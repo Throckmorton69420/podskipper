@@ -1,0 +1,17 @@
+{
+ "verdicts": {
+  "unreviewed": 336,
+  "confirmed": 29,
+  "notAnAd": 1
+ },
+ "rejected cuts": {
+  "selling": 1
+ },
+ "rejected seconds": {
+  "selling": 4.7
+ },
+ "by class/kind": {
+  "selling/selfPromo": 1
+ },
+ "keyword-only trigger words": []
+}
