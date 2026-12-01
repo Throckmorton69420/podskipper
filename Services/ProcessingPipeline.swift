@@ -2058,7 +2058,7 @@ final class ProcessingPipeline {
                 let checked = ModelFinder.checkedCuts(from: report.parts, lines: lines, readerCuts: readerAds,
                                                       inserted: inserted, evidence: evidence, silences: silences,
                                                       padding: settings.boundaryPadding, duration: duration,
-                                                      corrections: (episode.podcast?.corrections ?? []) + GlobalCorrections.all, readerShow: readerShowSpans(episode))
+                                                      corrections: episode.podcast?.corrections ?? [], globalCorrections: GlobalCorrections.all, readerShow: readerShowSpans(episode))
                 noteCheck(checked, parts: report.parts, lines: lines, run: &run, episode: episode, stats: report.stats,
                           engineID: selectedModel.id, read: only, readerCuts: readerAds)
                 return (checked.cuts, run)
@@ -2194,7 +2194,7 @@ final class ProcessingPipeline {
             let checked = ModelFinder.checkedCuts(from: report.parts, lines: lines, readerCuts: readerAds,
                                                   inserted: inserted, evidence: evidence, silences: silences,
                                                   padding: settings.boundaryPadding, duration: duration,
-                                                  corrections: (episode.podcast?.corrections ?? []) + GlobalCorrections.all, readerShow: readerShowSpans(episode))
+                                                  corrections: episode.podcast?.corrections ?? [], globalCorrections: GlobalCorrections.all, readerShow: readerShowSpans(episode))
             noteCheck(checked, parts: report.parts, lines: lines, run: &run, episode: episode, stats: report.stats,
                       engineID: CPUReading.selected.engineID, read: only, readerCuts: readerAds)
             BackgroundLog.shared.note(String(format: "%@ finished its read on the CPU: %d parts, read %.0f tokens/s, rested %.0f s — %@",
@@ -2340,7 +2340,7 @@ final class ProcessingPipeline {
                     from: report.parts, lines: lines, readerCuts: readerAds,
                     inserted: inserted, evidence: evidence, silences: silences,
                     padding: settings.boundaryPadding, duration: duration,
-                    corrections: (episode.podcast?.corrections ?? []) + GlobalCorrections.all,
+                    corrections: episode.podcast?.corrections ?? [], globalCorrections: GlobalCorrections.all,
                     readerShow: readerShowSpans(episode)
                 )
                 noteCheck(checked, parts: report.parts, lines: lines, run: &run, episode: episode, stats: report.stats,

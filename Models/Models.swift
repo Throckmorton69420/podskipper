@@ -775,12 +775,23 @@ final class Episode {
     /// *this* episode — and it files the passage against the *show*, which is
     /// what makes the next episode of the same show come out differently.
     /// Every caller goes through here so the two cannot drift apart.
-    func apply(_ verdict: UserVerdict, to segment: AdSegment) {
+    func apply(_ verdict: UserVerdict, to segment: AdSegment, reason: NotAdReason? = nil) {
         segment.userVerdict = verdict
+        // Pass 79: a reason belongs to a "Not an ad" only.
+        segment.notAdReason = verdict == .notAnAd ? reason : nil
         // Pass 31: graded, with what the detector first said kept beside it.
         CorrectionLedger.verdict(verdict, on: segment, in: self)
         // Its sound too, not only its words (pass 19): see `AdPrints.Library`.
-        ProcessingPipeline.learnVerdict(verdict, on: segment, in: self)
+        // Pass 79: not when part of it was an ad — its sound would then never
+        // be cut by fingerprint again.
+        if !(verdict == .notAnAd && reason == .mostlyShow) {
+            ProcessingPipeline.learnVerdict(verdict, on: segment, in: self)
+        }
+        fileVerdict(verdict, on: segment, reason: reason)
+    }
+
+    /// Files a verdict's passage against the show and every show.
+    private func fileVerdict(_ verdict: UserVerdict, on segment: AdSegment, reason: NotAdReason?) {
         guard let show = podcast else { return }
         let excerpt = words(in: segment.start...segment.end)
         // Nothing was said, so there is nothing to teach anyone with. The
@@ -788,7 +799,7 @@ final class Episode {
         guard excerpt.count >= 12 else { return }
         switch verdict {
         case .notAnAd:
-            let correction = DetectionCorrection(excerpt: excerpt, kind: nil)
+            let correction = DetectionCorrection(excerpt: excerpt, kind: nil, reason: reason)
             show.recordCorrection(correction)
             GlobalCorrections.record(correction)
         case .confirmed:
@@ -799,6 +810,18 @@ final class Episode {
             show.forgetCorrection(excerpt: excerpt)
             GlobalCorrections.forget(excerpt: excerpt)
         }
+    }
+
+    /// Pass 79: what a cut he marked "Not an ad" was instead — or nil to
+    /// take the reason back. Re-files the rejection with it, so every
+    /// detector (and the Reader's learning on this iPhone) reads the reason
+    /// from the next episode on. Nothing happens to a cut that isn't
+    /// marked "Not an ad".
+    func setNotAdReason(_ reason: NotAdReason?, on segment: AdSegment) {
+        guard segment.userVerdict == .notAnAd, segment.notAdReason != reason else { return }
+        segment.notAdReason = reason
+        CorrectionLedger.verdict(.notAnAd, on: segment, in: self)
+        fileVerdict(.notAnAd, on: segment, reason: reason)
     }
 
     var localFileURL: URL? {
@@ -1245,6 +1268,9 @@ final class AdSegment {
     /// Pass 31: every kind the stretch holds, comma-separated, when it
     /// holds more than its own (a merged break of ads and plugs).
     var containsRaw: String = ""
+    /// Pass 79: for a cut marked "Not an ad", what it was instead
+    /// (`NotAdReason` raw value); empty when not said, or not rejected.
+    var notAdReasonRaw: String = ""
 
     /// Not sure enough to be left alone: the listener is asked to look.
     var needsReview: Bool {
@@ -1252,6 +1278,12 @@ final class AdSegment {
         if confidence > 0, confidence < 70 { return true }
         let edges = [startConfidence, endConfidence].filter { $0 > 0 }
         return !edges.isEmpty && edges.min()! < 50
+    }
+
+    /// Pass 79: why it is not an ad, when he said.
+    var notAdReason: NotAdReason? {
+        get { NotAdReason(rawValue: notAdReasonRaw) }
+        set { notAdReasonRaw = newValue?.rawValue ?? "" }
     }
 
     var originalStart: Double { detectedStart >= 0 ? detectedStart : start }

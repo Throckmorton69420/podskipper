@@ -185,12 +185,39 @@ enum CloudRecords {
         var locked: Bool
         var detectedStart, detectedEnd: Double
         var confidence: Int
+        /// Pass 79: why a rejected cut was not an ad (`AdSegment.notAdReasonRaw`).
+        /// Absent in records from earlier builds, which ignore it in newer ones.
+        var notAdReason: String?
 
         init(_ s: AdSegment) {
             start = s.start; end = s.end; kindRaw = s.kindRaw; sponsor = s.sponsor; origin = s.origin
             deliveryRaw = s.deliveryRaw; detailRaw = s.detailRaw; detectedKindRaw = s.detectedKindRaw
             containsRaw = s.containsRaw; verdict = s.userVerdict.rawValue; locked = s.isLocked
             detectedStart = s.detectedStart; detectedEnd = s.detectedEnd; confidence = s.confidence
+            notAdReason = s.notAdReasonRaw.isEmpty ? nil : s.notAdReasonRaw
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case start, end, kindRaw, sponsor, origin, deliveryRaw, detailRaw, detectedKindRaw, containsRaw
+            case verdict, locked, detectedStart, detectedEnd, confidence, notAdReason
+        }
+
+        /// Pass 79: decoded field by field so a record written before Pass 79
+        /// (no `notAdReason`) reads back unchanged.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            start = try c.decode(Double.self, forKey: .start); end = try c.decode(Double.self, forKey: .end)
+            kindRaw = try c.decode(String.self, forKey: .kindRaw); sponsor = try c.decode(String.self, forKey: .sponsor)
+            origin = try c.decode(String.self, forKey: .origin)
+            deliveryRaw = try c.decode(String.self, forKey: .deliveryRaw)
+            detailRaw = try c.decode(String.self, forKey: .detailRaw)
+            detectedKindRaw = try c.decode(String.self, forKey: .detectedKindRaw)
+            containsRaw = try c.decode(String.self, forKey: .containsRaw)
+            verdict = try c.decode(String.self, forKey: .verdict); locked = try c.decode(Bool.self, forKey: .locked)
+            detectedStart = try c.decode(Double.self, forKey: .detectedStart)
+            detectedEnd = try c.decode(Double.self, forKey: .detectedEnd)
+            confidence = try c.decode(Int.self, forKey: .confidence)
+            notAdReason = try c.decodeIfPresent(String.self, forKey: .notAdReason)
         }
 
         func make() -> AdSegment {
@@ -199,6 +226,7 @@ enum CloudRecords {
             s.detectedKindRaw = detectedKindRaw; s.containsRaw = containsRaw
             s.userVerdict = UserVerdict(rawValue: verdict) ?? .unreviewed
             s.isLocked = locked; s.detectedStart = detectedStart; s.detectedEnd = detectedEnd
+            if s.userVerdict == .notAnAd { s.notAdReasonRaw = notAdReason ?? "" }
             return s
         }
     }

@@ -250,12 +250,21 @@ enum ModelFinder {
             .prefix(correctionLimit)
         guard !passages.isEmpty else { return "" }
         var text = "This listener's past corrections on this show (newest first):"
+        // Pass 79: the words that fired on passages that sold nothing, first,
+        // so a profile that shortens this block (`correctionsLimit`) keeps it.
+        let rule = FalseAlarmGuard(corrections: Array(passages)).promptRule
+        if !rule.isEmpty { text += "\n" + rule }
         for correction in passages {
             // Short: twenty of these still leave the window its room.
             let excerpt = correction.excerpt.count > 200
                 ? String(correction.excerpt.prefix(200)) + "…" : correction.excerpt
             if let kind = correction.kind {
                 text += "\n- CUT, \(label(forKind: kind)): \"\(excerpt)\""
+            } else if let reason = correction.notAdReason, reason == .mostlyShow {
+                // Part of it was an ad: an edge lesson, not an example of the show.
+                text += "\n- TOO LONG, \(reason.promptNote); cut only the selling part: \"\(excerpt)\""
+            } else if let reason = correction.notAdReason {
+                text += "\n- KEEP, not an ad or promo (\(reason.promptNote)): \"\(excerpt)\""
             } else {
                 text += "\n- KEEP, not an ad or promo: \"\(excerpt)\""
             }
@@ -347,6 +356,7 @@ enum ModelFinder {
                             inserted: [InsertedSpan], evidence: [EvidenceSpan], silences: [ClosedRange<Double>],
                             padding: Double, duration: Double,
                             corrections: [DetectionCorrection] = [],
+                            globalCorrections: [DetectionCorrection] = [],
                             readerShow: [ReaderShowSpan] = []) -> ModelCutCheck.Outcome {
         let proposed = cuts(from: parts, lines: lines, readerCuts: readerCuts, inserted: inserted,
                             silences: silences, padding: padding, duration: duration)
@@ -384,7 +394,11 @@ enum ModelFinder {
         // Pass 30 (his question: where does my feedback go?): the reader
         // already skips a cut that reads like a passage he marked "not an
         // ad"; now a model's cut does too. Same memory, same threshold.
-        if !corrections.isEmpty, case let memory = FeedbackMemory(corrections: corrections), !memory.isEmpty {
+        // The show's corrections and every show's (Pass 79: passed apart, so a
+        // word another show's listener rejected counts half here).
+        let own = Set(corrections.map(\.excerpt))
+        let remembered = corrections + globalCorrections.filter { !own.contains($0.excerpt) }
+        if !remembered.isEmpty, case let memory = FeedbackMemory(corrections: remembered), !memory.isEmpty {
             var notes: [String] = []
             var dropped = 0.0
             let kept = outcome.cuts.filter { cut in
@@ -400,6 +414,18 @@ enum ModelFinder {
             outcome.cuts = kept
             outcome.notes += notes
             outcome.droppedSeconds += dropped
+        }
+        // Pass 79: the promo words he said weren't selling on this show.
+        let falseAlarms = FalseAlarmGuard(corrections: corrections, global: globalCorrections)
+        if !falseAlarms.isEmpty {
+            outcome.cuts.removeAll { cut in
+                guard [.ad, .selfPromo, .crossPromo].contains(cut.kind), !cut.insertedAtDownload else { return false }
+                let text = lines.filter { $0.end > cut.start && $0.start < cut.end }.map(\.text).joined(separator: " ")
+                guard let words = falseAlarms.veto(text, seconds: cut.end - cut.start) else { return false }
+                outcome.notes.append("left \(ModelCutCheck.clock(cut.start)) alone: its only promo words (\(words)) are ones you said weren't selling on this show")
+                outcome.droppedSeconds += cut.end - cut.start
+                return true
+            }
         }
         return outcome
     }

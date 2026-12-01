@@ -316,7 +316,9 @@ actor AdDetector {
     }
 
     /// The listener's own corrections on this show, as worked examples.
-    private static func correctionNotes(_ corrections: [DetectionCorrection]) -> String {
+    /// Pass 79: with what each rejected passage was, and the promo words
+    /// that fired on passages that sold nothing (`FalseAlarmGuard`).
+    static func correctionNotes(_ corrections: [DetectionCorrection]) -> String {
         func clean(_ raw: String) -> String {
             let allowed = CharacterSet.alphanumerics
                 .union(.whitespaces)
@@ -326,8 +328,14 @@ actor AdDetector {
             return String(squashed.prefix(140)).trimmingCharacters(in: .whitespaces)
         }
         let newest = corrections.filter { $0.boundary == nil }.sorted { $0.addedAt > $1.addedAt }
-        let wrong = newest.filter { $0.segmentKind == nil }
-            .map { clean($0.excerpt) }.filter { $0.count >= 12 }.prefix(4)
+        // "Mostly the show" held a real ad: not an example of the episode.
+        let wrong = newest.filter { $0.segmentKind == nil && $0.notAdReason?.isWholePassage != false }
+            .compactMap { c -> String? in
+                let t = clean(c.excerpt)
+                guard t.count >= 12 else { return nil }
+                return c.notAdReason.map { "\(t) (\($0.promptNote))" } ?? t
+            }.prefix(4)
+        let rule = FalseAlarmGuard(corrections: corrections).promptRule
         let right = newest.filter { $0.segmentKind != nil }
             .compactMap { c -> (String, SegmentKind)? in
                 let t = clean(c.excerpt)
@@ -335,9 +343,10 @@ actor AdDetector {
                 return (t, kind)
             }
             .prefix(4)
-        guard !wrong.isEmpty || !right.isEmpty else { return "" }
+        guard !wrong.isEmpty || !right.isEmpty || !rule.isEmpty else { return "" }
 
         var note = "\n\nThe listener has corrected earlier answers on this show."
+        if !rule.isEmpty { note += "\n" + rule }
         if !wrong.isEmpty {
             note += "\nThese were part of the episode, not promotions:"
             for excerpt in wrong { note += "\n- \(excerpt)" }
@@ -433,6 +442,7 @@ actor AdDetector {
         let ownExcerpts = Set(corrections.map(\.excerpt))
         let memory = FeedbackMemory(corrections: corrections
                                     + globalCorrections.filter { !ownExcerpts.contains($0.excerpt) })
+        let falseAlarms = FalseAlarmGuard(corrections: corrections, global: globalCorrections)
 
         // MARK: 1. Windows
 
@@ -524,6 +534,13 @@ actor AdDetector {
                 continue
             case .none:
                 break
+            }
+            // Pass 79: its only promo words are ones the listener said weren't
+            // selling on this show, and nothing in it sells.
+            if [.ad, .selfPromo, .crossPromo].contains(segment.kind),
+               let words = falseAlarms.veto(text, seconds: segment.end - segment.start) {
+                log.append("cut \(Self.clock(segment.start)) → dropped: only \(words), which the listener said weren't selling here")
+                continue
             }
 
             let lower = text.lowercased()

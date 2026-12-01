@@ -938,13 +938,76 @@ private struct SegmentDetail: View {
     // MARK: Verdicts
 
     private var verdicts: some View {
-        HStack(spacing: 8) {
-            verdictButton("Right call", symbol: "hand.thumbsup",
-                          on: segment.userVerdict == .confirmed) { set(.confirmed) }
-            verdictButton("Not an ad", symbol: "hand.thumbsdown",
-                          on: segment.userVerdict == .notAnAd) { set(.notAnAd) }
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                verdictButton("Right call", symbol: "hand.thumbsup",
+                              on: segment.userVerdict == .confirmed) { set(.confirmed) }
+                notAnAdMenu
+                Spacer(minLength: 0)
+            }
+            if let line = notAdLine {
+                Text(line)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("NotAdReasonLine")
+            }
         }
+    }
+
+    /// Pass 79: "Not an ad" asks what it was. Each answer teaches the
+    /// detectors something different (`NotAdReason`); skipping it still works.
+    private var notAnAdMenu: some View {
+        let on = segment.userVerdict == .notAnAd
+        return Menu {
+            Section("What was it?") {
+                ForEach(NotAdReason.allCases) { reason in
+                    Button {
+                        reject(reason)
+                    } label: {
+                        Label(reason.title, systemImage: on && segment.notAdReason == reason ? "checkmark" : reason.symbol)
+                    }
+                    .accessibilityIdentifier("NotAdReason-" + reason.rawValue)
+                }
+            }
+            if on {
+                Button("Undo Not an ad", systemImage: "arrow.uturn.backward") { set(.notAnAd) }
+                    .accessibilityIdentifier("NotAdUndo")
+            } else {
+                Button("Not an ad, skip the question", systemImage: "hand.thumbsdown") { set(.notAnAd) }
+                    .accessibilityIdentifier("NotAdNoReason")
+            }
+        } label: {
+            Label("Not an ad", systemImage: on ? "hand.thumbsdown.fill" : "hand.thumbsdown")
+                .font(.system(size: UIScale.pt(14), weight: .semibold))
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .controlSize(.small)
+        .tint(on ? Theme.accentHot : .secondary)
+        .foregroundStyle(on ? Theme.accentHot : Color.primary)
+        .accessibilityIdentifier("NotAnAdMenu")
+    }
+
+    private var notAdLine: String? {
+        guard segment.userVerdict == .notAnAd else { return nil }
+        guard let reason = segment.notAdReason else {
+            return "Tap Not an ad to say what it was. It learns more from that."
+        }
+        if reason == .mostlyShow {
+            return "Mostly the show, so it's kept. To skip only the ad, undo this and drag the edges in."
+        }
+        return "You said: " + reason.title.prefix(1).lowercased() + reason.title.dropFirst() + "."
+    }
+
+    private func reject(_ reason: NotAdReason) {
+        if segment.userVerdict == .notAnAd {
+            episode.setNotAdReason(segment.notAdReason == reason ? nil : reason, on: segment)
+        } else {
+            episode.apply(.notAnAd, to: segment, reason: reason)
+        }
+        Haptics.success()
+        onChange()
     }
 
     private func verdictButton(_ title: String,

@@ -65,6 +65,45 @@ enum DetectionReport {
         var endConfidence: Int
         var sponsor: String
         var evidence: String
+        /// Pass 79: for a cut he marked "Not an ad", what it was instead.
+        var notAdReason: String? = nil
+
+        private enum CodingKeys: String, CodingKey {
+            case kind, detail, start, end, detectedKind, detectedStart, detectedEnd, verdict, origin, locked, edited
+            case delivery, comedyBit, insertedAtDownload, confidence, startConfidence, endConfidence, sponsor, evidence
+            case notAdReason
+        }
+
+        init(kind: String, detail: String, start: Double, end: Double, detectedKind: String, detectedStart: Double,
+             detectedEnd: Double, verdict: String, origin: String, locked: Bool, edited: Bool, delivery: String,
+             comedyBit: Bool, insertedAtDownload: Bool, confidence: Int, startConfidence: Int, endConfidence: Int,
+             sponsor: String, evidence: String, notAdReason: String? = nil) {
+            self.kind = kind; self.detail = detail; self.start = start; self.end = end
+            self.detectedKind = detectedKind; self.detectedStart = detectedStart; self.detectedEnd = detectedEnd
+            self.verdict = verdict; self.origin = origin; self.locked = locked; self.edited = edited
+            self.delivery = delivery; self.comedyBit = comedyBit; self.insertedAtDownload = insertedAtDownload
+            self.confidence = confidence; self.startConfidence = startConfidence; self.endConfidence = endConfidence
+            self.sponsor = sponsor; self.evidence = evidence; self.notAdReason = notAdReason
+        }
+
+        /// Pass 79: a report written before Pass 79 (no `notAdReason`) reads back.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            kind = try c.decode(String.self, forKey: .kind); detail = try c.decode(String.self, forKey: .detail)
+            start = try c.decode(Double.self, forKey: .start); end = try c.decode(Double.self, forKey: .end)
+            detectedKind = try c.decode(String.self, forKey: .detectedKind)
+            detectedStart = try c.decode(Double.self, forKey: .detectedStart)
+            detectedEnd = try c.decode(Double.self, forKey: .detectedEnd)
+            verdict = try c.decode(String.self, forKey: .verdict); origin = try c.decode(String.self, forKey: .origin)
+            locked = try c.decode(Bool.self, forKey: .locked); edited = try c.decode(Bool.self, forKey: .edited)
+            delivery = try c.decode(String.self, forKey: .delivery); comedyBit = try c.decode(Bool.self, forKey: .comedyBit)
+            insertedAtDownload = try c.decode(Bool.self, forKey: .insertedAtDownload)
+            confidence = try c.decode(Int.self, forKey: .confidence)
+            startConfidence = try c.decode(Int.self, forKey: .startConfidence)
+            endConfidence = try c.decode(Int.self, forKey: .endConfidence)
+            sponsor = try c.decode(String.self, forKey: .sponsor); evidence = try c.decode(String.self, forKey: .evidence)
+            notAdReason = try c.decodeIfPresent(String.self, forKey: .notAdReason)
+        }
     }
 
     struct Report: Codable {
@@ -98,7 +137,8 @@ enum DetectionReport {
                 verdict: s.userVerdict.rawValue, origin: s.origin, locked: s.isLocked, edited: s.isEdited,
                 delivery: s.deliveryRaw, comedyBit: s.isComedyBit, insertedAtDownload: s.insertedAtDownload,
                 confidence: s.confidence, startConfidence: s.startConfidence, endConfidence: s.endConfidence,
-                sponsor: s.sponsor, evidence: s.evidenceText)
+                sponsor: s.sponsor, evidence: s.evidenceText,
+                notAdReason: s.userVerdict == .notAnAd && !s.notAdReasonRaw.isEmpty ? s.notAdReasonRaw : nil)
         }
         let report = Report(
             app: "\(info["CFBundleShortVersionString"] ?? "?") (\(info["CFBundleVersion"] ?? "?"))",

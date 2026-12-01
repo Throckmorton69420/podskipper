@@ -22,6 +22,54 @@ struct CorrectionDelta: Codable, Sendable, Identifiable, Equatable {
     var absorbed: Int
     /// Which segment it was, by the detector's original edges.
     var key: String
+    /// Pass 79: for "notAnAd", what it was instead (`NotAdReason` raw value).
+    var reason: String?
+    /// Pass 79: for "notAnAd", the promo words in the rejected stretch.
+    var triggers: [String]?
+
+    init(id: UUID = UUID(), date: Date, action: String, start: Double, end: Double, kind: String, contains: [String],
+         predictions: [CutGrade.Piece], grade: CutGrade, finder: String, absorbed: Int, key: String,
+         reason: String? = nil, triggers: [String]? = nil) {
+        self.id = id; self.date = date; self.action = action; self.start = start; self.end = end; self.kind = kind
+        self.contains = contains; self.predictions = predictions; self.grade = grade; self.finder = finder
+        self.absorbed = absorbed; self.key = key; self.reason = reason; self.triggers = triggers
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, date, action, start, end, kind, contains, predictions, grade, finder, absorbed, key, reason, triggers
+    }
+
+    /// Pass 79: the fields a pre-Pass-79 log never had are read if present;
+    /// everything it did have decodes exactly as before.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        date = try c.decode(Date.self, forKey: .date)
+        action = try c.decode(String.self, forKey: .action)
+        start = try c.decode(Double.self, forKey: .start)
+        end = try c.decode(Double.self, forKey: .end)
+        kind = try c.decode(String.self, forKey: .kind)
+        contains = try c.decodeIfPresent([String].self, forKey: .contains) ?? []
+        predictions = try c.decodeIfPresent([CutGrade.Piece].self, forKey: .predictions) ?? []
+        grade = try c.decode(CutGrade.self, forKey: .grade)
+        finder = try c.decodeIfPresent(String.self, forKey: .finder) ?? ""
+        absorbed = try c.decodeIfPresent(Int.self, forKey: .absorbed) ?? 0
+        key = try c.decode(String.self, forKey: .key)
+        reason = try c.decodeIfPresent(String.self, forKey: .reason)
+        triggers = try c.decodeIfPresent([String].self, forKey: .triggers)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(date, forKey: .date); try c.encode(action, forKey: .action)
+        try c.encode(start, forKey: .start); try c.encode(end, forKey: .end); try c.encode(kind, forKey: .kind)
+        try c.encode(contains, forKey: .contains); try c.encode(predictions, forKey: .predictions)
+        try c.encode(grade, forKey: .grade); try c.encode(finder, forKey: .finder)
+        try c.encode(absorbed, forKey: .absorbed); try c.encode(key, forKey: .key)
+        try c.encodeIfPresent(reason, forKey: .reason); try c.encodeIfPresent(triggers, forKey: .triggers)
+    }
+
+    var notAdReason: NotAdReason? { reason.flatMap(NotAdReason.init(rawValue:)) }
 }
 
 /// Pass 31 (his 6 Oct message): his edits as graded feedback, and locking a
@@ -235,11 +283,14 @@ enum CorrectionLedger {
         switch verdict {
         case .notAnAd:
             // Everything it said here was wrong.
+            let words = episode.words(in: segment.originalStart...segment.originalEnd)
             record(CorrectionDelta(date: .now, action: "notAnAd", start: segment.originalStart, end: segment.originalEnd,
                                    kind: "show", contains: [], predictions: predictions,
                                    grade: CutGrade(recall: 0, precision: 0, labelAgreement: 0,
                                                    fragments: predictions.count, score: 0),
-                                   finder: episode.finderNote, absorbed: 0, key: key(segment)), on: episode)
+                                   finder: episode.finderNote, absorbed: 0, key: key(segment),
+                                   reason: segment.notAdReason?.rawValue,
+                                   triggers: words.isEmpty ? nil : PromoCues.triggers(in: words)), on: episode)
         case .confirmed:
             let kinds = kinds(segment)
             record(CorrectionDelta(date: .now, action: "confirm", start: segment.start, end: segment.end,

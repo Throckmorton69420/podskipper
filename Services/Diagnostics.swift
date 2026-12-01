@@ -348,7 +348,7 @@ enum DetectionExport {
             "grade": CorrectionLedger.episodeGrade(episode).map { ["score": $0.score, "letter": $0.letter, "settled": $0.count] as [String: Any] } ?? NSNull(),
             "showLessons": (parts.showLessons ? (episode.podcast?.corrections ?? []) : []).map { c -> [String: Any] in
                 ["kind": c.kind ?? "notAnAd", "boundary": c.boundary ?? "", "words": String(c.excerpt.prefix(120)),
-                 "added": iso.string(from: c.addedAt)]
+                 "added": iso.string(from: c.addedAt), "reason": c.reason ?? "", "triggers": c.triggers ?? []]
             },
             "transcript": token,
         ]

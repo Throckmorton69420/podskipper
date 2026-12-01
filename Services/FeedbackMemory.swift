@@ -41,7 +41,9 @@ struct FeedbackMemory {
         let embedding = NLEmbedding.sentenceEmbedding(for: .english)
         self.embedding = embedding
         guard let embedding else { rejected = []; confirmed = []; return }
-        rejected = corrections.filter { $0.segmentKind == nil }
+        // Pass 79: "mostly the show, only part was an ad" holds the ad's own
+        // words; as an example of the show it would stop that ad next week.
+        rejected = corrections.filter { $0.segmentKind == nil && $0.notAdReason?.isWholePassage != false }
             .flatMap { Self.chunks($0.excerpt) }
             .compactMap { embedding.vector(for: $0) }
         confirmed = corrections.filter { $0.segmentKind != nil }

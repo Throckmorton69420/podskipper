@@ -41,6 +41,9 @@ actor OnDeviceReaderLearner {
     // MARK: Settings
 
     static let goldWeight: Float = 5
+    /// Pass 79: extra weight on a rejected sentence that holds the promo word
+    /// that fired, when he said a word fired and nothing was sold.
+    static let hardNegativeBoost: Float = 1.5
     static let silverWeight: Float = 1
     static let silverNegativeWeight: Float = 0.5
     /// The model-test score a model needs before its reads teach the reader.
@@ -537,7 +540,19 @@ actor OnDeviceReaderLearner {
         var out: [Int: (Int, Float)] = [:]
         for delta in live {
             for (i, s) in sentences.enumerated() where (delta.start...delta.end).contains(mid(s)) {
-                if delta.action == "notAnAd" { out[i] = (0, goldWeight); continue }
+                if delta.action == "notAnAd" {
+                    // Pass 79: weighed by what he said it was (`NotAdReason.learnerScale`).
+                    let reason = delta.notAdReason
+                    // "Mostly the show": the part that sells was the ad — not taught as the show.
+                    if reason == .mostlyShow, PromoCues.isSelling(s.text) { continue }
+                    var weight = goldWeight * NotAdReason.learnerScale(reason)
+                    // A word fired and nothing was sold: the sentence with the word is the
+                    // hard example, the one the Reader has to learn is the show.
+                    if reason?.isMentionWithoutSelling == true, !PromoCues.triggers(in: s.text).isEmpty,
+                       !PromoCues.isSelling(s.text) { weight *= hardNegativeBoost }
+                    out[i] = (0, weight)
+                    continue
+                }
                 let m = mid(s)
                 guard let over = current.first(where: { $0.start <= m && m <= $0.end }),
                       let label = labelIndex(kind: over.kind), label != 0 else { continue }

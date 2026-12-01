@@ -2749,6 +2749,84 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stations'")).firstMatch.waitForExistence(timeout: 3))
     }
 
+    /// Pass 79: "Not an ad" asks what it was, says what he chose under it,
+    /// and can be taken back from the same menu.
+    func testPass79NotAnAdAsksWhatItWas() throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        dismissOnboarding()
+        let more = app.buttons["PlayerMore"].firstMatch
+        for _ in 0..<3 where !more.exists {
+            app.open(URL(string: "podskipper://play/demo-0-0")!)
+            _ = more.waitForExistence(timeout: 10)
+        }
+        XCTAssertTrue(more.exists, "The player should open")
+        settle(timeout: 2)
+        more.tap()
+        let report = app.buttons["What Was Skipped"].firstMatch
+        XCTAssertTrue(report.waitForExistence(timeout: 4))
+        report.tap()
+        settle(timeout: 3)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.488))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)))
+        settle(timeout: 2)
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Odeon Coffee'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch.frame
+        func frame(_ element: XCUIElement) -> CGRect? {
+            guard element.exists, let f = try? element.snapshot().frame, f.width > 0 else { return nil }
+            return f
+        }
+        func inView(_ element: XCUIElement) -> Bool {
+            guard let f = frame(element) else { return false }
+            return f.minY > window.height * 0.15 && f.maxY < window.maxY - 90
+        }
+        for _ in 0..<6 where !inView(row) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)))
+            settle(timeout: 1)
+        }
+        _ = tapCentre(of: row)
+        settle(timeout: 2)
+        let menu = app.buttons["NotAnAdMenu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 4), "The opened cut offers Not an ad")
+        for _ in 0..<8 where !inView(menu) {
+            guard let f = frame(menu) else { break }
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let x = window.width * 0.85
+            origin.withOffset(CGVector(dx: x, dy: min(f.midY, window.height * 0.8)))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: x, dy: min(f.midY, window.height * 0.8) - 220)))
+            settle(timeout: 1)
+        }
+        settle(timeout: 2)
+        let brand = app.buttons["Talking about a brand or product"].firstMatch
+        for _ in 0..<3 where !brand.exists {
+            _ = tapCentre(of: menu)
+            _ = brand.waitForExistence(timeout: 2)
+        }
+        capture("r1-not-an-ad-menu")
+        XCTAssertTrue(brand.exists, "Not an ad asks what it was")
+        XCTAssertTrue(app.buttons["Mostly the show, only part was an ad"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["Not an ad, skip the question"].firstMatch.exists)
+        brand.tap()
+        settle(timeout: 2)
+        let line = app.staticTexts["NotAdReasonLine"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 3))
+        XCTAssertEqual(line.label, "You said: talking about a brand or product.")
+        XCTAssertEqual(app.staticTexts["EditorStatus"].firstMatch.label, "Rejected")
+        capture("r2-reason-chosen")
+        let undo = app.buttons["Undo Not an ad"].firstMatch
+        for _ in 0..<3 where !undo.exists {
+            _ = tapCentre(of: app.buttons["NotAnAdMenu"].firstMatch)
+            _ = undo.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(undo.exists, "The menu can take it back")
+        undo.tap()
+        settle(timeout: 2)
+        XCTAssertFalse(app.staticTexts["NotAdReasonLine"].firstMatch.exists)
+        XCTAssertNotEqual(app.staticTexts["EditorStatus"].firstMatch.label, "Rejected")
+        capture("r3-undone")
+    }
+
     func testSkipEditorTypeAndGrade() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()

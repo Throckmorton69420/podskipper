@@ -1,0 +1,21 @@
+{
+  "_note": "Pass 79 fixture: feedback payloads exactly as builds before Pass 79 wrote them (no reason / triggers / notAdReason keys). DetectionCorrection dates are JSONEncoder's default (seconds since 2001); CorrectionDelta and reports use ISO 8601.",
+  "showCorrections": [
+    {"excerpt": "we went on tour last summer and the crowds were amazing, honestly the best shows we have ever done", "addedAt": 783000000.5},
+    {"excerpt": "this episode is brought to you by Liquid IV, go to liquidiv.com and use code BF", "kind": "ad", "addedAt": 783000100},
+    {"excerpt": "and that is how we got to the", "kind": "ad", "addedAt": 783000200, "boundary": "outsideStart"}
+  ],
+  "correctionLog": [
+    {"id": "6C1B7F0A-7E2B-4C38-9D4A-0B4E3B0C9A11", "date": "2026-10-28T10:00:00Z", "action": "notAnAd", "start": 600, "end": 660,
+     "kind": "show", "contains": [], "predictions": [{"start": 600, "end": 660, "kind": "ad", "detail": "", "sponsor": "", "confidence": 71, "delivery": "host", "evidence": "sponsor"}],
+     "grade": {"recall": 0, "precision": 0, "labelAgreement": 0, "fragments": 1, "score": 0}, "finder": "Found by PodSkipper's reader", "absorbed": 0, "key": "600.00-660.00"},
+    {"id": "1F6D2E33-0C55-4B8E-A1D3-6E9A0B2C7D44", "date": "2026-10-28T10:01:00Z", "action": "confirm", "start": 1200, "end": 1260,
+     "kind": "ad", "contains": ["ad"], "predictions": [],
+     "grade": {"recall": 1, "precision": 1, "labelAgreement": 1, "fragments": 1, "score": 100}, "finder": "", "absorbed": 0, "key": "1200.00-1260.00"}
+  ],
+  "cutRecord": {"start": 600, "end": 660, "kindRaw": "ad", "sponsor": "", "origin": "detected", "deliveryRaw": "host", "detailRaw": "",
+                "detectedKindRaw": "ad", "containsRaw": "", "verdict": "notAnAd", "locked": false, "detectedStart": 600, "detectedEnd": 660, "confidence": 71},
+  "reportCut": {"kind": "ad", "detail": "", "start": 600, "end": 660, "detectedKind": "ad", "detectedStart": 600, "detectedEnd": 660,
+                "verdict": "notAnAd", "origin": "detected", "locked": false, "edited": false, "delivery": "host", "comedyBit": false,
+                "insertedAtDownload": false, "confidence": 71, "startConfidence": 60, "endConfidence": 55, "sponsor": "", "evidence": "sponsor"}
+}

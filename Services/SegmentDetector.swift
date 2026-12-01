@@ -459,6 +459,9 @@ actor SegmentDetector {
         let ownReader = Self.tuning.ownReader
         if !ownReader, let reason = AdDetector.availability() { throw AdDetectorError.modelUnavailable(reason) }
         let edgeLessons = corrections.filter { $0.boundary != nil }
+        // Pass 79: promo words the listener said came up in passages that
+        // weren't ads, read by the Reader's probabilities and the final cuts.
+        let falseAlarms = FalseAlarmGuard(corrections: corrections, global: globalCorrections)
         lessons = (edgeLessons.filter { $0.boundary?.hasPrefix("inside") == true }.map { AdDetector.normalise($0.excerpt) },
                    edgeLessons.filter { $0.boundary?.hasPrefix("outside") == true }.map { AdDetector.normalise($0.excerpt) })
         // Stretches the ad-free copy doesn't have are ads already, to the
@@ -502,7 +505,8 @@ actor SegmentDetector {
             let ownExcerpts = Set(corrections.map(\.excerpt))
             let feedback = FeedbackMemory(corrections: corrections
                                           + globalCorrections.filter { !ownExcerpts.contains($0.excerpt) })
-            let probabilities = Self.applyFeedback(rawProbabilities, to: readable, memory: feedback)
+            let probabilities = falseAlarms.damp(Self.applyFeedback(rawProbabilities, to: readable, memory: feedback),
+                                                 texts: readable.map(\.text))
             tag = probabilities
             readerShow = zip(readable, probabilities).map { ReaderShowSpan(start: $0.start, end: $0.end, show: $1.first ?? 0) }
             votes = Self.readerVotes(probabilities, boost: Self.tuning.tagBoost)
@@ -677,6 +681,8 @@ actor SegmentDetector {
                                            run: Self.tuning.showRunSeconds, log: &log)
         }
         findings = Self.plausible(findings, log: &log)
+        findings = Self.vetoFalseAlarms(findings, sentences: sentences, falseAlarms: falseAlarms, inserted: inserted,
+                                        log: &log)
         // Pass 64: back-to-back breaks of different kinds, each its own cut
         // (last, once every edge is where it will stay).
         if Self.tuning.splitsKinds {
@@ -940,6 +946,23 @@ actor SegmentDetector {
         let lower = all.filter { $0.end > f.start + 0.3 && $0.start < f.end - 0.3 }
             .map(\.text).joined(separator: " ").lowercased()
         return AdDetector.soundsProduced(lower, seconds: f.end - f.start) ? AdDetector.AdStyle(hostRead: false, comedyBit: false) : nil
+    }
+
+    /// Pass 79: a whole cut whose only promo words are ones the listener said
+    /// came up in passages that weren't ads, with nothing selling in it
+    /// (`FalseAlarmGuard.veto`), is not made. Intros, outros and stretches the
+    /// ad-free copy proved stitched in are never touched.
+    static func vetoFalseAlarms(_ findings: [SegmentFinding], sentences: [Sentence], falseAlarms: FalseAlarmGuard,
+                                inserted: [ClosedRange<Double>] = [], log: inout [String]) -> [SegmentFinding] {
+        guard !falseAlarms.isEmpty else { return findings }
+        return findings.filter { f in
+            guard [.ad, .selfPromo, .crossPromo].contains(f.kind), !f.insertedAtDownload, !f.repeatedAudio,
+                  !inserted.contains(where: { $0.lowerBound < f.end && $0.upperBound > f.start }) else { return true }
+            let text = sentences.filter { $0.end > f.start && $0.start < f.end }.map(\.text).joined(separator: " ")
+            guard let words = falseAlarms.veto(text, seconds: f.end - f.start) else { return true }
+            log.append("\(clock(f.start)) \(f.kind.rawValue) dropped: only \(words), which you said weren't selling on this show")
+            return false
+        }
     }
 
     /// Apply listener feedback to the fixed reader without retraining it.
