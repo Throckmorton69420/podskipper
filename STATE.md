@@ -14,7 +14,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 3. **Labels lever:** mid-episode Gemma — A's 2,248 merged (`build/p79/weak/mid-agree-avail.json`, 1,016 episodes);
    B-on-A (2,432 windows) RUNNING on Kaggle A; a waiter re-merges when its follower (PID 44304) exits. Account B ignored.
 4. **False-positive feedback (Pass 79, Objective 2):** "Not an ad" asks what it was (`NotAdReason`, 8 reasons) and every
-   detector reads it (`FalseAlarmGuard` + reason-aware memory/learner/prompts). Code **3ac75fa**, not pushed, not on phone.
+   detector reads it (`FalseAlarmGuard` + reason-aware memory/learner/prompts). Code **3ac75fa** pushed; IPA run 46699217478 success (latest release 1 Dec 17:29 UTC); not phone-checked.
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
@@ -33,7 +33,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Lab tests 30 Nov (Pass 78, fresh): p73 kaggle_auto/max_sessions/weak_over_show, p74 edge2 5, p75 mid_batch 6, p76
   s2_pilot 4, p77 merge 6/6 + s2_calib 3/3, p78 test_tagger_train 9/9 — all exit 0.
 
-- **Pass 79 app code 3ac75fa** (local, not pushed): unit **742/0/3** (16 new Pass 79 tests incl. pre-79 JSON fixture
+- **Pass 79 app code 3ac75fa** (pushed alone, IPA run 46699217478 success): unit **742/0/3** (16 new Pass 79 tests incl. pre-79 JSON fixture
   `Tests/Fixtures/Pre79Feedback.json` + the pre-76 library copy opening with empty reasons); `./Scripts/device-build.sh`
   BUILD SUCCEEDED; UI `testPass79NotAnAdAsksWhatItWas` passed; `testSkipEditorTypeAndGrade` passed alone (failed only
   run second in one build: scroll flake); lab `build-segments`/`detect` binaries compile. No phone check yet.

@@ -18,7 +18,7 @@ cuts that contain selling wording, 7 % keyword-only false alarms. Ettin's extra 
 308 → 410 s); its keyword-only false alarms vanish on clean but grow on p67 (82 → 200 s). The next Reader lever is edge
 precision, not keywords. On his phone (`phone-1029`) only 1 of 366 cuts was ever marked "Not an ad".
 
-**App (3ac75fa, local).** "Not an ad" is a menu — what was it? (just the show; a brand / a movie or show / a tour or event
+**App (3ac75fa, pushed alone; IPA run 46699217478 success, latest release 1 Dec 17:29 UTC).** "Not an ad" is a menu — what was it? (just the show; a brand / a movie or show / a tour or event
 talked about; a joke or bit; a regular part of the show; a cause or announcement; mostly the show, only part was an ad;
 or skip the question). `NotAdReason` + `PromoCues` + `FalseAlarmGuard` in `Models/DetectionTypes.swift`; the reason is
 stored on the cut (`AdSegment.notAdReasonRaw`), the show/global correction (`reason`, `triggers`), the ledger delta and the
@@ -29,8 +29,7 @@ show and files no negative audio print. Known limit: changing a reason to "mostl
 "Not an ad" can't withdraw the audio negative already filed (the menu asks first, so this is rare).
 
 **Verified:** unit 742/0/3; device build OK; UI `testPass79NotAnAdAsksWhatItWas` ✓ (`build/shots-p79/`),
-`testSkipEditorTypeAndGrade` ✓ alone (a scroll flake when run second). **Open:** phone check of the menu; push (code alone
-first, then docs `[skip ci]`); B-on-A merge (detached waiter); his decision on the Reader route (STATE Next).
+`testSkipEditorTypeAndGrade` ✓ alone (a scroll flake when run second). **Open:** phone check of the menu; B-on-A merge (detached waiter); his decision on the Reader route (STATE Next).
 
 ## 1z14. Pass 78 (30 Nov; his Pass 78 prompt: rescue Ettin-68M training, finish Kaggle mid-episode labels, break the 80.75 ceiling)
 

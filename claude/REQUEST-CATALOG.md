@@ -10,7 +10,7 @@ Evidence references summarize actual source and dated reports in [Evidence Audit
 
 ## Pass 79 overlay (1 December 2026): his Pass 79 prompt — Reader past 80.75 with large context; false-positive taxonomy wired into every backend
 
-Source: his 1 Dec Pass 79 prompt. Evidence: HANDOFF §1z15; `build/p79/next-wave.md`; STATE.md. App code 3ac75fa (local).
+Source: his 1 Dec Pass 79 prompt. Evidence: HANDOFF §1z15; `build/p79/next-wave.md`; STATE.md. App code 3ac75fa (pushed; IPA run 46699217478 success).
 
 | ID | Item | Extends | Status (D · I · T · L · S · P) |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Source: his 1 Dec Pass 79 prompt. Evidence: HANDOFF §1z15; `build/p79/next-wave
 | X79-02 | **Next wave E1 = Ettin ⊕ finalv4 (pre-registered)** | X79-01 | **T:** clean 84.64 / 574.7 s (**C1 ✗ by 4.8 s**), p67 90.66 / 1,510.4 s (**C2 ✓**). Not retuned. **No candidate locked; held-out 11 not read** |
 | X79-03 | **Keyword-triggered show cuts tracked** | X79-01 | **T:** finalv4 show cut ≈ 55 % edge spill, 38 % selling-word false alarms, 7 % keyword-only; Ettin adds spill; phone-1029: 1 rejection in 366 cuts |
 | X79-04 | **Mid-episode labels (Account A only)** | X78-03 | **I:** A's 2,248 merged (1,016 episodes); B-on-A RUNNING, detached re-merge waiter; B ignored as instructed. **OPEN until B-on-A lands** |
-| X79-05 | **False-positive taxonomy ("Not an ad" asks what it was)** | U/D feedback | **I/T/S:** 8 reasons, additive schema + decodeIfPresent everywhere; 3ac75fa; unit 742/0/3, device build OK, UI ✓. **P: phone check OPEN** |
+| X79-05 | **False-positive taxonomy ("Not an ad" asks what it was)** | U/D feedback | **I/T/S:** 8 reasons, additive schema + decodeIfPresent everywhere; 3ac75fa pushed, IPA ✓; unit 742/0/3, device build OK, UI ✓. **P: phone check OPEN** |
 | X79-06 | **Every backend learns from it** | X79-05 | **I/T:** Reader damping + cut veto, learner reason weights + hard negatives, MLX/Core AI prompt + cut check, Apple Intelligence instructions + cut check (each unit-tested) |
 
 ## Pass 77 overlay (30 November 2026): his Pass 77 prompt — accountability audit, Gemma-B rescue, equal-show-cut stage 2, long-context backbone
