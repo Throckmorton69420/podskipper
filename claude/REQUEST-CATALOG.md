@@ -17,7 +17,7 @@ Source: his 1 Dec Pass 79 prompt. Evidence: HANDOFF §1z15; `build/p79/next-wave
 | X79-01 | **banded attention B > 1 + Ettin stage-1 score** | X78-01 | **I/T:** MPS SDPA needed 4-D tensors (fixed; tests 3/3 + 9/9); scored with P77 scorer: clean 88.91 / 609.4 s (C1 ✗), p67 91.37 / 1,586.9 s (C2 ✗) |
 | X79-02 | **Next wave E1 = Ettin ⊕ finalv4 (pre-registered)** | X79-01 | **T:** clean 84.64 / 574.7 s (**C1 ✗ by 4.8 s**), p67 90.66 / 1,510.4 s (**C2 ✓**). Not retuned. **No candidate locked; held-out 11 not read** |
 | X79-03 | **Keyword-triggered show cuts tracked** | X79-01 | **T:** finalv4 show cut ≈ 55 % edge spill, 38 % selling-word false alarms, 7 % keyword-only; Ettin adds spill; phone-1029: 1 rejection in 366 cuts |
-| X79-04 | **Mid-episode labels (Account A only)** | X78-03 | **I:** A's 2,248 merged (1,016 episodes); B-on-A RUNNING, detached re-merge waiter; B ignored as instructed. **OPEN until B-on-A lands** |
+| X79-04 | **Mid-episode labels (Account A only)** | X78-03 | **I:** A 2,248 + B-on-A 2,432 = 4,680 windows merged → 2,206 episodes agreed (`build/p79/weak/mid-agree-avail.json`); B ignored. **Done; not yet trained on** |
 | X79-05 | **False-positive taxonomy ("Not an ad" asks what it was)** | U/D feedback | **I/T/S:** 8 reasons, additive schema + decodeIfPresent everywhere; 3ac75fa pushed, IPA ✓; unit 742/0/3, device build OK, UI ✓. **P: phone check OPEN** |
 | X79-06 | **Every backend learns from it** | X79-05 | **I/T:** Reader damping + cut veto, learner reason weights + hard negatives, MLX/Core AI prompt + cut check, Apple Intelligence instructions + cut check (each unit-tested) |
 

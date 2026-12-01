@@ -11,8 +11,9 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
 2. **Reader quality (D05):** shipped finalv4 pair. Open gap: clean multi-genre Sens 80.28 vs four 80.75. Pass 79: Ettin
    stage 1 and E1 (Ettin ⊕ finalv4) both raise Sens a lot but miss C1 on show seconds (see Verified). No candidate locked.
-3. **Labels lever:** mid-episode Gemma — A's 2,248 merged (`build/p79/weak/mid-agree-avail.json`, 1,016 episodes);
-   B-on-A (2,432 windows) RUNNING on Kaggle A; a waiter re-merges when its follower (PID 44304) exits. Account B ignored.
+3. **Labels lever:** mid-episode Gemma merged from Account A only (A 2,248 + B-on-A 2,432 = 4,680 of 6,648 windows,
+   0 dups) → `build/p79/weak/mid-agree-avail.json`: **2,206 episodes** with agreed labels (merged 1 Dec 08:02). Account B
+   ignored; the B share's other 1,968 windows were never answered. Not yet used in training.
 4. **False-positive feedback (Pass 79, Objective 2):** "Not an ad" asks what it was (`NotAdReason`, 8 reasons) and every
    detector reads it (`FalseAlarmGuard` + reason-aware memory/learner/prompts). Code **3ac75fa** pushed; IPA run 46699217478 success (latest release 1 Dec 17:29 UTC); not phone-checked.
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
@@ -49,11 +50,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Lab tests 1 Dec: `build/p79/test_tagger_banded_batch.py` 3/3 (CPU+MPS), `build/p78/test_tagger_train.py` 9/9.
 
 ## Next / in progress (detached — don't sleep-poll)
-- **Kaggle A** `mid-gemma-b-on-a` RUNNING (pushed 30 Nov 22:20, -t 39,600 s); follower PID 44304, log
-  `build/p77/mid-gemma-b-on-a.log`. Check: `unset KAGGLE_CONFIG_DIR; ~/Developer/pk-ml/bin/kaggle kernels status
-  throck/podskipper-run-mid-gemma-b-on-a-b`. When it lands: `~/Developer/pk-ml/bin/python -I build/p79/merge_mid_avail.py`
-  → `build/p79/weak/mid-agree-avail.json` (A + B-on-A, no fixed gate) — already armed: detached waiter PID 82515,
-  log `build/p79/wait-merge.log` (`MERGE_EXIT=` line when done). Quota A 8.33 GPU-h at 04:19 (resets 5 Dec); run cap ≈ 09:25.
+- Kaggle A: nothing running (B-on-A finished and merged 1 Dec; quota resets 5 Dec).
 - Reader next (needs a decision, not run): the miss is edge spill, not keyword FAs. Options: (a) stage 2 over Ettin
   features with the P77 2B recipe (Ettin pooled vectors for the 3,133-episode pool ≈ 2 h MPS) + mid-agree labels;
   (b) Ettin stage 1 retrain with mid-agree + more spill-aware weighting (≈ 6.3 h MPS); (c) ship-path work for E1
