@@ -1,0 +1,144 @@
+{
+ "finalv4": {
+  "show s cut (ad+cross)": 1481.4,
+  "false-alarm/keyword-only": {
+   "cuts": 4,
+   "show s": 81.6,
+   "share": 0.055
+  },
+  "false-alarm/selling": {
+   "cuts": 15,
+   "show s": 544.1,
+   "share": 0.367
+  },
+  "false-alarm/no-cue": {
+   "cuts": 2,
+   "show s": 11.6,
+   "share": 0.008
+  },
+  "spill/keyword-only": {
+   "cuts": 4,
+   "show s": 32.4,
+   "share": 0.022
+  },
+  "spill/selling": {
+   "cuts": 115,
+   "show s": 811.6,
+   "share": 0.548
+  },
+  "spill/no-cue": {
+   "cuts": 0,
+   "show s": 0.0,
+   "share": 0.0
+  },
+  "keyword-only top words (show s)": [
+   [
+    "link",
+    52.5
+   ],
+   [
+    "sponsor",
+    37.2
+   ],
+   [
+    "product",
+    33.4
+   ],
+   [
+    "podcast",
+    23.5
+   ],
+   [
+    "sponsors",
+    20.6
+   ],
+   [
+    "special",
+    19.1
+   ]
+  ]
+ },
+ "ettin": {
+  "show s cut (ad+cross)": 1586.9,
+  "false-alarm/keyword-only": {
+   "cuts": 7,
+   "show s": 199.5,
+   "share": 0.126
+  },
+  "false-alarm/selling": {
+   "cuts": 12,
+   "show s": 355.8,
+   "share": 0.224
+  },
+  "false-alarm/no-cue": {
+   "cuts": 1,
+   "show s": 9.8,
+   "share": 0.006
+  },
+  "spill/keyword-only": {
+   "cuts": 7,
+   "show s": 42.8,
+   "share": 0.027
+  },
+  "spill/selling": {
+   "cuts": 125,
+   "show s": 979.1,
+   "share": 0.617
+  },
+  "spill/no-cue": {
+   "cuts": 0,
+   "show s": 0.0,
+   "share": 0.0
+  },
+  "keyword-only top words (show s)": [
+   [
+    "podcast",
+    111.3
+   ],
+   [
+    "sponsors",
+    93.2
+   ],
+   [
+    "free",
+    79.5
+   ],
+   [
+    "download",
+    77.1
+   ],
+   [
+    "store",
+    76.7
+   ],
+   [
+    "trailer",
+    75.6
+   ],
+   [
+    "sponsor",
+    39.5
+   ],
+   [
+    "special",
+    19.1
+   ],
+   [
+    "link",
+    19.1
+   ],
+   [
+    "subscribe",
+    15.3
+   ],
+   [
+    "support",
+    15.3
+   ],
+   [
+    "app",
+    1.5
+   ]
+  ]
+ }
+}

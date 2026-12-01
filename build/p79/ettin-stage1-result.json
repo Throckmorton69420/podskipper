@@ -1,0 +1,228 @@
+{
+ "weights": "build/p77/ettin/stage1.pt",
+ "b_show": -0.1973,
+ "val target show s cut": 1263.4,
+ "val at b_show": {
+  "b": -0.1973,
+  "sens": 93.6,
+  "spec": 99.812,
+  "ppv": 96.32,
+  "lr+": 497.8,
+  "lr-": 0.064,
+  "show s cut": 1260.5,
+  "sponsor s cut": 32972.6
+ },
+ "trace": [
+  {
+   "b": -4.0,
+   "sens": 95.4,
+   "spec": 99.469,
+   "ppv": 90.42,
+   "lr+": 179.5,
+   "lr-": 0.046,
+   "show s cut": 3562.2,
+   "sponsor s cut": 33606.0
+  },
+  {
+   "b": 8.0,
+   "sens": 47.64,
+   "spec": 99.968,
+   "ppv": 98.75,
+   "lr+": 1506.0,
+   "lr-": 0.524,
+   "show s cut": 212.1,
+   "sponsor s cut": 16783.1
+  },
+  {
+   "b": 2.0,
+   "sens": 92.05,
+   "spec": 99.829,
+   "ppv": 96.58,
+   "lr+": 537.2,
+   "lr-": 0.08,
+   "show s cut": 1148.7,
+   "sponsor s cut": 32426.8
+  },
+  {
+   "b": -1.0,
+   "sens": 94.07,
+   "spec": 99.791,
+   "ppv": 95.94,
+   "lr+": 449.7,
+   "lr-": 0.059,
+   "show s cut": 1402.3,
+   "sponsor s cut": 33137.6
+  },
+  {
+   "b": 0.5,
+   "sens": 93.25,
+   "spec": 99.821,
+   "ppv": 96.48,
+   "lr+": 521.0,
+   "lr-": 0.068,
+   "show s cut": 1199.9,
+   "sponsor s cut": 32848.8
+  },
+  {
+   "b": -0.25,
+   "sens": 93.67,
+   "spec": 99.81,
+   "ppv": 96.28,
+   "lr+": 492.9,
+   "lr-": 0.063,
+   "show s cut": 1274.1,
+   "sponsor s cut": 32996.5
+  },
+  {
+   "b": 0.125,
+   "sens": 93.54,
+   "spec": 99.821,
+   "ppv": 96.48,
+   "lr+": 521.5,
+   "lr-": 0.065,
+   "show s cut": 1202.4,
+   "sponsor s cut": 32950.0
+  },
+  {
+   "b": -0.0625,
+   "sens": 93.69,
+   "spec": 99.816,
+   "ppv": 96.4,
+   "lr+": 510.1,
+   "lr-": 0.063,
+   "show s cut": 1231.2,
+   "sponsor s cut": 33004.4
+  },
+  {
+   "b": -0.1562,
+   "sens": 93.7,
+   "spec": 99.812,
+   "ppv": 96.32,
+   "lr+": 498.8,
+   "lr-": 0.063,
+   "show s cut": 1259.3,
+   "sponsor s cut": 33005.4
+  },
+  {
+   "b": -0.2031,
+   "sens": 93.62,
+   "spec": 99.811,
+   "ppv": 96.3,
+   "lr+": 495.9,
+   "lr-": 0.064,
+   "show s cut": 1265.6,
+   "sponsor s cut": 32978.2
+  },
+  {
+   "b": -0.1797,
+   "sens": 93.64,
+   "spec": 99.812,
+   "ppv": 96.32,
+   "lr+": 498.0,
+   "lr-": 0.064,
+   "show s cut": 1260.5,
+   "sponsor s cut": 32985.6
+  },
+  {
+   "b": -0.1914,
+   "sens": 93.6,
+   "spec": 99.812,
+   "ppv": 96.32,
+   "lr+": 497.8,
+   "lr-": 0.064,
+   "show s cut": 1260.5,
+   "sponsor s cut": 32972.6
+  },
+  {
+   "b": -0.1973,
+   "sens": 93.6,
+   "spec": 99.812,
+   "ppv": 96.32,
+   "lr+": 497.8,
+   "lr-": 0.064,
+   "show s cut": 1260.5,
+   "sponsor s cut": 32972.6
+  },
+  {
+   "b": -0.2002,
+   "sens": 93.62,
+   "spec": 99.811,
+   "ppv": 96.3,
+   "lr+": 495.9,
+   "lr-": 0.064,
+   "show s cut": 1265.6,
+   "sponsor s cut": 32977.7
+  },
+  {
+   "b": -0.1987,
+   "sens": 93.61,
+   "spec": 99.811,
+   "ppv": 96.3,
+   "lr+": 495.9,
+   "lr-": 0.064,
+   "show s cut": 1265.6,
+   "sponsor s cut": 32975.9
+  },
+  {
+   "b": -0.198,
+   "sens": 93.61,
+   "spec": 99.811,
+   "ppv": 96.3,
+   "lr+": 495.9,
+   "lr-": 0.064,
+   "show s cut": 1265.6,
+   "sponsor s cut": 32975.9
+  }
+ ],
+ "benchmarks": {
+  "clean": {
+   "episodes": 113,
+   "finalv4": {
+    "sens": 80.28,
+    "spec": 99.826,
+    "ppv": 95.42,
+    "lr+": 460.5,
+    "lr-": 0.198,
+    "show s cut": 569.9,
+    "sponsor s cut": 11868.3
+   },
+   "Ettin68M-2048-cal": {
+    "sens": 88.91,
+    "spec": 99.814,
+    "ppv": 95.57,
+    "lr+": 477.0,
+    "lr-": 0.111,
+    "show s cut": 609.4,
+    "sponsor s cut": 13144.5
+   }
+  },
+  "p67": {
+   "episodes": 200,
+   "finalv4": {
+    "sens": 86.68,
+    "spec": 99.744,
+    "ppv": 94.27,
+    "lr+": 338.8,
+    "lr-": 0.134,
+    "show s cut": 1481.4,
+    "sponsor s cut": 24350.2
+   },
+   "Ettin68M-2048-cal": {
+    "sens": 91.37,
+    "spec": 99.726,
+    "ppv": 94.18,
+    "lr+": 333.4,
+    "lr-": 0.087,
+    "show s cut": 1586.9,
+    "sponsor s cut": 25666.6
+   }
+  }
+ },
+ "bars": {
+  "C1": false,
+  "C2": false,
+  "PASS C1+C2": false
+ },
+ "predict seconds": 1185,
+ "attn": "banded"
+}

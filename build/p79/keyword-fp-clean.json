@@ -1,0 +1,116 @@
+{
+ "finalv4": {
+  "show s cut (ad+cross)": 569.9,
+  "false-alarm/keyword-only": {
+   "cuts": 1,
+   "show s": 41.3,
+   "share": 0.072
+  },
+  "false-alarm/selling": {
+   "cuts": 7,
+   "show s": 219.7,
+   "share": 0.385
+  },
+  "false-alarm/no-cue": {
+   "cuts": 0,
+   "show s": 0.0,
+   "share": 0.0
+  },
+  "spill/keyword-only": {
+   "cuts": 2,
+   "show s": 0.8,
+   "share": 0.001
+  },
+  "spill/selling": {
+   "cuts": 58,
+   "show s": 308.1,
+   "share": 0.541
+  },
+  "spill/no-cue": {
+   "cuts": 0,
+   "show s": 0.0,
+   "share": 0.0
+  },
+  "keyword-only top words (show s)": [
+   [
+    "store",
+    41.4
+   ],
+   [
+    "sponsor",
+    0.8
+   ],
+   [
+    "free",
+    0.8
+   ],
+   [
+    "brand",
+    0.7
+   ],
+   [
+    "support",
+    0.7
+   ],
+   [
+    "products",
+    0.2
+   ]
+  ]
+ },
+ "ettin": {
+  "show s cut (ad+cross)": 609.4,
+  "false-alarm/keyword-only": {
+   "cuts": 0,
+   "show s": 0.0,
+   "share": 0.0
+  },
+  "false-alarm/selling": {
+   "cuts": 6,
+   "show s": 197.3,
+   "share": 0.324
+  },
+  "false-alarm/no-cue": {
+   "cuts": 0,
+   "show s": 0.0,
+   "share": 0.0
+  },
+  "spill/keyword-only": {
+   "cuts": 2,
+   "show s": 2.2,
+   "share": 0.004
+  },
+  "spill/selling": {
+   "cuts": 69,
+   "show s": 409.8,
+   "share": 0.673
+  },
+  "spill/no-cue": {
+   "cuts": 0,
+   "show s": 0.0,
+   "share": 0.0
+  },
+  "keyword-only top words (show s)": [
+   [
+    "code",
+    2.0
+   ],
+   [
+    "sponsor",
+    0.2
+   ],
+   [
+    "products",
+    0.2
+   ],
+   [
+    "store",
+    0.2
+   ],
+   [
+    "free",
+    0.2
+   ]
+  ]
+ }
+}

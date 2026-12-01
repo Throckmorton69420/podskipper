@@ -394,8 +394,14 @@ def register_banded_attention():
         m = F.pad(m, (W, Tp - T + W, 0, Tp - T), value=False).view(B, 1, nb, W, Tp + 2 * W)
         idx = (torch.arange(nb, device=m.device)[:, None] * W + torch.arange(3 * W, device=m.device)[None, :])
         band = m.gather(-1, idx.view(1, 1, nb, 1, 3 * W).expand(B, 1, nb, W, 3 * W))
+        # Pass 79: fold the query-block axis into the batch so SDPA sees plain 4-D tensors — MPS's SDPA raises "view
+        # size is not compatible" on the 5-D (B, H, nb, ...) layout whenever B > 1 (predict()'s 16-window batches).
+        q = q.transpose(1, 2).reshape(B * nb, H, W, D)
+        k = k.transpose(1, 2).reshape(B * nb, H, 3 * W, D)
+        v = v.transpose(1, 2).reshape(B * nb, H, 3 * W, D)
+        band = band.transpose(1, 2).reshape(B * nb, 1, W, 3 * W)
         out = F.scaled_dot_product_attention(q, k, v, attn_mask=band, dropout_p=dropout, scale=scaling)
-        out = out.reshape(B, H, Tp, D)[:, :, :T]
+        out = out.view(B, nb, H, W, D).transpose(1, 2).reshape(B, H, Tp, D)[:, :, :T]
         return out.transpose(1, 2).contiguous(), None
 
     AttentionInterface.register("banded_sdpa", banded)
