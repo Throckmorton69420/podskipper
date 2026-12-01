@@ -1,0 +1,13 @@
+   started from stage1.pt: 120 tensors
+   39930 windows from /Volumes/Samsung PSSD T9 Media/PodSkipper/p80/items-2048-w2.npz
+   training on 39930 windows, 9982 steps, jhu-clsp/ettin-encoder-68m on mps · amp 0 tpad 256 rowpad 64 bucket 8 grad-ckpt 0 accum 2
+   step 10/9982 loss 0.0132 (15 s) · 1.48 s/step · eta 4.1 h · mps 1.03/4.20 GiB · swap 6.07 GiB · process 5.70 GiB
+   step 20/9982 loss 0.0118 (28 s) · 1.37 s/step · eta 3.8 h · mps 1.03/4.20 GiB · swap 6.04 GiB · process 5.71 GiB
+   step 30/9982 loss 0.0587 (42 s) · 1.34 s/step · eta 3.7 h · mps 1.03/3.19 GiB · swap 6.10 GiB · process 4.71 GiB
+   checkpoint at step 30 → /Volumes/Samsung PSSD T9 Media/PodSkipper/p80/probe.ckpt
+   step 40/9982 loss 0.0497 (56 s) · 1.45 s/step · eta 4.0 h · mps 1.03/3.20 GiB · swap 6.08 GiB · process 5.73 GiB
+   step 50/9982 loss 0.1250 (70 s) · 1.34 s/step · eta 3.7 h · mps 1.03/5.20 GiB · swap 6.09 GiB · process 6.74 GiB
+   step 60/9982 loss 0.1174 (83 s) · 1.33 s/step · eta 3.7 h · mps 1.03/5.20 GiB · swap 6.11 GiB · process 6.73 GiB
+   checkpoint at step 60 → /Volumes/Samsung PSSD T9 Media/PodSkipper/p80/probe.ckpt
+   trained in 84 s
+{"env": {"BACKBONE": "jhu-clsp/ettin-encoder-68m", "MAXLEN": "2048", "BATCH": "1", "ACCUM": "2", "AMP": "0", "TPAD": "256", "ROWPAD": "64", "BUCKET": "8", "GRAD_CKPT": "0", "EMPTY_CACHE": "10", "PROBE": "60", "LEAN": null, "ITEMS_CACHE": "/Volumes/Samsung PSSD T9 Media/PodSkipper/p80/items-2048-w2.npz", "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.7", "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.5"}, "first_quarter_s_per_step": 1.37, "last_quarter_s_per_step": 1.33, "trend_last_over_first": 0.971, "peak_driver_gib": 5.2, "peak_alloc_gib": 1.03, "peak_process_gib": 6.74, "swap_start_gib": 6.0, "swap_end_gib": 6.11, "checkpoint_write_s": [1.1, 1.1], "wall_s": 87, "checkpoint_bytes": 819236786}

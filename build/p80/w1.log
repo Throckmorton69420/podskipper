@@ -1,0 +1,24 @@
+13:05:34 G1-onset-agreement: val target finalv4 show s cut 1263.4 on 204 val episodes (sens 92.25)
+13:05:51    b -4.0000: val show s cut 2837.0 sens 94.7
+13:06:07    b +8.0000: val show s cut 378.5 sens 64.39
+13:06:24    b +2.0000: val show s cut 876.4 sens 90.53
+13:06:41    b -1.0000: val show s cut 1164.3 sens 93.77
+13:06:59    b -2.5000: val show s cut 1811.1 sens 94.34
+13:07:16    b -1.7500: val show s cut 1519.0 sens 93.7
+13:07:32    b -1.3750: val show s cut 1336.5 sens 93.82
+13:07:49    b -1.1875: val show s cut 1251.2 sens 93.78
+13:08:05    b -1.2812: val show s cut 1290.7 sens 93.78
+13:08:21    b -1.2344: val show s cut 1258.4 sens 93.79
+13:08:37    b -1.2578: val show s cut 1286.9 sens 93.78
+13:08:54    b -1.2461: val show s cut 1261.3 sens 93.8
+13:09:12    b -1.2520: val show s cut 1266.0 sens 93.78
+13:09:29    b -1.2490: val show s cut 1266.0 sens 93.8
+13:09:46    b -1.2476: val show s cut 1261.3 sens 93.8
+13:10:03    b -1.2483: val show s cut 1261.3 sens 93.8
+13:10:29 clean finalv4              sens  80.28 spec  99.826 ppv  95.42 lr+  460.5 show s cut    569.9
+13:10:29 clean G1-onset-agreement   sens  84.56 spec  99.801 ppv  95.06 lr+  425.7 show s cut    649.4
+13:10:29 clean edge split {'lead': 271.4, 'tail': 138.4, 'false-alarm': 220.4, 'inside': 19.3, 'lead sentences': 134, 'tail sentences': 38, 'inside sentences': 3}
+13:10:29 p67   finalv4              sens  86.68 spec  99.744 ppv  94.27 lr+  338.8 show s cut   1481.4
+13:10:29 p67   G1-onset-agreement   sens  90.74 spec  99.755 ppv  94.73 lr+  370.6 show s cut   1417.8
+13:10:29 p67   edge split {'lead': 631.9, 'tail': 335.8, 'false-alarm': 378.1, 'inside': 71.9, 'lead sentences': 278, 'tail sentences': 90, 'inside sentences': 36}
+13:10:29 G1-onset-agreement: bars {'C1': False, 'C2': True, 'PASS C1+C2': False}

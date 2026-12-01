@@ -1,0 +1,17 @@
+   external: {'partial-label episodes': 2426, 'weak sentences': 33159, 'weak over unmarked show': 8764, 'multigenre held out': 657}
+   external: {'partial-label episodes': 2426, 'weak sentences': 33159, 'weak over unmarked show': 8764, 'multigenre held out': 657}
+   external: {'partial-label episodes': 2426, 'weak sentences': 33159, 'weak over unmarked show': 8764, 'multigenre held out': 657}
+   external: {'partial-label episodes': 2426, 'weak sentences': 33159, 'weak over unmarked show': 8764, 'multigenre held out': 657}
+leakcheck: 3133 external episodes {'external': 2426, 'sporc': 707} · HOLD_TEST=1 HOLD_MULTIGENRE=1
+   (a) test guid                      0
+   (a) test show                      0
+   (a) test title                     0
+   (b) multigenre channel             0
+   (b) multigenre guid                0
+   (c) fold 0 held-show episodes      0
+   (c) fold 1 held-show episodes      0
+   (c) fold 2 held-show episodes      0
+   (c) his channel                    0
+   (c) his show key                   0
+   (c) title names his show           0
+   no leak

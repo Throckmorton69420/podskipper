@@ -49,6 +49,11 @@ CTX = int(E("CTX", "0"))
 # label w times — where a break starts and ends, which is where the reader's
 # show cuts come from (its cuts run on past the break).
 EDGE_W = float(E("EDGE_W", "1"))
+# Pass 80: LEAD_W=w weighs the show sentences ("C") 1..LEAD_REACH sentences BEFORE a break starts (a known show label
+# followed by a known promo label) w times. Pass 80's diagnosis (build/p80/diag-lead-*.json): Ettin's extra show seconds
+# on both multi-genre benchmarks are cut starts placed early (lead spill), not tails. One-sided, unlike EDGE_W.
+LEAD_W = float(E("LEAD_W", "1"))
+LEAD_REACH = int(E("LEAD_REACH", "3"))
 # Pass 56: focal loss — each sentence's loss scaled by (1 - p_true)^FOCAL, so
 # training concentrates on sentences the reader still gets confidently wrong
 # (the show it cuts at > 0.9) instead of the many it already reads right.
@@ -338,6 +343,23 @@ def near_edge(ep, i, reach=2):
         ep["_edges"] = edge
     return ep["_edges"][i]
 
+def near_lead(ep, i):
+    """Whether sentence i is a show sentence within LEAD_REACH sentences before the start of a break: the next known
+    label after a run of show sentences is a promo, and i is one of the last LEAD_REACH sentences of that run."""
+    if "_lead" not in ep:
+        labs = ep["labels"]; n = len(labs); lead = [False] * n
+        for j in range(1, n):
+            if labs[j] not in (None, "C"):
+                k, seen = j - 1, 0
+                while k >= 0 and seen < LEAD_REACH and labs[k] in ("C", None):
+                    if labs[k] == "C":
+                        lead[k] = True; seen += 1
+                    k -= 1
+                    if k >= 0 and labs[k] not in (None, "C"):
+                        break
+        ep["_lead"] = lead
+    return ep["_lead"][i]
+
 def window_item(ep, a, b, cls, sep):
     ids, spans = [cls], []
     for i in range(a, b):
@@ -348,6 +370,7 @@ def window_item(ep, a, b, cls, sep):
     sw = ep.get("sw")
     wts = [ep["weight"] * (sw[i] if sw else 1.0) * (1.0 if ep["labels"][i] in ("C", None) else PROMO_W)
            * (EDGE_W if EDGE_W != 1 and near_edge(ep, i) else 1.0)
+           * (LEAD_W if LEAD_W != 1 and near_lead(ep, i) else 1.0)
            for i in range(a, b)]
     # Pass 78: int32 array, not a Python list (a 2,048-token corpus held ~80 M list slots + int objects: GiBs of heap)
     item = {"ids": np.asarray(ids, dtype=np.int32), "spans": spans, "labels": labs, "weights": wts, "side": ep["_side"][a:b]}
@@ -571,7 +594,11 @@ def items_signature():
     """What a cached window set depends on (besides the episodes, named by their sources)."""
     keys = ("BACKBONE", "MAXLEN", "SENT_CAP", "PROMO_W", "EDGE_W", "PU", "EXTERNAL", "WEAK", "WEAK_W", "WEAK_OVER_SHOW",
             "HOLD_TEST", "HOLD_MULTIGENRE", "PU_ANCHOR", "SOFT_W")
-    return {k: E(k, "") for k in keys}
+    sig = {k: E(k, "") for k in keys}
+    if E("LEAD_W", ""):
+        # Pass 80: only when set, so caches written before LEAD_W existed (P78's) still load unchanged
+        sig |= {"LEAD_W": E("LEAD_W"), "LEAD_REACH": E("LEAD_REACH", "")}
+    return sig
 
 def save_items(items, path, info=None):
     import json as _json
@@ -674,7 +701,7 @@ def train_model(train_eps, tok, log=print):
         # the windows carry everything training reads; drop the episodes' token lists and sentence texts
         import gc
         for ep in train_eps:
-            for k in ("_ids", "sents", "_edges"):
+            for k in ("_ids", "sents", "_edges", "_lead"):
                 ep.pop(k, None)
         gc.collect()
     micro_per_epoch = math.ceil(len(items) / BATCH)

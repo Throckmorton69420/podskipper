@@ -2,11 +2,24 @@
 
 Updated **30 November 2026** (Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
-**178 base acceptance/decision rows plus P21–P23 and the X28–X79 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
+**178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 80 overlay (1 December 2026): his Pass 80 prompt — Reader past 80.75, C1 + C2 under val-only calibration, boundary spill
+
+Source: his 1 Dec Pass 80 prompt. Evidence: HANDOFF §1z16; `build/p80/architecture-decision.md`; STATE.md. No app code.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X80-01 | **Spill diagnosis (val + benchmark breakdown)** | X79-03 | **T:** the excess is cut starts (lead spill clean 153.8 → E1 284.4 s, p67 505.5 → 650.0 s); ~half are detector edge walks; val is ~in-sample for finalv4 |
+| X80-02 | **Pre-registration before scoring** | X79-02 | **D:** `build/p80/architecture-decision.md` (2 waves, 3 candidate scorings, bars C1/C2 unchanged, on-device path); leakcheck 0/11 for each env |
+| X80-03 | **W1 G1 onset-agreement hybrid** | X80-01 | **T:** clean 84.56 / 649.4 s (**C1 ✗**), p67 90.74 / 1,417.8 s (C2 ✓). FAILED as pre-registered; not retuned |
+| X80-04 | **Mid-episode labels used (interiors only)** | X79-04 | **I:** `mid_core.py`: 40,109 sentences, 1,857 episodes (1,743 SPoRC as a new EXTERNAL file on the SSD); positive-only, edges dropped |
+| X80-05 | **W2 S1b: Ettin fine-tuned for cut starts (LEAD_W 3)** | X79-01 | **I/T:** tagger `LEAD_W`/`LEAD_REACH` (tests 14/14, regressions 9/9 + 3/3); probe ✓ after one downshift; **training detached, result OPEN** (`build/p80/w2-result.json`) |
+| X80-06 | **Ship path / held-out 11** | X79-02 | **OPEN:** only after a C1 + C2 pass and his go-ahead (C3 Swift port, OOF, rule v6) |
 
 ## Pass 79 overlay (1 December 2026): his Pass 79 prompt — Reader past 80.75 with large context; false-positive taxonomy wired into every backend
 

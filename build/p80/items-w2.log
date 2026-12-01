@@ -1,0 +1,4 @@
+== 13:11:29 building /Volumes/Samsung PSSD T9 Media/PodSkipper/p80/items-2048-w2.npz
+   external: {'partial-label episodes': 2426, 'weak sentences': 70543, 'weak over unmarked show': 8875, 'multigenre held out': 657}
+{"backbone": "jhu-clsp/ettin-encoder-68m", "maxlen": 2048, "external after hold-outs": 4876, "dropped (P76 val shows)": 296, "val shows": 46, "train episodes": 4580, "shows": 2203, "promo_w": 2.0, "windows": 39930, "tokens": 79978621, "build seconds": 134}
+== 13:13:54 items exit 0

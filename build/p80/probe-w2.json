@@ -1,0 +1,83 @@
+{
+ "env": {
+  "BACKBONE": "jhu-clsp/ettin-encoder-68m",
+  "MAXLEN": "2048",
+  "BATCH": "1",
+  "ACCUM": "2",
+  "AMP": "0",
+  "TPAD": "256",
+  "ROWPAD": "64",
+  "BUCKET": "8",
+  "GRAD_CKPT": "0",
+  "EMPTY_CACHE": "10",
+  "PROBE": "60",
+  "LEAN": null,
+  "ITEMS_CACHE": "/Volumes/Samsung PSSD T9 Media/PodSkipper/p80/items-2048-w2.npz",
+  "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.7",
+  "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.5"
+ },
+ "rows": [
+  {
+   "step": 10,
+   "s_per_step": 1.48,
+   "alloc": 1.03,
+   "driver": 4.2,
+   "swap": 6.07,
+   "footprint": 5.7
+  },
+  {
+   "step": 20,
+   "s_per_step": 1.37,
+   "alloc": 1.03,
+   "driver": 4.2,
+   "swap": 6.04,
+   "footprint": 5.71
+  },
+  {
+   "step": 30,
+   "s_per_step": 1.34,
+   "alloc": 1.03,
+   "driver": 3.19,
+   "swap": 6.1,
+   "footprint": 4.71
+  },
+  {
+   "step": 40,
+   "s_per_step": 1.45,
+   "alloc": 1.03,
+   "driver": 3.2,
+   "swap": 6.08,
+   "footprint": 5.73
+  },
+  {
+   "step": 50,
+   "s_per_step": 1.34,
+   "alloc": 1.03,
+   "driver": 5.2,
+   "swap": 6.09,
+   "footprint": 6.74
+  },
+  {
+   "step": 60,
+   "s_per_step": 1.33,
+   "alloc": 1.03,
+   "driver": 5.2,
+   "swap": 6.11,
+   "footprint": 6.73
+  }
+ ],
+ "first_quarter_s_per_step": 1.37,
+ "last_quarter_s_per_step": 1.33,
+ "trend_last_over_first": 0.971,
+ "peak_driver_gib": 5.2,
+ "peak_alloc_gib": 1.03,
+ "peak_process_gib": 6.74,
+ "swap_start_gib": 6.0,
+ "swap_end_gib": 6.11,
+ "checkpoint_write_s": [
+  1.1,
+  1.1
+ ],
+ "wall_s": 87,
+ "checkpoint_bytes": 819236786
+}

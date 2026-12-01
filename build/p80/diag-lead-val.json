@@ -1,0 +1,83 @@
+{
+ "finalv4": {
+  "lead sentences": 307,
+  "lead s": 617.6,
+  "cuts with real promo": 391,
+  "cuts with any lead": 130,
+  "lead s per such cut (median)": 0.65,
+  "covered fraction: full (>0.95)": 204,
+  "partial": 103,
+  "lead s by distance to first promo sentence": {
+   "1": 152.0,
+   "2": 135.2,
+   "3": 54.7,
+   "4": 47.0,
+   "5": 39.3,
+   "6": 32.4
+  },
+  "own-engine mean P(promo) on lead sentences": {
+   "finalv4": 0.4,
+   "ettin": 0.313,
+   "E1": 0.42
+  },
+  "share of lead sentences own P(promo) > 0.5": {
+   "finalv4": 0.423,
+   "ettin": 0.264,
+   "E1": 0.42
+  }
+ },
+ "ettin": {
+  "lead sentences": 271,
+  "lead s": 485.7,
+  "cuts with real promo": 390,
+  "cuts with any lead": 130,
+  "lead s per such cut (median)": 0.68,
+  "covered fraction: full (>0.95)": 169,
+  "partial": 102,
+  "lead s by distance to first promo sentence": {
+   "1": 168.4,
+   "2": 105.9,
+   "3": 36.1,
+   "4": 33.4,
+   "5": 18.3,
+   "6": 20.3
+  },
+  "own-engine mean P(promo) on lead sentences": {
+   "finalv4": 0.236,
+   "ettin": 0.351,
+   "E1": 0.349
+  },
+  "share of lead sentences own P(promo) > 0.5": {
+   "finalv4": 0.199,
+   "ettin": 0.339,
+   "E1": 0.328
+  }
+ },
+ "E1": {
+  "lead sentences": 327,
+  "lead s": 608.7,
+  "cuts with real promo": 388,
+  "cuts with any lead": 141,
+  "lead s per such cut (median)": 0.86,
+  "covered fraction: full (>0.95)": 223,
+  "partial": 104,
+  "lead s by distance to first promo sentence": {
+   "1": 188.9,
+   "2": 148.6,
+   "3": 48.8,
+   "4": 42.3,
+   "5": 24.8,
+   "6": 21.8
+  },
+  "own-engine mean P(promo) on lead sentences": {
+   "finalv4": 0.279,
+   "ettin": 0.377,
+   "E1": 0.401
+  },
+  "share of lead sentences own P(promo) > 0.5": {
+   "finalv4": 0.248,
+   "ettin": 0.343,
+   "E1": 0.428
+  }
+ }
+}

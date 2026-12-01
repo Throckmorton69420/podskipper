@@ -1,0 +1,774 @@
+{
+ "val episodes": 204,
+ "finalv4": {
+  "b_show": 0.0,
+  "metrics": {
+   "sens": 92.25,
+   "spec": 99.812,
+   "ppv": 96.26,
+   "lr+": 489.5,
+   "lr-": 0.078,
+   "show s cut": 1263.4,
+   "sponsor s cut": 32494.1
+  },
+  "breakdown": {
+   "show s cut (ad+cross)": 1263.4,
+   "false-alarm/keyword-only": {
+    "cuts": 1,
+    "show s": 2.6,
+    "share": 0.002
+   },
+   "false-alarm/selling": {
+    "cuts": 5,
+    "show s": 317.2,
+    "share": 0.251
+   },
+   "false-alarm/no-cue": {
+    "cuts": 0,
+    "show s": 0.0,
+    "share": 0.0
+   },
+   "spill/keyword-only": {
+    "cuts": 3,
+    "show s": 39.4,
+    "share": 0.031
+   },
+   "spill/selling": {
+    "cuts": 142,
+    "show s": 901.8,
+    "share": 0.714
+   },
+   "spill/no-cue": {
+    "cuts": 1,
+    "show s": 2.4,
+    "share": 0.002
+   },
+   "keyword-only top words (show s)": [
+    [
+     "download",
+     24.4
+    ],
+    [
+     "link",
+     24.4
+    ],
+    [
+     "app",
+     21.7
+    ],
+    [
+     "offer",
+     21.7
+    ],
+    [
+     "free",
+     21.7
+    ],
+    [
+     "bonus",
+     10.1
+    ],
+    [
+     "podcast",
+     7.5
+    ]
+   ]
+  },
+  "edge split (show s)": {
+   "lead": 617.6,
+   "tail": 153.3,
+   "false-alarm": 319.8,
+   "inside": 172.6,
+   "lead sentences": 307,
+   "tail sentences": 42,
+   "inside sentences": 69
+  },
+  "near-promo p": {
+   "1": {
+    "n": 817,
+    "mean p_promo": 0.175,
+    "share > 0.5": 0.1395
+   },
+   "2": {
+    "n": 902,
+    "mean p_promo": 0.1088,
+    "share > 0.5": 0.0865
+   },
+   "3": {
+    "n": 899,
+    "mean p_promo": 0.0803,
+    "share > 0.5": 0.0578
+   },
+   "4-10": {
+    "n": 6223,
+    "mean p_promo": 0.0414,
+    "share > 0.5": 0.0297
+   },
+   ">10": {
+    "n": 278791,
+    "mean p_promo": 0.0055,
+    "share > 0.5": 0.0044
+   }
+  }
+ },
+ "ettin": {
+  "b_show": -0.1973,
+  "metrics": {
+   "sens": 93.6,
+   "spec": 99.812,
+   "ppv": 96.32,
+   "lr+": 497.8,
+   "lr-": 0.064,
+   "show s cut": 1260.5,
+   "sponsor s cut": 32972.6
+  },
+  "breakdown": {
+   "show s cut (ad+cross)": 1260.5,
+   "false-alarm/keyword-only": {
+    "cuts": 0,
+    "show s": 0.0,
+    "share": 0.0
+   },
+   "false-alarm/selling": {
+    "cuts": 4,
+    "show s": 268.2,
+    "share": 0.213
+   },
+   "false-alarm/no-cue": {
+    "cuts": 0,
+    "show s": 0.0,
+    "share": 0.0
+   },
+   "spill/keyword-only": {
+    "cuts": 1,
+    "show s": 21.7,
+    "share": 0.017
+   },
+   "spill/selling": {
+    "cuts": 157,
+    "show s": 970.5,
+    "share": 0.77
+   },
+   "spill/no-cue": {
+    "cuts": 0,
+    "show s": 0.0,
+    "share": 0.0
+   },
+   "keyword-only top words (show s)": [
+    [
+     "download",
+     21.7
+    ],
+    [
+     "app",
+     21.7
+    ],
+    [
+     "offer",
+     21.7
+    ],
+    [
+     "free",
+     21.7
+    ],
+    [
+     "link",
+     21.7
+    ]
+   ]
+  },
+  "edge split (show s)": {
+   "lead": 485.7,
+   "tail": 293.6,
+   "false-alarm": 268.2,
+   "inside": 212.9,
+   "lead sentences": 271,
+   "tail sentences": 126,
+   "inside sentences": 92
+  },
+  "near-promo p": {
+   "1": {
+    "n": 817,
+    "mean p_promo": 0.2359,
+    "share > 0.5": 0.1946
+   },
+   "2": {
+    "n": 902,
+    "mean p_promo": 0.1385,
+    "share > 0.5": 0.1075
+   },
+   "3": {
+    "n": 899,
+    "mean p_promo": 0.0978,
+    "share > 0.5": 0.0723
+   },
+   "4-10": {
+    "n": 6223,
+    "mean p_promo": 0.0546,
+    "share > 0.5": 0.0382
+   },
+   ">10": {
+    "n": 278791,
+    "mean p_promo": 0.0086,
+    "share > 0.5": 0.0071
+   }
+  }
+ },
+ "E1": {
+  "b_show": -0.9451,
+  "metrics": {
+   "sens": 94.03,
+   "spec": 99.811,
+   "ppv": 96.32,
+   "lr+": 498.7,
+   "lr-": 0.06,
+   "show s cut": 1263.8,
+   "sponsor s cut": 33121.6
+  },
+  "breakdown": {
+   "show s cut (ad+cross)": 1263.8,
+   "false-alarm/keyword-only": {
+    "cuts": 1,
+    "show s": 1.6,
+    "share": 0.001
+   },
+   "false-alarm/selling": {
+    "cuts": 4,
+    "show s": 265.7,
+    "share": 0.21
+   },
+   "false-alarm/no-cue": {
+    "cuts": 0,
+    "show s": 0.0,
+    "share": 0.0
+   },
+   "spill/keyword-only": {
+    "cuts": 1,
+    "show s": 24.7,
+    "share": 0.02
+   },
+   "spill/selling": {
+    "cuts": 160,
+    "show s": 971.8,
+    "share": 0.769
+   },
+   "spill/no-cue": {
+    "cuts": 0,
+    "show s": 0.0,
+    "share": 0.0
+   },
+   "keyword-only top words (show s)": [
+    [
+     "download",
+     26.4
+    ],
+    [
+     "link",
+     26.4
+    ],
+    [
+     "app",
+     24.7
+    ],
+    [
+     "offer",
+     24.7
+    ],
+    [
+     "free",
+     24.7
+    ]
+   ]
+  },
+  "edge split (show s)": {
+   "lead": 608.7,
+   "tail": 215.2,
+   "false-alarm": 267.3,
+   "inside": 172.6,
+   "lead sentences": 327,
+   "tail sentences": 74,
+   "inside sentences": 69
+  },
+  "near-promo p": {
+   "1": {
+    "n": 817,
+    "mean p_promo": 0.2635,
+    "share > 0.5": 0.2179
+   },
+   "2": {
+    "n": 902,
+    "mean p_promo": 0.1561,
+    "share > 0.5": 0.1197
+   },
+   "3": {
+    "n": 899,
+    "mean p_promo": 0.1098,
+    "share > 0.5": 0.0879
+   },
+   "4-10": {
+    "n": 6223,
+    "mean p_promo": 0.0569,
+    "share > 0.5": 0.04
+   },
+   ">10": {
+    "n": 278791,
+    "mean p_promo": 0.0076,
+    "share > 0.5": 0.006
+   }
+  }
+ },
+ "bench-clean": {
+  "finalv4": {
+   "breakdown": {
+    "show s cut (ad+cross)": 569.9,
+    "false-alarm/keyword-only": {
+     "cuts": 1,
+     "show s": 41.3,
+     "share": 0.072
+    },
+    "false-alarm/selling": {
+     "cuts": 7,
+     "show s": 219.7,
+     "share": 0.385
+    },
+    "false-alarm/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "spill/keyword-only": {
+     "cuts": 2,
+     "show s": 0.8,
+     "share": 0.001
+    },
+    "spill/selling": {
+     "cuts": 58,
+     "show s": 308.1,
+     "share": 0.541
+    },
+    "spill/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "keyword-only top words (show s)": [
+     [
+      "store",
+      41.4
+     ],
+     [
+      "sponsor",
+      0.8
+     ],
+     [
+      "free",
+      0.8
+     ],
+     [
+      "brand",
+      0.7
+     ],
+     [
+      "support",
+      0.7
+     ],
+     [
+      "products",
+      0.2
+     ]
+    ]
+   },
+   "edge split (show s)": {
+    "lead": 153.8,
+    "tail": 137.6,
+    "false-alarm": 260.9,
+    "inside": 17.5,
+    "lead sentences": 99,
+    "tail sentences": 34,
+    "inside sentences": 2
+   }
+  },
+  "ettin": {
+   "breakdown": {
+    "show s cut (ad+cross)": 609.4,
+    "false-alarm/keyword-only": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "false-alarm/selling": {
+     "cuts": 6,
+     "show s": 197.3,
+     "share": 0.324
+    },
+    "false-alarm/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "spill/keyword-only": {
+     "cuts": 2,
+     "show s": 2.2,
+     "share": 0.004
+    },
+    "spill/selling": {
+     "cuts": 69,
+     "show s": 409.8,
+     "share": 0.673
+    },
+    "spill/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "keyword-only top words (show s)": [
+     [
+      "code",
+      2.0
+     ],
+     [
+      "sponsor",
+      0.2
+     ],
+     [
+      "products",
+      0.2
+     ],
+     [
+      "store",
+      0.2
+     ],
+     [
+      "free",
+      0.2
+     ]
+    ]
+   },
+   "edge split (show s)": {
+    "lead": 268.9,
+    "tail": 123.8,
+    "false-alarm": 197.3,
+    "inside": 19.3,
+    "lead sentences": 125,
+    "tail sentences": 35,
+    "inside sentences": 3
+   }
+  },
+  "E1": {
+   "breakdown": {
+    "show s cut (ad+cross)": 574.7,
+    "false-alarm/keyword-only": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "false-alarm/selling": {
+     "cuts": 7,
+     "show s": 150.4,
+     "share": 0.262
+    },
+    "false-alarm/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "spill/keyword-only": {
+     "cuts": 4,
+     "show s": 1.4,
+     "share": 0.002
+    },
+    "spill/selling": {
+     "cuts": 69,
+     "show s": 421.2,
+     "share": 0.733
+    },
+    "spill/no-cue": {
+     "cuts": 1,
+     "show s": 1.8,
+     "share": 0.003
+    },
+    "keyword-only top words (show s)": [
+     [
+      "sponsor",
+      0.9
+     ],
+     [
+      "free",
+      0.8
+     ],
+     [
+      "brand",
+      0.7
+     ],
+     [
+      "support",
+      0.7
+     ],
+     [
+      "code",
+      0.4
+     ],
+     [
+      "products",
+      0.2
+     ],
+     [
+      "store",
+      0.2
+     ],
+     [
+      "podcast",
+      0.1
+     ],
+     [
+      "deal",
+      0.1
+     ]
+    ]
+   },
+   "edge split (show s)": {
+    "lead": 284.4,
+    "tail": 120.7,
+    "false-alarm": 150.4,
+    "inside": 19.3,
+    "lead sentences": 136,
+    "tail sentences": 33,
+    "inside sentences": 3
+   }
+  }
+ },
+ "bench-p67": {
+  "finalv4": {
+   "breakdown": {
+    "show s cut (ad+cross)": 1481.4,
+    "false-alarm/keyword-only": {
+     "cuts": 4,
+     "show s": 81.6,
+     "share": 0.055
+    },
+    "false-alarm/selling": {
+     "cuts": 15,
+     "show s": 544.1,
+     "share": 0.367
+    },
+    "false-alarm/no-cue": {
+     "cuts": 2,
+     "show s": 11.6,
+     "share": 0.008
+    },
+    "spill/keyword-only": {
+     "cuts": 4,
+     "show s": 32.4,
+     "share": 0.022
+    },
+    "spill/selling": {
+     "cuts": 115,
+     "show s": 811.6,
+     "share": 0.548
+    },
+    "spill/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "keyword-only top words (show s)": [
+     [
+      "link",
+      52.5
+     ],
+     [
+      "sponsor",
+      37.2
+     ],
+     [
+      "product",
+      33.4
+     ],
+     [
+      "podcast",
+      23.5
+     ],
+     [
+      "sponsors",
+      20.6
+     ],
+     [
+      "special",
+      19.1
+     ]
+    ]
+   },
+   "edge split (show s)": {
+    "lead": 505.5,
+    "false-alarm": 637.4,
+    "tail": 338.5,
+    "lead sentences": 223,
+    "tail sentences": 75
+   }
+  },
+  "ettin": {
+   "breakdown": {
+    "show s cut (ad+cross)": 1586.9,
+    "false-alarm/keyword-only": {
+     "cuts": 7,
+     "show s": 199.5,
+     "share": 0.126
+    },
+    "false-alarm/selling": {
+     "cuts": 12,
+     "show s": 355.8,
+     "share": 0.224
+    },
+    "false-alarm/no-cue": {
+     "cuts": 1,
+     "show s": 9.8,
+     "share": 0.006
+    },
+    "spill/keyword-only": {
+     "cuts": 7,
+     "show s": 42.8,
+     "share": 0.027
+    },
+    "spill/selling": {
+     "cuts": 125,
+     "show s": 979.1,
+     "share": 0.617
+    },
+    "spill/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "keyword-only top words (show s)": [
+     [
+      "podcast",
+      111.3
+     ],
+     [
+      "sponsors",
+      93.2
+     ],
+     [
+      "free",
+      79.5
+     ],
+     [
+      "download",
+      77.1
+     ],
+     [
+      "store",
+      76.7
+     ],
+     [
+      "trailer",
+      75.6
+     ],
+     [
+      "sponsor",
+      39.5
+     ],
+     [
+      "special",
+      19.1
+     ],
+     [
+      "link",
+      19.1
+     ],
+     [
+      "subscribe",
+      15.3
+     ],
+     [
+      "support",
+      15.3
+     ],
+     [
+      "app",
+      1.5
+     ]
+    ]
+   },
+   "edge split (show s)": {
+    "lead": 616.1,
+    "false-alarm": 565.1,
+    "tail": 317.9,
+    "inside": 87.8,
+    "lead sentences": 270,
+    "tail sentences": 79,
+    "inside sentences": 47
+   }
+  },
+  "E1": {
+   "breakdown": {
+    "show s cut (ad+cross)": 1510.4,
+    "false-alarm/keyword-only": {
+     "cuts": 5,
+     "show s": 36.0,
+     "share": 0.024
+    },
+    "false-alarm/selling": {
+     "cuts": 12,
+     "show s": 421.2,
+     "share": 0.279
+    },
+    "false-alarm/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "spill/keyword-only": {
+     "cuts": 5,
+     "show s": 41.3,
+     "share": 0.027
+    },
+    "spill/selling": {
+     "cuts": 134,
+     "show s": 1011.9,
+     "share": 0.67
+    },
+    "spill/no-cue": {
+     "cuts": 0,
+     "show s": 0.0,
+     "share": 0.0
+    },
+    "keyword-only top words (show s)": [
+     [
+      "podcast",
+      38.3
+     ],
+     [
+      "sponsor",
+      24.2
+     ],
+     [
+      "sponsors",
+      20.6
+     ],
+     [
+      "special",
+      19.1
+     ],
+     [
+      "link",
+      19.1
+     ],
+     [
+      "giveaway",
+      0.7
+     ]
+    ]
+   },
+   "edge split (show s)": {
+    "lead": 650.0,
+    "tail": 331.3,
+    "false-alarm": 457.2,
+    "inside": 71.9,
+    "lead sentences": 277,
+    "tail sentences": 87,
+    "inside sentences": 36
+   }
+  }
+ }
+}

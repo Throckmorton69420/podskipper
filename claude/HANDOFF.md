@@ -4,6 +4,42 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z16. Pass 80 (1 Dec; his Pass 80 prompt: Reader past 80.75 — clear C1 + C2 under val-only calibration, cut boundary spill, track keyword-only false alarms)
+
+**Lab only; no app code, nothing pushed, the 11 held-out test episodes not read.** Pre-registration:
+`build/p80/architecture-decision.md` (diagnosis, both waves, bars, on-device path), written before either wave scored.
+
+**Diagnosis** (`build/p80/diag_val.py`, `diag_lead.py`; counts only): P79's "spill" is one-sided — the extra show
+seconds are **cut starts placed early** (lead spill clean finalv4 153.8 → Ettin 268.9 → E1 284.4 s; p67 505.5 → 616.1 →
+650.0 s), mostly 1–3 sentences before the first promo sentence; tails are flat and false alarms fall. About half of the
+lead sentences in each engine's cuts have that engine's own P(promo) < 0.5: `SegmentDetector.grow`'s word-driven edge
+walks (brand mentions up to 45 s back, lead-in rules) pull them in. Val shows none of it, and finalv4's val Sens (92.25
+vs 80.28 on clean) says the 204 val episodes are ~in-sample for finalv4, so the fixed val target is its near-in-sample
+show cut. A stage 2 over Ettin features was not run: every train-pool episode was in Ettin's training. The new mid labels
+are positive-only (no agreed show).
+
+**W1 — G1 onset agreement** (no training; `build/p80/onset_gate.py`): E1, but at break onsets the more conservative
+reader's show log-prob decides. Clean 84.56 / 649.4 s (**C1 ✗ +79.5 s**), p67 90.74 / 1,417.8 s (C2 ✓, −92.6 s vs E1).
+Val calibration turned its val savings into a lower b (−0.945 → −1.248) → +70 s of selling-word false alarms on clean;
+lead fell only 13 s. Failed as pre-registered; no variants.
+
+**W2 — S1b (running, detached since 13:18):** `build/p77/ettin/stage1.pt` fine-tuned 0.5 epoch (LR 2e-5 / head 2e-4,
+seed 17) with a new one-sided tagger knob `LEAD_W=3 LEAD_REACH=3` (show labels 1–3 sentences before a break start weigh
+3×; off by default; cache signature backward compatible) and the mid-agree labels' interiors on 1,743 new SPoRC episodes
+(`build/p80/mid_core.py`; teacher run edges dropped so LLM edges never train starts). 39,930 windows, 4,580 episodes,
+2,203 shows; leakcheck 0/11 (`leakcheck-w2.txt`, again in-run). Probe 1 swap +0.63 GiB → one maths-neutral downshift
+(EMPTY_CACHE 10, MPS watermarks 0.7/0.5) → probe 2 +0.11 GiB, identical losses, 1.33 s/step. Scores W2a (S1b) and W2b
+(S1b ⊕ finalv4 α 0.5) once at the end → `build/p80/w2-result.json`. Check: `grep "step\|==" build/p80/w2.log | tail -3`.
+
+**If W2 fails, next levers (not run):** (1) the detector's lead-side edge walks — let `grow` stop at sentences the Reader
+is sure are show (Swift change → his go-ahead; lab-testable with a `lab-segments` built from a branch); (2) the
+operating-point protocol — the val target is finalv4's near-in-sample number, so any reader trained without val shows
+starts behind; an out-of-sample target (e.g. finalv4's OOF folds) would change the bars and is his call; (3) a longer
+or second fine-tune epoch only if W2 moves lead seconds the right way.
+
+**Verified:** `build/p80/test_p80.py` 14/14 (synthetic fixtures), `build/p78/test_tagger_train.py` 9/9,
+`build/p79/test_tagger_banded_batch.py` 3/3 after the last tagger edit. **Open:** W2's result; the phone checks (§1z15).
+
 ## 1z15. Pass 79 (1 Dec; his Pass 79 prompt: Reader past the 80.75 ceiling with large context; false-positive taxonomy that every backend learns from)
 
 **Reader (lab only, nothing ported).** `tagger.py` ATTN=banded now folds the query-block axis into the batch (MPS SDPA

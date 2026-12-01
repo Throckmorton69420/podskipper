@@ -1,7 +1,7 @@
-# STATE — PodSkipper (updated 2026-12-01, Pass 79)
+# STATE — PodSkipper (updated 2026-12-01, Pass 80)
 
-Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z14 = Pass 78, §1z13 = Pass 77),
-[TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X79), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
+Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z16 = Pass 80, §1z15 = Pass 79),
+[TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X80), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
 ## North star and open objectives (never drop silently)
@@ -10,10 +10,12 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
 2. **Reader quality (D05):** shipped finalv4 pair. Open gap: clean multi-genre Sens 80.28 vs four 80.75. Pass 79: Ettin
-   stage 1 and E1 (Ettin ⊕ finalv4) both raise Sens a lot but miss C1 on show seconds (see Verified). No candidate locked.
+   stage 1 and E1 (Ettin ⊕ finalv4) both raise Sens a lot but miss C1 on show seconds (see Verified). Pass 80: the miss is
+   cut STARTS (lead spill); W1 onset gate failed C1; **W2 (Ettin fine-tuned for cut starts) is training** — see Next.
 3. **Labels lever:** mid-episode Gemma merged from Account A only (A 2,248 + B-on-A 2,432 = 4,680 of 6,648 windows,
    0 dups) → `build/p79/weak/mid-agree-avail.json`: **2,206 episodes** with agreed labels (merged 1 Dec 08:02). Account B
-   ignored; the B share's other 1,968 windows were never answered. Not yet used in training.
+   ignored; the B share's other 1,968 windows were never answered. Positive-only (no agreed show). Pass 80 trains on
+   their interiors (`build/p80/weak/mid-core.json`: run's first 2 / last 1 dropped; 40,109 sentences, 1,857 episodes).
 4. **False-positive feedback (Pass 79, Objective 2):** "Not an ad" asks what it was (`NotAdReason`, 8 reasons) and every
    detector reads it (`FalseAlarmGuard` + reason-aware memory/learner/prompts). Code **3ac75fa** pushed; IPA run 46699217478 success (latest release 1 Dec 17:29 UTC); not phone-checked.
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
@@ -49,17 +51,32 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   keyword-only FAs fall on clean (41→0 s) but rise on p67 (82→200 s: podcast, sponsors, free, download, store).
 - Lab tests 1 Dec: `build/p79/test_tagger_banded_batch.py` 3/3 (CPU+MPS), `build/p78/test_tagger_train.py` 9/9.
 
+- **Pass 80 diagnosis** (`build/p80/diag-val.json`, `diag-lead-*.json`): the extra show seconds are cut starts. Lead
+  spill clean finalv4 153.8 → Ettin 268.9 → E1 284.4 s; p67 505.5 → 616.1 → 650.0 s; tails flat; false alarms fall. ~Half
+  of lead sentences have the engine's own P(promo) < 0.5 (detector edge walks). Val shows none of it (Ettin val lead
+  485.7 < finalv4 617.6; val is ~in-sample for finalv4: val Sens 92.25 vs clean 80.28).
+- **Pass 80 W1 G1 onset gate** (pre-registered `build/p80/architecture-decision.md` §3, `w1-result.json`): clean 84.56 /
+  649.4 s (**C1 ✗ +79.5 s**), p67 90.74 / 1,417.8 s (C2 ✓). Val calibration moved b −0.945 → −1.248 → +70 s false alarms
+  on clean; lead −13 s only. Leakcheck 0/11 (`leakcheck-w1.txt`).
+- Lab tests 1 Dec (Pass 80, after the last edit): `build/p80/test_p80.py` 14/14, `build/p78/test_tagger_train.py` 9/9,
+  `build/p79/test_tagger_banded_batch.py` 3/3 (all exit 0).
+
 ## Next / in progress (detached — don't sleep-poll)
-- Kaggle A: nothing running (B-on-A finished and merged 1 Dec; quota resets 5 Dec).
-- Reader next (needs a decision, not run): the miss is edge spill, not keyword FAs. Options: (a) stage 2 over Ettin
-  features with the P77 2B recipe (Ettin pooled vectors for the 3,133-episode pool ≈ 2 h MPS) + mid-agree labels;
-  (b) Ettin stage 1 retrain with mid-agree + more spill-aware weighting (≈ 6.3 h MPS); (c) ship-path work for E1
-  (Swift ModernBERT + BPE port → C3, OOF folds, rule v6, the 11-episode held-out check — his go-ahead).
+- **Pass 80 W2 training (detached, started 1 Dec 13:18, PID in `build/p80/w2.log.pid`):** S1b = stage1.pt fine-tuned 0.5
+  epoch (9,982 steps, 1.33 s/step, ETA training ≈ 17:05 + scoring ≈ 25 min) with LEAD_W 3 / LEAD_REACH 3 + mid-core
+  labels; then W2a (S1b) and W2b (S1b ⊕ finalv4 α 0.5) scored once automatically → `build/p80/w2-result.json`.
+  Check: `grep "step\|==" build/p80/w2.log | tail -3`. Resume after a crash/reboot: rerun the same detach command
+  (`detach.py build/p80/w2.log zsh build/p80/run-w2.sh`) — it resumes from SSD `p80/s1b.ckpt` (every 500 steps).
+  If the PID is dead, first `rm -rf build/p65/reader_run.lock` (a stale lock blocks the restart).
+- After W2: pass → ship path in decision §5 (C3 Swift ModernBERT port, OOF, rule v6, held-out 11 = his go-ahead);
+  fail → no third wave this pass; next levers in HANDOFF §1z16.
+- Kaggle A: nothing running (quota resets 5 Dec).
 
 ## Blocked / waiting on him
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.
 
 ## Dead ends (with evidence; don't repeat)
+- Probability-space onset gate on E1 (P80 G1): C1 ✗ +79.5 s — val calibration converts its val savings into a lower b.
 - Ettin stage 1 alone at the val-calibrated point (P79): +8.6 / +4.7 Sens but +7 % show cut → C1/C2 ✗. E1 α 0.5
   (P79): C1 ✗ by 4.8 s. Don't re-run either with a new α / target picked after seeing the benchmarks.
 - Stage 2 over frozen finalv4 (P76 ×2 at natural threshold, P77 ×3 calibrated): closed — best (2B) misses C1 by 17 s.
@@ -85,3 +102,5 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Tagger backbones: `BACKBONE`/`MAXLEN` env; token types only when the encoder has them (P77). P78 knobs: `ITEMS_CACHE`,
   `ATTN=banded`, `CKPT`/`CKPT_EVERY`, `ACCUM`, `AMP`, `GRAD_CKPT`, `TPAD`/`ROWPAD`/`BUCKET`, `PROBE` (`build/p78/run-probe.sh`).
 - Ship rule v6: `build/p71/rule_v6.py`. Clinical: `build/p72/clinical.py`.
+- Pass 80: `LEAD_W`/`LEAD_REACH` tagger knobs; `build/p80/{diag_val,diag_lead,onset_gate,mid_core,w2_score}.py`;
+  W2 env `build/p80/w2-env.sh`; SSD `PodSkipper/p80/` (window cache, SPoRC mid episodes, s1b checkpoint/weights/logits).
