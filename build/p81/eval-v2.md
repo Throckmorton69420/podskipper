@@ -80,3 +80,22 @@ Operating point: the real-episode cost frontier is flat over b 0…+3 (22.5–24
 Hard ≥ 0.95) and then "no more show cut than today" gives **b +1.0**: Sens 91.91 %, cut 6.43 s/h, cost 23.90 s/h,
 Basic 93, Hard 95. The distilled student (teacher W2b over 6,000 sporc66 shows) replaces it only if it does better
 under the same rules.
+
+## Addendum B (2 Dec 05:35) — the distilled student, and what ships
+
+Student = S1b fine-tuned 0.4 epoch (15,008 steps, `build/p81/run-student.sh`) on W2's labelled corpus + W2b soft
+targets over 6,000 sporc66 episodes from 6,000 shows (13,006 episodes, 9,997 shows, 75,041 windows, 150 M tokens;
+leakcheck 0 on 11 after removing 2 sporc titles that name his shows). Scored by the same rules on `v81b`:
+
+| reader | iso Sens / cut / cost | cost-rule Sens / cut / cost | Δ cost vs app (cost rule) | v7 1–3 |
+|---|---|---|---|---|
+| S1b | 92.28 / 6.41 / 23.35 | 90.57 / 5.23 / 23.32 | −10.92 [−16.44, −5.35] | PASS |
+| **student** | 92.21 / 6.69 / 24.01 | **90.52 / 4.18 / 21.29** | **−12.95 [−17.13, −8.99]** | **PASS** |
+
+Student vs S1b, paired: cost rule −2.02 s/h [−6.06, 0.94] (same Sens, −1.05 s/h show cut) — not significant; the
+pre-registered tie-break ("lowest pooled cross-fitted cost wins") picks the student. Basic / Hard v6 (with the
+named-intro rule, which the benchmarks can't exercise: lab runs pass no show title): student b +1.0 98 / 97,
+b +1.25 98 / 97, b +1.5 94 / 94; S1b b +1.0 98 / 95. Operating point by the Addendum A procedure: floors hold to
+b +1.25, lowest cost there → **b +1.25: all 90.72 % / 4.76 s/h / 22.18 s/h; clean 87.86 / 4.60 (app 80.28 / 5.11),
+p67 92.23 / 4.85 (app 86.68 / 7.31)** — better than the app on both benchmarks on both axes. Shipped; Swift app path
+reproduces the eval rows to 6.8e-6.

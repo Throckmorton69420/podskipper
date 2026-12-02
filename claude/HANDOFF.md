@@ -31,9 +31,12 @@ bootstrap. Old numbers reproduce exactly. Results (Addendum A): app today Sens 8
 [−16.9, −5.1])**; W2b blend 92.37 / 6.46 / 23.33 (ties → single model wins). Shipped point b +1: 91.91 / 6.43 / 23.90.
 Deviation stated: the lead trim is neutral for finalv4 (significant only with Ettin).
 
-**Full-corpus distillation (running):** W2b (S1b ⊕ finalv4) soft targets on 6,000 sporc66 episodes from 6,000 shows,
-18 genres (`build/p81/teacher.py`, SSD p81/soft) → student = S1b + W2's corpus + soft (SOFT_THIN), 0.4 epoch
-(`run-student.sh`, log `build/p81/student.log`); scored by the same rules; replaces S1b only if better.
+**Full-corpus distillation → the shipped Reader:** W2b (S1b ⊕ finalv4) soft targets on 6,000 sporc66 episodes from
+6,000 shows, 18 genres (`build/p81/teacher.py`) → student = S1b + W2's corpus + soft (SOFT_THIN), 15,008 steps on
+13,006 episodes / 9,997 shows (`run-student.sh`). Passes v7 with the lowest cost (21.29 vs S1b 23.32 s/h, n.s.) and
+Hard 97 vs 95 → **shipped at b +1.25: 90.72 % / 4.76 s/h / cost 22.18** (app 84.47 / 6.53 / 34.24); clean 87.86 /
+4.60 (app 80.28 / 5.11), p67 92.23 / 4.85 (app 86.68 / 7.31); Basic 98, Hard v6 97 (eval-v2 Addendum B). Also new:
+`introByName` (Basic's intro, 93 → 98). S1b (5d10a3a) is superseded by this commit.
 
 **Not verified:** phone (nothing since Pass 58); the held-out 11 test episodes stay unread (not a gate any more —
 ship rule v7); iPhone CPU time/thermal for the 68 M reader (Mac numbers only).

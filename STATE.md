@@ -9,9 +9,9 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 1. **Phone pass (his):** PHONE-CHECKLIST on the 726243e IPA, plus Pass 76's four fixes: position after a call / AirPods
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
-2. **Reader quality (D05):** shipped finalv4 pair. Open gap: clean multi-genre Sens 80.28 vs four 80.75. Pass 79: Ettin
-   stage 1 and E1 (Ettin ⊕ finalv4) both raise Sens a lot but miss C1 on show seconds (see Verified). Pass 80: the miss is
-   cut STARTS (lead spill); W1 onset gate failed C1; **W2 (Ettin fine-tuned for cut starts) is training** — see Next.
+2. **Reader quality (D05):** Pass 81 shipped the distilled Ettin-68M student (one model, CPU) + Reader-led detector
+   (version 68): eval v2 90.72 % ad seconds at 4.76 s/h show cut vs finalv4 84.47 / 6.53 (`build/p81/eval-v2.md`).
+   Open: phone check; iPhone CPU time/thermal for the 68 M reader (Mac: ~15 s per audio hour, 256 MB peak).
 3. **Labels lever:** mid-episode Gemma merged from Account A only (A 2,248 + B-on-A 2,432 = 4,680 of 6,648 windows,
    0 dups) → `build/p79/weak/mid-agree-avail.json`: **2,206 episodes** with agreed labels (merged 1 Dec 08:02). Account B
    ignored; the B share's other 1,968 windows were never answered. Positive-only (no agreed show). Pass 80 trains on
@@ -63,9 +63,10 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 
 ## Next / in progress (Pass 81, 1–2 Dec — detached, don't sleep-poll)
 - **Pushed 5d10a3a (code alone):** Ettin S1b shipped at b +1 + Pass 81 detector (version 68) + Hard v6; unit 750/0/3,
-  device build ✓; eval v2 91.91 / 6.43 s/h / cost 23.9 vs app 84.47 / 6.53 / 34.24. IPA run not yet checked. Not phone-checked.
-- Student (running): if it beats S1b under rule v7 → `zsh build/p81/ship.sh <student.pt> <b>`, re-run unit + device,
-  commit; else S1b stays. Student leakcheck first failed (2 sporc titles "At the Drive-In" match his show list) → removed.
+  device build ✓; eval v2 91.91 / 6.43 s/h / cost 23.9 vs app 84.47 / 6.53 / 34.24. IPA run 46812115592 success. Not phone-checked.
+- **Student shipped (2 Dec 05:30, `ship.sh student.pt 1.25`):** passes v7, lowest cost; all 90.72 / 4.76 s/h / 22.18
+  (clean 87.86 / 4.60, p67 92.23 / 4.85); Basic 98, Hard v6 97; parity 6.8e-6. Weights SSD p81/student.pt (+ .json).
+  Leakcheck note: 2 sporc titles "At the Drive-In" matched his show list → removed before training.
 - **Eval v2 + ship rule v7** pre-registered `build/p81/eval-v2.md` (313 channel-held-out eps, 198 shows, 314 h; 5-fold
   show-clustered cross-fitted b: iso + cost = heard + 2·cut; show-cluster bootstrap). Old val split not used.
   `evalv2.py cuts|report`, `decide.py` → `build/p81/decision.json`. Reproduces old finalv4 numbers exactly.
