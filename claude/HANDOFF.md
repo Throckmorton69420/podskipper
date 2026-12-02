@@ -4,6 +4,40 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z17. Pass 81 (1–2 Dec; his Pass 81 prompt: own the Reader end to end — full corpus, a principled evaluation, stronger Basic/Hard, on-device integration)
+
+**What changed in the app (code checkpoint, see git log):**
+- **Reader = Ettin-68M (S1b, `build/p80`), one model, on the CPU**: `SentenceTagger` gained a ModernBERT path
+  (`arch modernbert`: RoPE, GeGLU, banded ±64 local / every-3rd global attention via strided BLAS, float16 matrices
+  widened per layer) and `ByteBPE` (byte-level BPE). Weights `Resources/Detection/TaggerWeights.bin` (86 MB: config,
+  encoder, tokenizer) + `TaggerWeights.emb.bin` (52 MB token table; GitHub refuses one >100 MB file). The finalv4
+  ELECTRA pair is gone; `ReaderAnchor` regenerated for the new identity (1,606 sentences × 534). Operating point
+  `show_bias +1.0` in the weight header (`combine`). Parity: tokens 0/338,364 mismatches; |Δp| 1.3e-6 (Python CPU),
+  3.9e-5 vs eval rows. Mac CPU ~15 s per hour of audio; peak footprint 256 MB (was 618 MB before float16 + blockwise
+  global attention).
+- **Detector (`SegmentDetector`, detector version 68):** `leadFloor 0.5` (cut starts are the Reader's: leading lines
+  it calls the show and that sell nothing come off — Pass 80's spill); `readerSureAd 0.9` (a read the Reader is sure
+  of stands without offer words); app-store CTAs and spot disclaimers in the word lists; joke ads up to 90 s; **crash
+  fix in `completeShortReads`** (index out of range when a completed short read swallowed a plug — found by eval v2).
+- **Basic/Hard version 6:** Hard gained a spot inserted mid-story at download (no hand-off) and two brand traps (a
+  guest's side business, company news). finalv4 on HEAD: Basic 93, Hard 87 → shipped Ettin: Basic 93, Hard 95, no show
+  line cut (Ettin at b 0: 98 / 97).
+
+**Evaluation v2 (pre-registered `build/p81/eval-v2.md`, `evalv2.py`, `decide.py` → `decision.json`):** the 204-episode
+val split (in-sample for finalv4) is retired; 313 channel-held-out episodes (198 shows, 314 h), app Swift detector,
+operating points cross-fitted over 5 show folds (iso = today's show cut; cost = heard + 2 × cut), show-cluster
+bootstrap. Old numbers reproduce exactly. Results (Addendum A): app today Sens 84.47 / cut 6.53 s/h / cost 34.24;
+**S1b on the Pass 81 detector 92.26 / 6.41 / 23.37 at matched cut (ΔSens +7.79 [5.1, 10.8], Δcost −10.9
+[−16.9, −5.1])**; W2b blend 92.37 / 6.46 / 23.33 (ties → single model wins). Shipped point b +1: 91.91 / 6.43 / 23.90.
+Deviation stated: the lead trim is neutral for finalv4 (significant only with Ettin).
+
+**Full-corpus distillation (running):** W2b (S1b ⊕ finalv4) soft targets on 6,000 sporc66 episodes from 6,000 shows,
+18 genres (`build/p81/teacher.py`, SSD p81/soft) → student = S1b + W2's corpus + soft (SOFT_THIN), 0.4 epoch
+(`run-student.sh`, log `build/p81/student.log`); scored by the same rules; replaces S1b only if better.
+
+**Not verified:** phone (nothing since Pass 58); the held-out 11 test episodes stay unread (not a gate any more —
+ship rule v7); iPhone CPU time/thermal for the 68 M reader (Mac numbers only).
+
 ## 1z16. Pass 80 (1 Dec; his Pass 80 prompt: Reader past 80.75 — clear C1 + C2 under val-only calibration, cut boundary spill, track keyword-only false alarms)
 
 **Lab only; no app code, nothing pushed, the 11 held-out test episodes not read.** Pre-registration:

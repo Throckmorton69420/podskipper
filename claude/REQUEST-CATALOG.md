@@ -8,6 +8,18 @@ Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; 
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
 
+## Pass 81 overlay (2 December 2026): his Pass 81 prompt — own the Reader end to end
+
+Source: his 1 Dec Pass 81 prompt. Evidence: HANDOFF §1z17; `build/p81/eval-v2.md` (+ Addendum A); `decision.json`.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X81-01 | **Evaluation v2 + ship rule v7** (no val split; 313 held-out eps; cross-fitted b; bootstrap) | X80-02 | **D/T:** pre-registered; reproduces old numbers; app today 84.47 / 6.53 s/h / cost 34.24 |
+| X81-02 | **Reader shipped: Ettin S1b on device** (Swift ModernBERT + BPE, 2 files, b +1) | X80-05 | **I/T:** parity 0 token mismatches, |Δp| 1.3e-6; 92.26 Sens at matched cut (+7.79 [5.1, 10.8]); unit + device build ✓; **P: not phone-checked** |
+| X81-03 | **Detector: lead trim, Reader-sure keep, CTA/disclaimer words, 90 s jokes; crash fix** | X80-01 | **I/T:** lead with Ettin −2.27 cost [−4.43, −0.21]; sure with finalv4 −1.87 [−3.25, −0.66]; crash fixed + test |
+| X81-04 | **Basic/Hard v6** (inserted spot, 2 brand traps) | X64 | **I/T:** finalv4 93/87 → shipped 93/95, 0 show lines; tests updated |
+| X81-05 | **Full-corpus distillation** (W2b teacher on 6,000 sporc66 shows → student) | X80-04 | **OPEN:** teacher done; student training (`build/p81/student.log`) |
+
 ## Pass 80 overlay (1 December 2026): his Pass 80 prompt — Reader past 80.75, C1 + C2 under val-only calibration, boundary spill
 
 Source: his 1 Dec Pass 80 prompt. Evidence: HANDOFF §1z16; `build/p80/architecture-decision.md`; STATE.md. No app code.

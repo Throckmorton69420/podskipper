@@ -61,16 +61,27 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Lab tests 1 Dec (Pass 80, after the last edit): `build/p80/test_p80.py` 14/14, `build/p78/test_tagger_train.py` 9/9,
   `build/p79/test_tagger_banded_batch.py` 3/3 (all exit 0).
 
-## Next / in progress (detached — don't sleep-poll)
-- **Pass 80 W2 training (detached, started 1 Dec 13:18, PID in `build/p80/w2.log.pid`):** S1b = stage1.pt fine-tuned 0.5
-  epoch (9,982 steps, 1.33 s/step, ETA training ≈ 17:05 + scoring ≈ 25 min) with LEAD_W 3 / LEAD_REACH 3 + mid-core
-  labels; then W2a (S1b) and W2b (S1b ⊕ finalv4 α 0.5) scored once automatically → `build/p80/w2-result.json`.
-  Check: `grep "step\|==" build/p80/w2.log | tail -3`. Resume after a crash/reboot: rerun the same detach command
-  (`detach.py build/p80/w2.log zsh build/p80/run-w2.sh`) — it resumes from SSD `p80/s1b.ckpt` (every 500 steps).
-  If the PID is dead, first `rm -rf build/p65/reader_run.lock` (a stale lock blocks the restart).
-- After W2: pass → ship path in decision §5 (C3 Swift ModernBERT port, OOF, rule v6, held-out 11 = his go-ahead);
-  fail → no third wave this pass; next levers in HANDOFF §1z16.
-- Kaggle A: nothing running (quota resets 5 Dec).
+## Next / in progress (Pass 81, 1–2 Dec — detached, don't sleep-poll)
+- **Pushed 5d10a3a (code alone):** Ettin S1b shipped at b +1 + Pass 81 detector (version 68) + Hard v6; unit 750/0/3,
+  device build ✓; eval v2 91.91 / 6.43 s/h / cost 23.9 vs app 84.47 / 6.53 / 34.24. IPA run not yet checked. Not phone-checked.
+- Student (running): if it beats S1b under rule v7 → `zsh build/p81/ship.sh <student.pt> <b>`, re-run unit + device,
+  commit; else S1b stays. Student leakcheck first failed (2 sporc titles "At the Drive-In" match his show list) → removed.
+- **Eval v2 + ship rule v7** pre-registered `build/p81/eval-v2.md` (313 channel-held-out eps, 198 shows, 314 h; 5-fold
+  show-clustered cross-fitted b: iso + cost = heard + 2·cut; show-cluster bootstrap). Old val split not used.
+  `evalv2.py cuts|report`, `decide.py` → `build/p81/decision.json`. Reproduces old finalv4 numbers exactly.
+- Grids: `build/p81/grid-all.log` (base / v81 lead / v81 lead+sure × finalv4, w2b, s1b), `grid-joke.log` (v81b full).
+- **Verified 1 Dec 22:40 (decide.py, vs app = finalv4 @ HEAD detector b0: Sens 84.47, cut 6.53 s/h, cost 34.24):**
+  W2b@base iso 88.97 / 6.47 / 28.00 (PASS v7); W2b@v81 lead+sure iso **92.37 / 6.46 / 23.33** (ΔSens +7.90
+  [5.8, 10.2], Δcost −10.9 [−15.4, −6.8]); S1b@v81 lead iso 90.47 / 6.56 / 26.12 (rule 3 ✗). Lead trim alone on finalv4
+  n.s.; Reader-sure 0.9 on finalv4 +1.3 Sens / −1.9 cost (CIs clear). Bench v6 (v81 full): finalv4 93/92, W2b 94/92,
+  S1b 98/97.
+- Teacher: `build/p81/teacher.log` (W2b soft targets on 6,000 sporc66 eps = 6,000 shows → SSD p81/soft). Then
+  `build/p81/student.log` (queued, auto): S1b + W2 corpus + soft (SOFT_THIN), 0.4 epoch, ckpt SSD p81/student.ckpt;
+  predicts → SSD p81/student-logp.npz; grids. Resume: rerun `detach.py build/p81/student.log zsh build/p81/run-student.sh`.
+- Swift Ettin reader in `SentenceTagger` (arch modernbert, ByteBPE, fp16 weights, 2 files <100 MB): tokens 0/338,364
+  mismatches, |Δp| 1.3e-6 vs Python, ~15 s/h audio Mac CPU, peak 256 MB. Export `build/p81/export_modern.py`.
+- Detector fixes (lab `lab-segments-v81`): crash in completeShortReads (index out of range, fixed), lead trim
+  `leadFloor`, app-store CTA words, `readerSureAd`. Hard sample v6 (+inserted spot, 2 brand traps).
 
 ## Blocked / waiting on him
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.
