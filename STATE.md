@@ -65,7 +65,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Pushed 5d10a3a (code alone):** Ettin S1b shipped at b +1 + Pass 81 detector (version 68) + Hard v6; unit 750/0/3,
   device build ✓; eval v2 91.91 / 6.43 s/h / cost 23.9 vs app 84.47 / 6.53 / 34.24. IPA run 46812115592 success. Not phone-checked.
 - **Student shipped (2 Dec 05:30, `ship.sh student.pt 1.25`):** passes v7, lowest cost; all 90.72 / 4.76 s/h / 22.18
-  (clean 87.86 / 4.60, p67 92.23 / 4.85); Basic 98, Hard v6 97; parity 6.8e-6. Weights SSD p81/student.pt (+ .json).
+  (clean 87.86 / 4.60, p67 92.23 / 4.85); Basic 98, Hard v6 97; parity 6.8e-6. Code 0dcae74: unit 751/0/3, device ✓, IPA run 46864298192 success.
   Leakcheck note: 2 sporc titles "At the Drive-In" matched his show list → removed before training.
 - **Eval v2 + ship rule v7** pre-registered `build/p81/eval-v2.md` (313 channel-held-out eps, 198 shows, 314 h; 5-fold
   show-clustered cross-fitted b: iso + cost = heard + 2·cut; show-cluster bootstrap). Old val split not used.
