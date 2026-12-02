@@ -41,7 +41,11 @@ final class Pass57ReaderCacheTests: XCTestCase {
 
     func testEveryBundledReaderLoadsAndIsItsOwn() {
         let identities = SentenceTagger.identities()
-        XCTAssertGreaterThanOrEqual(identities.count, 2, "TaggerWeights.bin and TaggerWeights-2.bin at least")
+        // Pass 81: one Ettin reader (TaggerWeights.bin; its token table in TaggerWeights.emb.bin, never a reader alone).
+        XCTAssertGreaterThanOrEqual(identities.count, 1, "TaggerWeights.bin at least")
+        if let part = Bundle.main.url(forResource: "TaggerWeights.emb", withExtension: "bin") {
+            XCTAssertNil(SentenceTagger(url: part), "a part file is not a reader")
+        }
         XCTAssertEqual(Set(identities).count, identities.count, "no reader is bundled twice")
         XCTAssertEqual(SentenceTagger.ensemble.count, identities.count, "every bundled reader loads")
     }

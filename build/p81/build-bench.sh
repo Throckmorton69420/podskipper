@@ -1,0 +1,2 @@
+#!/bin/zsh
+cd /Users/shashankpandya/Developer/podskipper && xcrun swiftc -O -parse-as-library -o "${1:-build/p81/bin/lab-bench}" Tools/DetectionLab/LabBench.swift Services/{SegmentDetector,SegmentEvidence,TranscriptionService,AdDetector,AdFreeCopy,FeedbackMemory}.swift Services/{FastReader,SentenceTagger,AdPrints,ModelCutCheck,ModelFinder,CutBlocks}.swift Models/DetectionTypes.swift Services/LocalModel/{JudgePrompt,ModelAnswerFailure,BenchScripts,BenchSample,BenchTimings}.swift Services/PodTest/PodTestScore.swift 2>&1 | grep " error" -A3

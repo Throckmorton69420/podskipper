@@ -227,7 +227,7 @@ final class Pass64Tests: XCTestCase {
     }
 
     func testSamplesVersionFiveBasicIsTheFundamentalsAndHardHasTheNewTraps() {
-        XCTAssertEqual(BenchSample.hard.version, 5)
+        XCTAssertEqual(BenchSample.hard.version, 6)
         XCTAssertTrue(BenchScript.basic.traps.isEmpty)
         XCTAssertTrue(BenchScript.hard.traps.contains { $0.name == "the comedy riff" })
         XCTAssertFalse(BenchScript.hard.traps.contains { $0.name == "the brand chatter" })

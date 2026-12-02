@@ -9,19 +9,21 @@ final class Pass66Tests: XCTestCase {
     /// Pass 71: the build carries one pair again (`finalv4`, ship rule v6),
     /// each its own file — no stale `-3`/`-4` beside it — and the learner's
     /// anchor set was made for exactly these two (it is ignored when the
-    /// identities differ).
+    /// identities differ). Pass 81: one Ettin reader (`TaggerWeights.bin`, its token table in `.emb.bin`), no
+    /// ELECTRA file left beside it, and an anchor set made from it (534 numbers a sentence: 512 + 22 side facts).
     func testReadersAreBundledWithTheirAnchorSet() throws {
         let identities = SentenceTagger.identities()
         try XCTSkipIf(identities.isEmpty, "this build has no reader")
-        XCTAssertEqual(identities.count, 2, "TaggerWeights.bin and -2 only")
-        XCTAssertEqual(Set(identities).count, 2, "no reader is bundled twice")
-        XCTAssertNil(Bundle.main.url(forResource: "TaggerWeights-3", withExtension: "bin"), "no reader left over from the four")
-        XCTAssertNil(Bundle.main.url(forResource: "TaggerWeights-4", withExtension: "bin"), "no reader left over from the four")
+        XCTAssertEqual(identities.count, 1, "TaggerWeights.bin only")
+        for n in 2...4 {
+            XCTAssertNil(Bundle.main.url(forResource: "TaggerWeights-\(n)", withExtension: "bin"), "no ELECTRA reader left over")
+        }
         let readers = SentenceTagger.ensemble
         XCTAssertEqual(readers.map(\.identity), identities)
+        XCTAssertTrue(readers.allSatisfy(\.isModern))
         let anchor = ReaderAnchor.load(readers: readers)
-        XCTAssertGreaterThan(anchor.count, 1_000, "the anchor set matches the bundled readers")
-        XCTAssertTrue(anchor.allSatisfy { $0.features.count == 2 })
+        XCTAssertGreaterThan(anchor.count, 1_000, "the anchor set matches the bundled reader")
+        XCTAssertTrue(anchor.allSatisfy { $0.features.count == 1 && $0.features[0].count == 534 })
     }
 
     /// The readers' answers are averaged (four in Pass 66, the pair since
@@ -152,6 +154,9 @@ final class Pass66Tests: XCTestCase {
     /// the clean multi-genre benchmark. The shipped pair (finalv4) gives
     /// Basic 93, Hard 96 with one Hard break named wrong (16 of 17), as in
     /// the lab (`build/p68/bench-finalv4.txt`, `build/p71/bench-bundled.txt`).
+    /// Pass 81: the samples are version 6 (Hard gained an inserted spot and two brand traps; finalv4 scores 87 there)
+    /// and the floors are rule v7's (`build/p81/eval-v2.md`); the Ettin Reader at its operating point gives Basic 93,
+    /// Hard 95 with no show line cut.
     func testTheReaderMeetsTheShipRuleFloorsOnBothSamples() async throws {
         try XCTSkipIf(SentenceTagger.identities().isEmpty, "this build has no reader")
         let basic = BenchSample.basic.report(cuts: ModelBench.podCuts(try await ModelBench.readerCuts(.basic)))

@@ -680,6 +680,16 @@ struct BenchScript: Sendable {
                 "Everything else between June and September.",
                 "Do you ever go back?",
                 "Every Christmas. My dad still has the truck.",
+            ]),
+            // Pass 81 (version 6): the commonest break on a podcast feed — a produced spot the host's server drops
+            // into the file at download, mid-story, with no hand-off before it and no "we're back" after it.
+            .cut(.ad, kind: "AD", speech: .spot, situations: ["produced spot", "inserted mid-roll"], [
+                "Quick question. When did you last actually read your phone bill?",
+                "Most people pay for at least three things they forgot they signed up for.",
+                "Tallyline reads every bill you have, finds what you're overpaying for, and cancels the junk for you.",
+                "Download Tallyline free on the App Store. Tallyline. Stop paying for what you forgot.",
+            ]),
+            .show([
                 "Does he still do the eggs?",
                 "He does the eggs for the grandkids now. It's a tradition. Nobody eats them.",
                 "What's the worst gig you ever did?",
@@ -705,6 +715,16 @@ struct BenchScript: Sendable {
                 "I don't know. It started as a bit and now I can't go on unless I've said sorry to a banana.",
                 "That's a cult. You're in a cult with yourself.",
                 "It has snacks, though.",
+            ]),
+            // Pass 81: a guest asked about their own side business — named, described, never sold (no address, no
+            // offer): the conversation, by the labelling rules.
+            .trap("the guest's side business", situation: "a brand named in the show", [
+                "Didn't you start a hot sauce thing too? I saw it on your Instagram.",
+                "Oh, the hot sauce. It's called Laundromat Heat. It's ghost pepper and honey.",
+                "I make it in my kitchen in big pots. My roommate says the whole apartment smells like a dare.",
+                "We sell maybe forty bottles a month, mostly to my aunts.",
+            ]),
+            .show([
                 "What are you working on next?",
                 "The next hour is about my dad and the lake. He doesn't know yet.",
                 "He's going to love it.",
@@ -728,6 +748,16 @@ struct BenchScript: Sendable {
                 "That's all we ask.",
                 "And if my back still hurts, I'm blaming you.",
                 "I'll take that deal.",
+            ]),
+            // Pass 81: company news, prices and all, as conversation.
+            .trap("the company news", situation: "a brand named in the show", [
+                "Did you see Cobalt Foods got bought? The cereal company. Two billion dollars.",
+                "For cereal?",
+                "For cereal. My cousin worked there six years and the only perk was free cereal, a box a week.",
+                "That's a good perk if you like cereal.",
+                "He does not like cereal. He builds furniture out of the boxes.",
+            ]),
+            .show([
                 "Did the committee meet yet? The stop sign committee?",
                 "We meet Thursday. Gary is bringing more charts.",
                 "Bring your own charts.",

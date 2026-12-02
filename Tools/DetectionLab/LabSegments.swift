@@ -75,6 +75,9 @@ final class ReplyStore: @unchecked Sendable {
         if let v = env["LAB_BETWEEN"].flatMap(Double.init) { tuning.betweenCost = v }
         if let v = env["LAB_SHOWFLOOR"] { tuning.showFloor = v == "off" ? nil : Double(v) }
         if let v = env["LAB_SHOWRUN"].flatMap(Double.init) { tuning.showRunSeconds = v }
+        if let v = env["LAB_LEADFLOOR"] { tuning.leadFloor = v == "off" ? nil : Double(v) }
+        if let v = env["LAB_SURE"] { tuning.readerSureAd = v == "off" ? nil : Double(v) }
+        if let v = env["LAB_JOKELEN"].flatMap(Double.init) { tuning.jokeAdLongest = v }
         if let v = env["LAB_PLUGGAP"] { tuning.plugGapShow = v == "off" ? nil : Double(v) }
         if env["LAB_ENDS"] == "0" { tuning.endsWhereItSells = false }
         if let v = env["LAB_TAILWAVERS"].flatMap(Double.init) { tuning.tailWavers = v }
@@ -97,6 +100,17 @@ final class ReplyStore: @unchecked Sendable {
            let heads = LearnedReaderHeads.decode(data) {
             LearnedReaderHeads.current = LearnedReaderHeads.Heads(heads: heads)
             FileHandle.standardError.write("learned heads from \(file): \(heads.count)\n".data(using: .utf8)!)
+        }
+        // Pass 81: LAB_TOKDUMP=<texts.json> <out.json> — the first reader's
+        // token ids for each text (tokenizer parity with Python), then stop.
+        if let file = env["LAB_TOKDUMP"], let out = env["LAB_TOKOUT"],
+           let texts = try? JSONDecoder().decode([String].self, from: Data(contentsOf: URL(fileURLWithPath: file))) {
+            guard let reader = SentenceTagger.weightURLs.first.flatMap({ SentenceTagger(url: $0) }) else { print("no reader loaded"); return }
+            let started = Date()
+            let ids = texts.map { reader.pieces($0).map(Int.init) }
+            try? JSONEncoder().encode(ids).write(to: URL(fileURLWithPath: out))
+            print("tokenized \(texts.count) texts in \(String(format: "%.2f", Date().timeIntervalSince(started))) s")
+            return
         }
         // LAB_TAGDUMP=<file>: the Swift reader's probabilities for every
         // sentence, for checking against tagger.py's `dump`.

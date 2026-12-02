@@ -22,13 +22,15 @@ enum BenchSample: String, Codable, CaseIterable, Sendable {
     /// the fundamentals only (no trap: what overlapped Hard is gone), Hard
     /// with a comedy riff in an ad's voice and a break that ends with no
     /// "we're back"; results before it are kept as an earlier sample.
-    var version: Int { 5 }
+    /// Pass 81: version 6 — Hard gains a spot inserted mid-story at download (no hand-off either side) and two
+    /// brand-in-conversation traps (a guest's side business, company news).
+    var version: Int { 6 }
 
     /// One line on what the sample is for.
     var purpose: String {
         switch self {
         case .basic: "a 5-minute check of the fundamentals — an intro, three ads and the credits — read in one go."
-        case .hard: "a 21-minute episode with every kind of break, ads back to back, an exit with no “we’re back”, and traps (a comedy riff in an ad’s voice, a joke ad, tour talk), read the way Find Ads reads yours."
+        case .hard: "a 22-minute episode with every kind of break, ads back to back, a spot dropped in mid-story, an exit with no “we’re back”, and traps (a comedy riff in an ad’s voice, a joke ad, tour talk, a guest’s side business, company news), read the way Find Ads reads yours."
         }
     }
 

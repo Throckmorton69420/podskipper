@@ -30,6 +30,14 @@ import UIKit
 /// (Pass 66: the same recipe from two pretrainings, two starting points each)
 /// and averages them (`ensemble`); together they take ~5 s for that episode.
 /// Swift and Python agree to 1e-6 on every sentence (`LAB_TAGDUMP`).
+///
+/// Pass 81: the bundled reader is one Ettin-68M (a ModernBERT encoder: 19 layers, rotary positions, GeGLU, local
+/// ±64-token attention with every third layer global) reading 2,048 tokens at a time, with the same windows, side
+/// facts and head; its byte-level BPE tokenizer is `ByteBPE`. `TaggerWeights.bin` holds its config, encoder and
+/// tokenizer, `TaggerWeights.emb.bin` its token table (one file over 100 MB can't be pushed). It reads an hour of
+/// audio in about 15 s on the Mac's CPU and peaks near 256 MB (float16 matrices widened a layer at a time). Swift
+/// and Python agree to 1.3e-6 (tokens: 0 mismatches over 338,364 benchmark sentences; `build/p81/parity`). ELECTRA
+/// files still load (lab folds, `LAB_TAGGER`), and both kinds together blend geometrically (`combine`).
 struct SentenceTagger: @unchecked Sendable {
 
     /// C, A, S, N, I, O — `SentenceLabel.allCases`' order, and the order the
@@ -52,6 +60,17 @@ struct SentenceTagger: @unchecked Sendable {
         var cls_id: Int
         var sep_id: Int
         var unk_id: Int
+        /// Pass 81: "modernbert" for the Ettin reader (ModernBERT encoder, byte-level BPE); nil for ELECTRA.
+        var arch: String? = nil
+        /// ModernBERT: every n-th layer (0, n, 2n, …) reads the whole window; the others ±`local_window`/2 tokens.
+        var global_every: Int? = nil
+        var local_window: Int? = nil
+        var rope_global: Double? = nil
+        var rope_local: Double? = nil
+        /// Pass 81: the operating point chosen for this reader (added to the show's log-probability, then
+        /// renormalised) and, read beside ELECTRA readers, its weight in their geometric blend (`combine`).
+        var show_bias: Double? = nil
+        var blend_weight: Double? = nil
     }
 
     private struct TensorInfo: Decodable { var name: String; var shape: [Int]; var offset: Int }
@@ -60,11 +79,22 @@ struct SentenceTagger: @unchecked Sendable {
         var tensors: [TensorInfo]
         var vocab_offset: Int
         var vocab_length: Int
+        /// Pass 81: files beside this one holding more of its tensors (the token table: one file over 100 MB
+        /// can't be pushed), and, in such a file, the reader it belongs to (never a reader on its own).
+        var parts: [String]? = nil
+        var part_of: String? = nil
     }
 
     let config: Config
     private let vocab: [String: Int32]
     private let t: [String: [Float]]
+    /// Pass 81 (ModernBERT): the token table stays float16 in the mapped file (50,368 × 512; only the rows read are
+    /// widened), the encoder's matrices stay float16 (transposed, widened one at a time while reading: ~85 MB held
+    /// instead of ~170 MB), and the byte-level BPE tokenizer.
+    private let tokenTable: Data
+    private let half: [String: [UInt16]]
+    private let bpe: ByteBPE?
+    var isModern: Bool { config.arch == "modernbert" }
 
     /// Whether this build carries the reader's weights, without loading them
     /// (for Settings and Diagnostics, on the main thread).
@@ -129,13 +159,41 @@ struct SentenceTagger: @unchecked Sendable {
             let head = learned.flatMap { $0.head(for: r, base: readers[r].identity) }
             results.set(r, readers[r].probabilities(sentences, head: head))
         }
-        let all = results.values
-        var sum = all[0]
-        for p in all.dropFirst() {
-            for i in sum.indices { for k in sum[i].indices { sum[i][k] += p[i][k] } }
+        return combine(results.values, modern: readers.map(\.isModern), configs: readers.map(\.config))
+    }
+
+    /// Pass 81: the readers' answers as one. ELECTRA readers are averaged (as since Pass 25); a ModernBERT reader beside
+    /// them is blended geometrically — p ∝ p_modern^w · p_electra^(1−w), each clipped at 1e-6 (`blend_weight`, 0.5) —
+    /// and the ModernBERT reader's `show_bias` moves the operating point: log p(show) + b, renormalised. Exactly what
+    /// `build/p81/evalv2.py` scores (`softmax_b`), so the lab's numbers are the app's.
+    static func combine(_ all: [[[Double]]], modern: [Bool], configs: [Config]) -> [[Double]] {
+        func mean(_ group: [[[Double]]]) -> [[Double]]? {
+            guard var sum = group.first else { return nil }
+            for p in group.dropFirst() {
+                for i in sum.indices { for k in sum[i].indices { sum[i][k] += p[i][k] } }
+            }
+            let n = Double(group.count)
+            return sum.map { $0.map { $0 / n } }
         }
-        let n = Double(readers.count)
-        return sum.map { $0.map { $0 / n } }
+        let classic = mean(zip(all, modern).filter { !$0.1 }.map(\.0))
+        let modernMean = mean(zip(all, modern).filter { $0.1 }.map(\.0))
+        let modernConfig = zip(configs, modern).first { $0.1 }?.0
+        let bias = modernConfig?.show_bias ?? 0
+        guard let modernMean else { return classic ?? [] }
+        let w = classic == nil ? 1.0 : (modernConfig?.blend_weight ?? 0.5)
+        if classic == nil && bias == 0 { return modernMean }
+        return modernMean.indices.map { i in
+            var z = modernMean[i].indices.map { k -> Double in
+                let m = log(max(modernMean[i][k], 1e-6))
+                guard let classic else { return m }
+                return w * m + (1 - w) * log(max(classic[i][k], 1e-6))
+            }
+            z[0] += bias
+            let top = z.max() ?? 0
+            let e = z.map { exp($0 - top) }
+            let total = e.reduce(0, +)
+            return e.map { $0 / total }
+        }
     }
 
     /// Each reader's answer, filled in from several threads.
@@ -147,9 +205,9 @@ struct SentenceTagger: @unchecked Sendable {
         var values: [[[Double]]] { lock.withLock { slots } }
     }
 
-    init?(url: URL) {
-        guard let data = try? Data(contentsOf: url, options: .alwaysMapped), data.count > 12,
-              data.prefix(4) == Data("PSTG".utf8) else { return nil }
+    /// A weights file's header and where its tensors begin.
+    private static func header(of data: Data) -> (Header, blob: Int)? {
+        guard data.count > 12, data.prefix(4) == Data("PSTG".utf8) else { return nil }
         func u32(_ at: Int) -> Int {
             data.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt32.self))) }
         }
@@ -157,12 +215,33 @@ struct SentenceTagger: @unchecked Sendable {
         let jsonLength = u32(8)
         guard data.count > 12 + jsonLength,
               let header = try? JSONDecoder().decode(Header.self, from: data.subdata(in: 12..<(12 + jsonLength))) else { return nil }
-        let blob = 12 + jsonLength
+        return (header, 12 + jsonLength)
+    }
+
+    init?(url: URL) {
+        guard let data = try? Data(contentsOf: url, options: .alwaysMapped),
+              let (header, blob) = Self.header(of: data), header.part_of == nil else { return nil }
         var tensors: [String: [Float]] = [:]
+        var halves: [String: [UInt16]] = [:]
+        var table = Data()
+        let modern = header.config.arch == "modernbert"
+        // Pass 81: the tensors of the part files too (same container, no tokenizer).
+        var sources: [(Data, Header, Int)] = [(data, header, blob)]
+        for name in header.parts ?? [] {
+            guard let more = try? Data(contentsOf: url.deletingLastPathComponent().appendingPathComponent(name),
+                                       options: .alwaysMapped),
+                  let (h, b) = Self.header(of: more) else { return nil }
+            sources.append((more, h, b))
+        }
+        for (data, header, blob) in sources {
         for info in header.tensors {
             let count = info.shape.reduce(1, *)
             let start = blob + info.offset, end = start + count * 2
             guard end <= data.count else { return nil }
+            if info.name == "embeddings.tok_embeddings.weight" {
+                table = data.subdata(in: start..<end)   // a slice of the mapped file: nothing copied
+                continue
+            }
             var out = [Float](repeating: 0, count: count)
             data.withUnsafeBytes { raw in
                 let base = raw.baseAddress!.advanced(by: start)
@@ -180,22 +259,51 @@ struct SentenceTagger: @unchecked Sendable {
                 let rows = info.shape[0], cols = info.shape[1]
                 var transposed = [Float](repeating: 0, count: count)
                 vDSP_mtrans(out, 1, &transposed, 1, vDSP_Length(cols), vDSP_Length(rows))
-                tensors[info.name] = transposed
+                if modern, info.name.hasPrefix("layers.") {
+                    // Back to float16 (exact: the values came from float16), widened when its layer runs.
+                    var narrow = [UInt16](repeating: 0, count: count)
+                    transposed.withUnsafeMutableBufferPointer { tp in
+                        narrow.withUnsafeMutableBufferPointer { np in
+                            var src = vImage_Buffer(data: tp.baseAddress!, height: 1, width: vImagePixelCount(count), rowBytes: count * 4)
+                            var dst = vImage_Buffer(data: np.baseAddress!, height: 1, width: vImagePixelCount(count), rowBytes: count * 2)
+                            vImageConvert_PlanarFtoPlanar16F(&src, &dst, 0)
+                        }
+                    }
+                    halves[info.name] = narrow
+                } else {
+                    tensors[info.name] = transposed
+                }
             } else {
                 tensors[info.name] = out
             }
         }
+        }
         let vStart = blob + header.vocab_offset, vEnd = vStart + header.vocab_length
-        guard vEnd <= data.count, let text = String(data: data.subdata(in: vStart..<vEnd), encoding: .utf8) else { return nil }
+        guard vEnd <= data.count else { return nil }
         var vocab: [String: Int32] = [:]
-        for (i, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
-            vocab[String(line)] = Int32(i)
+        if header.config.arch == "modernbert" {
+            guard let tokenizer = ByteBPE(json: data.subdata(in: vStart..<vEnd)) else { return nil }
+            bpe = tokenizer
+        } else {
+            guard let text = String(data: data.subdata(in: vStart..<vEnd), encoding: .utf8) else { return nil }
+            for (i, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+                vocab[String(line)] = Int32(i)
+            }
+            bpe = nil
         }
         config = header.config
         self.vocab = vocab
         t = tensors
+        half = halves
+        tokenTable = table
         identity = Self.identity(of: data)
-        guard t["embeddings.word_embeddings.weight"] != nil, t["mid.weight"] != nil, t["out.weight"] != nil else { return nil }
+        guard t["mid.weight"] != nil, t["out.weight"] != nil else { return nil }
+        if header.config.arch == "modernbert" {
+            guard tokenTable.count == config.vocab_size * config.hidden * 2, t["embeddings.norm.weight"] != nil,
+                  t["final_norm.weight"] != nil else { return nil }
+        } else {
+            guard t["embeddings.word_embeddings.weight"] != nil else { return nil }
+        }
     }
 
     // MARK: Word-pieces
@@ -262,6 +370,7 @@ struct SentenceTagger: @unchecked Sendable {
 
     /// Vocabulary ids of a sentence's word-pieces.
     func pieces(_ text: String) -> [Int32] {
+        if let bpe { return bpe.encode(text) }
         var ids: [Int32] = []
         let unk = Int32(config.unk_id)
         for word in Self.basicTokens(text) {
@@ -517,6 +626,7 @@ struct SentenceTagger: @unchecked Sendable {
 
     /// The last layer's state of every word-piece of one window.
     private func encode(_ tokens: [Int32]) -> [Float] {
+        if isModern { return encodeModern(tokens) }
         let T = tokens.count, E = config.emb_size, H = config.hidden, I = config.intermediate
         let eps = config.ln_eps
         let word = tensor("embeddings.word_embeddings.weight")
@@ -575,6 +685,325 @@ struct SentenceTagger: @unchecked Sendable {
     }
 
     static func geluInPlace(_ x: inout [Float]) { gelu(&x) }
+
+    // MARK: Pass 81 — the ModernBERT encoder (Ettin-68M), on the CPU
+    //
+    // jhu-clsp/ettin-encoder-68m as tagger.py fine-tunes it: token table → LayerNorm (no bias); 19 pre-norm layers
+    // (layer 0 has no attention norm), each Wqkv → rotary positions → attention → Wo, then LayerNorm → Wi → GELU(first
+    // half) × second half → Wo; every `global_every`-th layer (0, 3, 6, …) reads the whole window, the others only
+    // tokens within ±local_window/2; a final LayerNorm. No biases anywhere. Matrices go through BLAS with strides into
+    // the packed Wqkv rows, so no head is copied out.
+
+    /// y[rows × out] = x[rows × in] · W (W kept in × out), BLAS (multi-threaded, AMX on Apple silicon).
+    private static func matmul(_ x: UnsafePointer<Float>, rows: Int, inDim: Int, _ w: UnsafePointer<Float>, outDim: Int,
+                               into y: UnsafeMutablePointer<Float>) {
+        cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, Int32(rows), Int32(outDim), Int32(inDim), 1,
+                    x, Int32(inDim), w, Int32(outDim), 0, y, Int32(outDim))
+    }
+
+    private static func layerNormNoBias(_ x: UnsafeMutablePointer<Float>, into y: UnsafeMutablePointer<Float>,
+                                        rows: Int, dim: Int, gamma: [Float], eps: Float) {
+        let n = vDSP_Length(dim)
+        gamma.withUnsafeBufferPointer { gp in
+            for r in 0..<rows {
+                let src = x + r * dim, dst = y + r * dim
+                var mean: Float = 0
+                vDSP_meanv(src, 1, &mean, n)
+                var negative = -mean
+                vDSP_vsadd(src, 1, &negative, dst, 1, n)
+                var squares: Float = 0
+                vDSP_svesq(dst, 1, &squares, n)
+                var scale = 1 / (squares / Float(dim) + eps).squareRoot()
+                vDSP_vsmul(dst, 1, &scale, dst, 1, n)
+                vDSP_vmul(dst, 1, gp.baseAddress!, 1, dst, 1, n)
+            }
+        }
+    }
+
+    /// Rotary positions on q and k of every head, in place in the packed [T × 3H] Wqkv output (rotate-half form:
+    /// dimension j pairs with j + dh/2).
+    private static func rotary(_ qkv: UnsafeMutablePointer<Float>, rows T: Int, hidden H: Int, heads: Int, theta: Double) {
+        let dh = H / heads, half = dh / 2
+        var inv = [Double](repeating: 0, count: half)
+        for j in 0..<half { inv[j] = 1 / pow(theta, Double(2 * j) / Double(dh)) }
+        var cosT = [Float](repeating: 0, count: half), sinT = cosT
+        for p in 0..<T {
+            for j in 0..<half {
+                let a = Double(p) * inv[j]
+                cosT[j] = Float(cos(a)); sinT[j] = Float(sin(a))
+            }
+            for part in 0..<2 {                       // q, then k
+                let row = qkv + p * 3 * H + part * H
+                for h in 0..<heads {
+                    let v = row + h * dh
+                    for j in 0..<half {
+                        let x1 = v[j], x2 = v[j + half]
+                        v[j] = x1 * cosT[j] - x2 * sinT[j]
+                        v[j + half] = x2 * cosT[j] + x1 * sinT[j]
+                    }
+                }
+            }
+        }
+    }
+
+    /// Softmax of `rows` rows of `cols`, keeping only columns [lo(r), hi(r)) of each (others 0).
+    private static func softmaxBand(_ p: UnsafeMutablePointer<Float>, rows: Int, cols: Int, band: (Int) -> Range<Int>) {
+        for r in 0..<rows {
+            let row = p + r * cols
+            let keep = band(r)
+            for c in 0..<keep.lowerBound { row[c] = 0 }
+            for c in keep.upperBound..<cols { row[c] = 0 }
+            let start = row + keep.lowerBound, n = vDSP_Length(keep.count)
+            var top: Float = 0
+            vDSP_maxv(start, 1, &top, n)
+            var negative = -top
+            vDSP_vsadd(start, 1, &negative, start, 1, n)
+            var count = Int32(keep.count)
+            vvexpf(start, start, &count)
+            var total: Float = 0
+            vDSP_sve(start, 1, &total, n)
+            vDSP_vsdiv(start, 1, &total, start, 1, n)
+        }
+    }
+
+    /// Attention of every head over the packed, rotated Wqkv rows → context [T × H]. Local layers: query blocks of 64
+    /// against their keys within ±reach (exactly the band, as tagger.py's ATTN=banded and the stock mask).
+    private func attentionModern(_ qkv: UnsafePointer<Float>, rows T: Int, reach: Int?, into context: UnsafeMutablePointer<Float>) {
+        let H = config.hidden, heads = config.heads, dh = H / heads
+        let scale = 1 / Float(dh).squareRoot()
+        // Query blocks: 64 rows against their band (local), 256 rows against every key (global) — a global layer's
+        // scores are 256 × T per head, not T × T (16 MB a head at 2,048 tokens).
+        let block = reach == nil ? 256 : 64
+        let ld = Int32(3 * H)
+        DispatchQueue.concurrentPerform(iterations: heads) { h in
+            var scores = [Float](repeating: 0, count: reach == nil ? block * T : block * (block + 2 * (reach ?? 0)))
+            scores.withUnsafeMutableBufferPointer { sp in
+                let S = sp.baseAddress!
+                var qs = 0
+                while qs < T {
+                    let qe = min(T, qs + block)
+                    let ks = reach.map { max(0, qs - $0) } ?? 0
+                    let ke = reach.map { min(T, qe + $0) } ?? T
+                    let m = qe - qs, n = ke - ks
+                    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, Int32(m), Int32(n), Int32(dh), scale,
+                                qkv + qs * 3 * H + h * dh, ld, qkv + ks * 3 * H + H + h * dh, ld, 0, S, Int32(n))
+                    Self.softmaxBand(S, rows: m, cols: n) { r in
+                        guard let reach else { return 0..<n }
+                        let q = qs + r
+                        return (max(ks, q - reach) - ks)..<(min(ke, q + reach + 1) - ks)
+                    }
+                    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, Int32(m), Int32(dh), Int32(n), 1,
+                                S, Int32(n), qkv + ks * 3 * H + 2 * H + h * dh, ld, 0, context + qs * H + h * dh, Int32(H))
+                    qs = qe
+                }
+            }
+        }
+    }
+
+    /// A float16 encoder matrix widened for use.
+    private func wide(_ name: String) -> [Float] {
+        guard let h = half[name] else { return tensor(name) }
+        var out = [Float](repeating: 0, count: h.count)
+        h.withUnsafeBufferPointer { hp in
+            out.withUnsafeMutableBufferPointer { op in
+                var src = vImage_Buffer(data: UnsafeMutableRawPointer(mutating: hp.baseAddress!), height: 1,
+                                        width: vImagePixelCount(h.count), rowBytes: h.count * 2)
+                var dst = vImage_Buffer(data: op.baseAddress!, height: 1, width: vImagePixelCount(h.count), rowBytes: h.count * 4)
+                vImageConvert_Planar16FtoPlanarF(&src, &dst, 0)
+            }
+        }
+        return out
+    }
+
+    /// The last layer's state of every token of one window (ModernBERT).
+    private func encodeModern(_ tokens: [Int32]) -> [Float] {
+        let T = tokens.count, H = config.hidden, I = config.intermediate
+        let eps = config.ln_eps, every = max(1, config.global_every ?? 3)
+        let reach = (config.local_window ?? 128) / 2
+        var x = [Float](repeating: 0, count: T * H)
+        tokenTable.withUnsafeBytes { raw in
+            let tp = raw.bindMemory(to: UInt16.self)
+            x.withUnsafeMutableBufferPointer { xp in
+                for (i, id) in tokens.enumerated() {
+                    var src = vImage_Buffer(data: UnsafeMutableRawPointer(mutating: tp.baseAddress! + Int(id) * H),
+                                            height: 1, width: vImagePixelCount(H), rowBytes: H * 2)
+                    var dst = vImage_Buffer(data: xp.baseAddress! + i * H, height: 1, width: vImagePixelCount(H), rowBytes: H * 4)
+                    vImageConvert_Planar16FtoPlanarF(&src, &dst, 0)
+                }
+            }
+        }
+        var normed = [Float](repeating: 0, count: T * H)
+        var qkv = [Float](repeating: 0, count: T * 3 * H)
+        var context = [Float](repeating: 0, count: T * H)
+        var out = [Float](repeating: 0, count: T * H)
+        var inner = [Float](repeating: 0, count: T * 2 * I)
+        var gated = [Float](repeating: 0, count: T * I)
+        x.withUnsafeMutableBufferPointer { xb in
+            let xp = xb.baseAddress!
+            normed.withUnsafeMutableBufferPointer { nb in
+                Self.layerNormNoBias(xp, into: nb.baseAddress!, rows: T, dim: H, gamma: tensor("embeddings.norm.weight"), eps: eps)
+            }
+            xp.update(from: normed, count: T * H)
+            for l in 0..<config.layers {
+                let p = "layers.\(l)."
+                let global = l % every == 0
+                normed.withUnsafeMutableBufferPointer { nb in
+                    if l == 0 { nb.baseAddress!.update(from: xp, count: T * H) }
+                    else { Self.layerNormNoBias(xp, into: nb.baseAddress!, rows: T, dim: H, gamma: tensor(p + "attn_norm.weight"), eps: eps) }
+                }
+                let wqkv = wide(p + "attn.Wqkv.weight")
+                qkv.withUnsafeMutableBufferPointer { qb in
+                    Self.matmul(normed, rows: T, inDim: H, wqkv, outDim: 3 * H, into: qb.baseAddress!)
+                    Self.rotary(qb.baseAddress!, rows: T, hidden: H, heads: config.heads,
+                                theta: (global ? config.rope_global : config.rope_local) ?? 160_000)
+                }
+                qkv.withUnsafeBufferPointer { qb in
+                    context.withUnsafeMutableBufferPointer { cb in
+                        attentionModern(qb.baseAddress!, rows: T, reach: global ? nil : reach, into: cb.baseAddress!)
+                    }
+                }
+                let wo = wide(p + "attn.Wo.weight")
+                out.withUnsafeMutableBufferPointer { ob in
+                    Self.matmul(context, rows: T, inDim: H, wo, outDim: H, into: ob.baseAddress!)
+                    vDSP_vadd(xp, 1, ob.baseAddress!, 1, xp, 1, vDSP_Length(T * H))
+                }
+                normed.withUnsafeMutableBufferPointer { nb in
+                    Self.layerNormNoBias(xp, into: nb.baseAddress!, rows: T, dim: H, gamma: tensor(p + "mlp_norm.weight"), eps: eps)
+                }
+                let wi = wide(p + "mlp.Wi.weight")
+                inner.withUnsafeMutableBufferPointer { ib in
+                    Self.matmul(normed, rows: T, inDim: H, wi, outDim: 2 * I, into: ib.baseAddress!)
+                }
+                // GELU of the first half of each row times the second half.
+                inner.withUnsafeBufferPointer { ib in
+                    gated.withUnsafeMutableBufferPointer { gb in
+                        vDSP_mmov(ib.baseAddress!, gb.baseAddress!, vDSP_Length(I), vDSP_Length(T), vDSP_Length(2 * I), vDSP_Length(I))
+                    }
+                }
+                Self.gelu(&gated)
+                inner.withUnsafeBufferPointer { ib in
+                    gated.withUnsafeMutableBufferPointer { gb in
+                        for r in 0..<T {
+                            vDSP_vmul(gb.baseAddress! + r * I, 1, ib.baseAddress! + r * 2 * I + I, 1, gb.baseAddress! + r * I, 1, vDSP_Length(I))
+                        }
+                    }
+                }
+                let wo2 = wide(p + "mlp.Wo.weight")
+                out.withUnsafeMutableBufferPointer { ob in
+                    Self.matmul(gated, rows: T, inDim: I, wo2, outDim: H, into: ob.baseAddress!)
+                    vDSP_vadd(xp, 1, ob.baseAddress!, 1, xp, 1, vDSP_Length(T * H))
+                }
+            }
+            normed.withUnsafeMutableBufferPointer { nb in
+                Self.layerNormNoBias(xp, into: nb.baseAddress!, rows: T, dim: H, gamma: tensor("final_norm.weight"), eps: eps)
+            }
+        }
+        return normed
+    }
+}
+
+/// Pass 81: the Ettin reader's tokenizer — Hugging Face's byte-level BPE as `tokenizer.json` describes it (NFC; added
+/// tokens split out first, longest match leftmost; GPT-2's pre-tokenizing pattern; bytes as GPT-2's printable
+/// characters; merges by rank). `tagger.py` tokenizes each sentence alone with no special tokens; an empty sentence
+/// is [UNK] (SentenceTagger.features). Checked id for id against the Python tokenizer on every benchmark sentence
+/// (`build/p81/parity`).
+struct ByteBPE: @unchecked Sendable {
+    private let vocab: [String: Int32]
+    private let ranks: [String: Int]
+    private let added: [(String, Int32)]           // longest first
+    private let byteChar: [Character]
+    private let pattern: NSRegularExpression
+
+    init?(json: Data) {
+        struct File: Decodable { var vocab: [String?]; var merges: [String]; var added: [AddedToken] }
+        struct AddedToken: Decodable {
+            var content: String; var id: Int
+            init(from decoder: Decoder) throws {
+                var c = try decoder.unkeyedContainer()
+                content = try c.decode(String.self); id = try c.decode(Int.self)
+            }
+        }
+        guard let f = try? JSONDecoder().decode(File.self, from: json),
+              let re = try? NSRegularExpression(pattern: #"'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+"#)
+        else { return nil }
+        var v: [String: Int32] = [:]
+        for (i, t) in f.vocab.enumerated() { if let t { v[t] = Int32(i) } }
+        var r: [String: Int] = [:]
+        for (i, m) in f.merges.enumerated() where r[m] == nil { r[m] = i }
+        vocab = v
+        ranks = r
+        added = f.added.map { ($0.content, Int32($0.id)) }.sorted { $0.0.count > $1.0.count }
+        // GPT-2's bytes_to_unicode: printable bytes stand for themselves, the rest map to 256, 257, ….
+        var chars = [Character](repeating: " ", count: 256)
+        var n = 0
+        for b in 0..<256 {
+            if (33...126).contains(b) || (161...172).contains(b) || (174...255).contains(b) {
+                chars[b] = Character(Unicode.Scalar(UInt8(b)))
+            } else {
+                chars[b] = Character(Unicode.Scalar(UInt32(256 + n))!); n += 1
+            }
+        }
+        byteChar = chars
+        pattern = re
+    }
+
+    func encode(_ text: String) -> [Int32] {
+        let normal = text.precomposedStringWithCanonicalMapping
+        var ids: [Int32] = []
+        var cache: [String: [Int32]] = [:]
+        var rest = Substring(normal)
+        while !rest.isEmpty {
+            // The leftmost added token (longest at that place), else the whole rest.
+            var hit: (Range<Substring.Index>, Int32)?
+            for (content, id) in added {
+                if let r = rest.range(of: content), hit == nil || r.lowerBound < hit!.0.lowerBound {
+                    hit = (r, id)
+                }
+            }
+            let plain = hit.map { rest[rest.startIndex..<$0.0.lowerBound] } ?? rest
+            if !plain.isEmpty { ids += words(String(plain), cache: &cache) }
+            guard let (range, id) = hit else { break }
+            ids.append(id)
+            rest = rest[range.upperBound...]
+        }
+        return ids
+    }
+
+    private func words(_ text: String, cache: inout [String: [Int32]]) -> [Int32] {
+        let ns = text as NSString
+        var ids: [Int32] = []
+        for m in pattern.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            let piece = ns.substring(with: m.range)
+            if let known = cache[piece] { ids += known; continue }
+            let mapped = piece.utf8.map { String(byteChar[Int($0)]) }
+            let out = bpe(mapped)
+            cache[piece] = out
+            ids += out
+        }
+        return ids
+    }
+
+    private func bpe(_ start: [String]) -> [Int32] {
+        var symbols = start
+        while symbols.count > 1 {
+            var best = Int.max, at = -1
+            for i in 0..<(symbols.count - 1) {
+                if let r = ranks[symbols[i] + " " + symbols[i + 1]], r < best { best = r; at = i }
+            }
+            guard at >= 0 else { break }
+            let a = symbols[at], b = symbols[at + 1]
+            var merged: [String] = []
+            merged.reserveCapacity(symbols.count)
+            var i = 0
+            while i < symbols.count {
+                if i + 1 < symbols.count, symbols[i] == a, symbols[i + 1] == b {
+                    merged.append(a + b); i += 2
+                } else { merged.append(symbols[i]); i += 1 }
+            }
+            symbols = merged
+        }
+        return symbols.compactMap { vocab[$0] }
+    }
 }
 
 /// Pass 38: a reader's head — its summary and side facts (`inputs`) to a

@@ -22,7 +22,7 @@ final class Pass63BenchTests: XCTestCase {
     }
 
     func testSamplesHaveRealTimingWordsAndPauses() {
-        XCTAssertEqual(BenchSample.basic.version, 5)
+        XCTAssertEqual(BenchSample.basic.version, 6)
         let basic = BenchScript.basic, hard = BenchScript.hard
         // Basic: a few minutes, read in one go. Hard: a whole episode, long
         // enough to be read in several parts and for "the first ten
@@ -52,9 +52,11 @@ final class Pass63BenchTests: XCTestCase {
         // Basic: pre-roll, intro, one host read, credits, post-roll; no trap (Pass 64).
         XCTAssertEqual(basic.breaks.map(\.kind), ["AD", "INTRO", "AD", "OUTRO", "AD"])
         XCTAssertEqual(basic.traps.count, 0)
-        // Hard: every situation of the PodSkipper Test.
+        // Hard: every situation of the PodSkipper Test (Pass 81, version 6: and a spot inserted at download, and
+        // brands named in the show).
         let situations = Set(hard.breaks.flatMap(\.situations) + hard.traps.map(\.situation))
-        XCTAssertEqual(situations, Set(PodTestPack.bundled()!.situations))
+        XCTAssertTrue(Set(PodTestPack.bundled()!.situations).isSubset(of: situations))
+        XCTAssertTrue(situations.isSuperset(of: ["inserted mid-roll", "a brand named in the show"]))
         let seconds = hard.breaks.map { hard.end($0.lines.upperBound) - hard.start($0.lines.lowerBound) }
         XCTAssertTrue(seconds.contains { $0 < 20 })
         XCTAssertTrue(seconds.contains { $0 > 120 })
@@ -201,7 +203,7 @@ final class Pass63BenchTests: XCTestCase {
 
     func testEarlierResultsStillLoadAndAreNotRanked() throws {
         let now = BenchResult(engine: "e", name: "E", sample: .hard, date: .now, score: 0.9)
-        XCTAssertEqual(now.sampleVersion, 5, "Pass 64: version 5")
+        XCTAssertEqual(now.sampleVersion, 6, "Pass 81: version 6")
         let old = BenchResult(engine: "e", name: "E", sample: .hard, date: .now, score: 0.9, sampleVersion: 3)
         XCTAssertFalse(old.isComparable)
         // A record saved before this pass has none of the new fields.

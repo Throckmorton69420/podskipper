@@ -617,12 +617,20 @@ def load_items(path):
         raise SystemExit(f"window cache {path} was built under other settings: {meta['sig']} vs {items_signature()}")
     return unpack_items(z), meta["info"]
 
+# Pass 81: SOFT_THIN=1 — an episode with soft targets and no hard label keeps every other window (windows start about
+# halfway through the one before, so the even ones tile the episode): each sentence is distilled once, in context, at
+# half the windows. Labelled episodes keep every window.
+SOFT_THIN = E("SOFT_THIN", "0") == "1"
+
 def build_items(train_eps, tok):
     cls, sep = tok.cls_token_id, tok.sep_token_id
     items = []
     for ep in train_eps:
         sid = encode_episode(ep, tok)
-        for a, b in windows(sid, MAXLEN - 2):
+        thin = SOFT_THIN and ep.get("soft") is not None and all(l is None for l in ep["labels"])
+        for w, (a, b) in enumerate(windows(sid, MAXLEN - 2)):
+            if thin and w % 2:
+                continue
             it = window_item(ep, a, b, cls, sep)
             if any(l != -100 for l in it["labels"]) or any(it.get("softw") or []): items.append(it)
     return items

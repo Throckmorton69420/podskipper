@@ -182,6 +182,21 @@ actor SegmentDetector {
         /// back more ad time than show (20 s runs: 45.1 heard / 14.1 cut
         /// against 42.8 / 14.1 for edges alone), so it is off.
         var showRunSeconds: Double = .infinity
+        /// Pass 81: where a break starts is the Reader's call. After every edge walk, a paid read's, a promo's or a
+        /// plug's leading sentences that the Reader gives under this chance of being promotion, and that sell
+        /// nothing (no opener, offer, address or code), come off the cut (`readerStartsTheBreak`). Pass 80 measured
+        /// the cut starts: about half of the show seconds cut before a real break were sentences the Reader itself
+        /// called the show, pulled in by the word-driven walks (brand named up to 45 s back, openers 90 s back). Nil: off.
+        /// Measured (eval v2, 313 channel-held-out episodes, cross-fitted, paired bootstrap; `build/p81/decision.json`):
+        /// with the Ettin readers, at matched show cut, +1.3 % of ad seconds cut and −2.3 s/h of cost (heard + 2 × show
+        /// cut), both CIs clear of zero; with finalv4 neutral (−0.9 s/h, CI across zero). On.
+        var leadFloor: Double? = 0.5
+        /// Pass 81: a paid read the Reader gives at least this much promotion on average is kept even when its words
+        /// offer nothing the word lists know (`settle`): spots that sell with no address or code ("search Tallyline
+        /// on your phone", a car ad, a drug ad's "ask your doctor") were dropped as "offers nothing" however sure the
+        /// Reader was. Nil: off. Measured at 0.9 (eval v2, finalv4): +1.3 % of ad seconds at matched show cut,
+        /// −1.9 s/h of cost, both CIs clear of zero, show cut unchanged. On.
+        var readerSureAd: Double? = 0.9
         /// Pass 56: two plugs within 30 s are one run only if the reader's
         /// average chance of the show between them is under this. Nil: always.
         /// Pass 56 measured 0.5: it kept the Hard test's guest plug apart from
@@ -204,6 +219,9 @@ actor SegmentDetector {
         /// Pass 63: a short "ad" that says of itself it isn't one is a bit
         /// (`saysItIsNotAnAd`). Off only in the lab.
         var keepsJokeAds = true
+        /// …for a cut under this many seconds. Pass 81: the Ettin Reader runs a joke ad on into the banter after it
+        /// (Hard v6: "Pete's Back Brace… nothing off" and the tour stories, one 68 s cut), past Pass 63's 45 s.
+        var jokeAdLongest: Double = 90
         /// Pass 63: what follows the credits keeps its own kind (`credits`).
         var splitsAfterCredits = true
         /// Pass 64: a cut holding back-to-back breaks of different kinds —
@@ -654,7 +672,7 @@ actor SegmentDetector {
         }
         progress?(0.95)
         JobHeartbeat.shared.setPhase("Final checks: breaks, plugs, credits, repeated audio")
-        findings = Self.settle(findings, sentences: sentences, log: &log)
+        findings = Self.settle(findings, sentences: sentences, tag: tag, log: &log)
         findings = Self.startAtProduct(findings, sentences: sentences, log: &log)
         findings = Self.joinPlugs(findings, sentences: sentences, tag: tag, log: &log)
         findings = await fillBreaks(findings, sentences: sentences, log: &log)
@@ -679,6 +697,9 @@ actor SegmentDetector {
         if let tag, let floor = Self.tuning.showFloor {
             findings = Self.showAtTheEdges(findings, sentences: sentences, tag: tag, floor: floor,
                                            run: Self.tuning.showRunSeconds, log: &log)
+        }
+        if let tag, let floor = Self.tuning.leadFloor {
+            findings = Self.readerStartsTheBreak(findings, sentences: sentences, tag: tag, floor: floor, log: &log)
         }
         findings = Self.plausible(findings, log: &log)
         findings = Self.vetoFalseAlarms(findings, sentences: sentences, falseAlarms: falseAlarms, inserted: inserted,
@@ -1194,7 +1215,13 @@ actor SegmentDetector {
         var out = findings.sorted { $0.start < $1.start }
         let rare = rareWords(sentences)
         func free(_ i: Int) -> Bool { !(sureShow.map { $0.indices.contains(i) && $0[i] } ?? false) }
-        for n in out.indices where out[n].kind == .ad && out[n].end - out[n].start < 10 {
+        // Pass 81: walked by hand — a completed read swallows the plugs inside it (`removeAll` below), which
+        // shortened `out` under a `for n in out.indices` loop: index out of range (eval v2 found it, a W2b reading
+        // at show bias +3 on a clean benchmark episode; on the phone, a crashed detection).
+        var n = -1
+        while n + 1 < out.count {
+            n += 1
+            guard out[n].kind == .ad, out[n].end - out[n].start < 10 else { continue }
             let brand = brandWords(out[n], sentences: sentences, rare: rare)
             var first = out[n].firstSentence, last = out[n].lastSentence
             for _ in 0..<2 {
@@ -1225,6 +1252,7 @@ actor SegmentDetector {
                 }
             }
             out.removeAll { $0.kind != .ad && $0.firstSentence >= first && $0.lastSentence <= last }
+            n = out.firstIndex { $0.kind == .ad && $0.firstSentence == first && $0.lastSentence == last } ?? min(n, out.count - 1)
         }
         return out
     }
@@ -1760,7 +1788,12 @@ actor SegmentDetector {
     // about lying kept a minute of Conan as an ad (pass 17).
     static let smallPrint = ["terms", "apply", "responsibly", "21 plus", "must be 21", "offer details", "for details",
                              "more details", "restrictions",
-                             "safety information", "not available", "eligible"]
+                             "safety information", "not available", "eligible",
+                             // Pass 81: the disclaimers a produced spot closes with (Basic's "Savings vary.
+                             // Underwritten by Harbor Mutual Group." was left uncut by `endWhereItSells`).
+                             "may vary", "underwritten by", "member fdic", "nmls", "equal housing",
+                             "void where prohibited", "fees extra", "taxes and fees", "paid for by", "speeds may",
+                             "not valid", "see store"]
 
     /// Two pieces of one read that the edge questions left a line or two
     /// apart — "Oh, mama, do I love twisted tea?… All right? None of this
@@ -2129,6 +2162,32 @@ actor SegmentDetector {
         return out
     }
 
+    /// Pass 81 (`Tuning.leadFloor`): a cut's leading sentences the Reader gives under `floor` of being promotion,
+    /// that sell nothing, come off — only at the start, never past the first sentence the Reader or the words call
+    /// promotion. A cut the Reader reads as the show all through is left as it is (what put it there — inserted or
+    /// repeated audio, a produced spot — isn't the Reader's to undo here). Exact edges stay.
+    static func readerStartsTheBreak(_ findings: [SegmentFinding], sentences: [Sentence], tag: [[Double]],
+                                     floor: Double, log: inout [String]) -> [SegmentFinding] {
+        guard tag.count == sentences.count else { return findings }
+        return findings.map { f in
+            guard [.ad, .crossPromo, .selfPromo].contains(f.kind), !f.insertedAtDownload, !f.repeatedAudio,
+                  f.firstSentence < f.lastSentence, sentences.indices.contains(f.lastSentence) else { return f }
+            func showLead(_ i: Int) -> Bool {
+                guard 1 - tag[i][0] < floor else { return false }
+                let lower = sentences[i].text.lowercased()
+                return !opensAnAd(sentences[i].text) && !offersSomething(lower) && !strongCues.contains { lower.contains($0) }
+            }
+            var first = f.firstSentence
+            while first < f.lastSentence, showLead(first) { first += 1 }
+            guard first > f.firstSentence, first < f.lastSentence || !showLead(first) else { return f }
+            var out = f
+            out.firstSentence = first
+            out.start = sentences[first].start
+            log.append("\(clock(f.start)) \(f.kind.rawValue) starts where the Reader hears the break, \(clock(out.start))")
+            return out
+        }
+    }
+
     static func offersSomething(_ lower: String) -> Bool {
         let plain = ["brought to you", "sponsored by", "our sponsor", "sponsor of", "free trial", "sign up",
                      ".com", "dot com", " slash ", "responsibly", "for supporting", "support for", "percent off",
@@ -2137,7 +2196,9 @@ actor SegmentDetector {
                      "use code", "offer code", "discount code", "code at checkout", "terms apply", "terms and conditions",
                      "restrictions apply", "offer valid", "limited time", "first month", "free shipping",
                      "21 plus", "must be 21", "offer details", "for details", "more details", "restrictions",
-                     "safety information", "not available", "eligible"] + promoCues
+                     "safety information", "not available", "eligible",
+                     // Pass 81: an app's call to action (Hard v6's inserted spot was dropped as offering nothing).
+                     "app store", "google play", "play store"] + promoCues
         if plain.contains(where: { lower.contains($0) }) { return true }
         let shapes = [#"\b(go|head|hop) (on )?(over )?to [a-z0-9]+ ?((dot|\.) ?(com|net|org|co|io|tv|app|fm|ly|me)\b|slash)"#,
                       #"\bvisit [a-z0-9]+ ?(dot|\.) ?(com|net|org|co|io|tv|app|fm|ly|me)\b"#,
@@ -2160,7 +2221,8 @@ actor SegmentDetector {
     /// Last: spans swallowed by a grown neighbour go, overlaps are split, and
     /// a short "ad" that never offers anything — no address, code, download
     /// or small print, and no ad beside it — was a joke about a product.
-    static func settle(_ findings: [SegmentFinding], sentences: [Sentence], log: inout [String]) -> [SegmentFinding] {
+    static func settle(_ findings: [SegmentFinding], sentences: [Sentence], tag: [[Double]]? = nil,
+                       log: inout [String]) -> [SegmentFinding] {
         var out: [SegmentFinding] = []
         for f in findings.sorted(by: { $0.start < $1.start }) {
             if var previous = out.last, f.firstSentence <= previous.lastSentence {
@@ -2188,7 +2250,7 @@ actor SegmentDetector {
             let text = sentences[f.firstSentence...f.lastSentence].map(\.text).joined(separator: " ").lowercased()
             // Pass 63: a short one that says it isn't an ad, with the line
             // leading into it ("you know what this show needs? a sponsor").
-            if tuning.keepsJokeAds, !f.insertedAtDownload, !f.repeatedAudio, f.end - f.start < 45,
+            if tuning.keepsJokeAds, !f.insertedAtDownload, !f.repeatedAudio, f.end - f.start < tuning.jokeAdLongest,
                ![".com", "dot com", " slash ", "brought to you", "sponsored by", "supported by"].contains(where: { text.contains($0) }) {
                 let lead = f.firstSentence > 0 ? sentences[f.firstSentence - 1].text.lowercased() : ""
                 if Self.saysItIsNotAnAd(text) || Self.saysItIsNotAnAd(lead) {
@@ -2260,6 +2322,14 @@ actor SegmentDetector {
             }) {
                 log.append("\(clock(f.start)) ad kept: part of the read at \(clock(partners[0].start))")
                 return true
+            }
+            if let sure = tuning.readerSureAd, let tag, tag.count == sentences.count {
+                let span = f.firstSentence...f.lastSentence
+                let promo = span.reduce(0.0) { $0 + 1 - tag[$1][0] } / Double(span.count)
+                if promo >= sure {
+                    log.append("\(clock(f.start)) ad kept: the Reader is sure (\(Int(promo * 100)) %), no offer words")
+                    return true
+                }
             }
             log.append("\(clock(f.start)) ad dropped: offers nothing")
             return false

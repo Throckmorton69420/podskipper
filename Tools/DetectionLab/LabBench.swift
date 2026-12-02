@@ -87,6 +87,9 @@ struct TimedLine: Codable, Hashable, Identifiable {
         if env["LAB_KINDS"] == "0" { tuning.splitsKinds = false }
         if env["LAB_CREDITWORDS"] == "0" { tuning.cutsSpokenCredits = false }
         if let v = env["LAB_KINDSURE"].flatMap(Double.init) { tuning.wordlessAdSure = v }
+        if let v = env["LAB_LEADFLOOR"] { tuning.leadFloor = v == "off" ? nil : Double(v) }
+        if let v = env["LAB_SURE"] { tuning.readerSureAd = v == "off" ? nil : Double(v) }
+        if let v = env["LAB_JOKELEN"].flatMap(Double.init) { tuning.jokeAdLongest = v }
         SegmentDetector.tuning = tuning
         let lines = sample.lines
         let segments = sample.transcript
