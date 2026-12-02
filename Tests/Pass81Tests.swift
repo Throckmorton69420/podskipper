@@ -63,6 +63,29 @@ final class Pass81Tests: XCTestCase {
             .first?.firstSentence, 0)
     }
 
+    // MARK: The opening by its name
+
+    /// "From Copperline Audio, this is Kitchen Table." after the pre-roll: a near tie for every Reader (show 0.49,
+    /// opening 0.46), so Basic lost its intro. Named, in an opener, with the Reader's support, it is the intro.
+    func testAnOpenerThatNamesTheShowStartsTheIntro() {
+        let s = sentences(["Get your quote at harbor dot com.", "From Copperline Audio, this is Kitchen Table.",
+                           "The show where two friends argue about food.", "Hi everybody, I'm Maya."], at: 20)
+        let preroll = finding(.ad, 0, 0, in: s)
+        let tag: [[Double]] = [ad, [0.49, 0.03, 0.01, 0.01, 0.46, 0], [0.63, 0.02, 0.01, 0, 0.34, 0], show]
+        var log: [String] = []
+        let out = SegmentDetector.introByName([preroll], sentences: s, tag: tag, showTitle: "Kitchen Table", log: &log)
+        let intro = out.first { $0.kind == .intro }
+        XCTAssertEqual(intro?.firstSentence, 1, log.joined(separator: "\n"))
+        XCTAssertEqual(intro?.lastSentence, 2)
+        // Another show's name, or no support from the Reader: nothing.
+        XCTAssertNil(SegmentDetector.introByName([preroll], sentences: s, tag: tag, showTitle: "Morning Static", log: &log)
+            .first { $0.kind == .intro })
+        var flat = tag; flat[1][4] = 0.05
+        XCTAssertNil(SegmentDetector.introByName([preroll], sentences: s, tag: flat, showTitle: "Kitchen Table", log: &log)
+            .first { $0.kind == .intro })
+        XCTAssertTrue(SegmentDetector.Tuning().namedIntro)
+    }
+
     // MARK: Offers
 
     func testAnAppStoreIsAnOffer() {

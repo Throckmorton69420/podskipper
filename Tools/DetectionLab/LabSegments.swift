@@ -78,6 +78,7 @@ final class ReplyStore: @unchecked Sendable {
         if let v = env["LAB_LEADFLOOR"] { tuning.leadFloor = v == "off" ? nil : Double(v) }
         if let v = env["LAB_SURE"] { tuning.readerSureAd = v == "off" ? nil : Double(v) }
         if let v = env["LAB_JOKELEN"].flatMap(Double.init) { tuning.jokeAdLongest = v }
+        if env["LAB_NAMEDINTRO"] == "0" { tuning.namedIntro = false }
         if let v = env["LAB_PLUGGAP"] { tuning.plugGapShow = v == "off" ? nil : Double(v) }
         if env["LAB_ENDS"] == "0" { tuning.endsWhereItSells = false }
         if let v = env["LAB_TAILWAVERS"].flatMap(Double.init) { tuning.tailWavers = v }

@@ -222,6 +222,10 @@ actor SegmentDetector {
         /// …for a cut under this many seconds. Pass 81: the Ettin Reader runs a joke ad on into the banter after it
         /// (Hard v6: "Pete's Back Brace… nothing off" and the tour stories, one 68 s cut), past Pass 63's 45 s.
         var jokeAdLongest: Double = 90
+        /// Pass 81: an opener that names the show ("From Copperline Audio, this is Kitchen Table.", "Welcome to …")
+        /// in the first two minutes, which the Reader gives real weight as the opening, starts the intro
+        /// (`introByName`). Basic's intro was a near tie for every Reader (show 0.49, opening 0.46). Off only in the lab.
+        var namedIntro = true
         /// Pass 63: what follows the credits keeps its own kind (`credits`).
         var splitsAfterCredits = true
         /// Pass 64: a cut holding back-to-back breaks of different kinds —
@@ -700,6 +704,9 @@ actor SegmentDetector {
         }
         if let tag, let floor = Self.tuning.leadFloor {
             findings = Self.readerStartsTheBreak(findings, sentences: sentences, tag: tag, floor: floor, log: &log)
+        }
+        if let tag, Self.tuning.namedIntro {
+            findings = Self.introByName(findings, sentences: sentences, tag: tag, showTitle: showTitle, log: &log)
         }
         findings = Self.plausible(findings, log: &log)
         findings = Self.vetoFalseAlarms(findings, sentences: sentences, falseAlarms: falseAlarms, inserted: inserted,
@@ -2186,6 +2193,36 @@ actor SegmentDetector {
             log.append("\(clock(f.start)) \(f.kind.rawValue) starts where the Reader hears the break, \(clock(out.start))")
             return out
         }
+    }
+
+    /// Pass 81 (`Tuning.namedIntro`): the opening, by its own words and the show's name. A line in the first two
+    /// minutes that names the show in an opener ("this is", "welcome to", "you're listening to", a network's "from
+    /// …, this is"), outside every other cut, and that the Reader gives at least 0.2 of being the opening, starts an
+    /// intro; it runs on over the lines right after it the Reader gives at least 0.25 (at most six, 45 s).
+    static func introByName(_ findings: [SegmentFinding], sentences: [Sentence], tag: [[Double]], showTitle: String,
+                            log: inout [String]) -> [SegmentFinding] {
+        let name = AdDetector.normalise(showTitle).replacingOccurrences(of: " ", with: "")
+        guard name.count >= 4, tag.count == sentences.count,
+              !findings.contains(where: { $0.kind == .intro && $0.start < 150 }) else { return findings }
+        func inside(_ i: Int) -> Bool { findings.contains { $0.firstSentence <= i && i <= $0.lastSentence } }
+        func opener(_ text: String) -> Bool {
+            let lower = text.lowercased()
+            let words = ["welcome to", "welcome back to", "you're listening to", "you are listening to", "this is"]
+            return words.contains { lower.contains($0) }
+                || lower.range(of: #"\bfrom [^.?!]{2,40}, (this is|it's)\b"#, options: .regularExpression) != nil
+        }
+        guard let i = sentences.indices.first(where: { i in
+            sentences[i].start < 120 && !inside(i) && tag[i].count > 4 && tag[i][4] >= 0.2 && opener(sentences[i].text)
+                && AdDetector.normalise(sentences[i].text).replacingOccurrences(of: " ", with: "").contains(name)
+        }) else { return findings }
+        var last = i
+        while last + 1 < sentences.count, last + 1 - i < 6, !inside(last + 1), tag[last + 1][4] >= 0.25,
+              sentences[last + 1].end - sentences[i].start <= 45 { last += 1 }
+        let intro = SegmentFinding(kind: .intro, start: sentences[i].start, end: sentences[last].end, sponsor: "",
+                                   confidence: 70, startConfidence: 60, endConfidence: 60,
+                                   firstSentence: i, lastSentence: last)
+        log.append("\(clock(intro.start)) intro by its words and the show's name, to \(clock(intro.end))")
+        return (findings + [intro]).sorted { $0.start < $1.start }
     }
 
     static func offersSomething(_ lower: String) -> Bool {

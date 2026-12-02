@@ -31,7 +31,8 @@ import UIKit
 /// and averages them (`ensemble`); together they take ~5 s for that episode.
 /// Swift and Python agree to 1e-6 on every sentence (`LAB_TAGDUMP`).
 ///
-/// Pass 81: the bundled reader is one Ettin-68M (a ModernBERT encoder: 19 layers, rotary positions, GeGLU, local
+/// Pass 81: the bundled reader is one Ettin-68M (labelled episodes, then distilled over 9,997 shows; a ModernBERT
+/// encoder: 19 layers, rotary positions, GeGLU, local
 /// ±64-token attention with every third layer global) reading 2,048 tokens at a time, with the same windows, side
 /// facts and head; its byte-level BPE tokenizer is `ByteBPE`. `TaggerWeights.bin` holds its config, encoder and
 /// tokenizer, `TaggerWeights.emb.bin` its token table (one file over 100 MB can't be pushed). It reads an hour of

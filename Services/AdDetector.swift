@@ -234,13 +234,15 @@ actor AdDetector {
     /// 6.3 → 3.9 s/h; 113 clean multi-genre episodes 62.8 → 66.6, show cut
     /// 6.9 → 5.1; his 11 test episodes 93.6 → 90.0 (inside the guardrail);
     /// Basic 93, Hard 96. Reader-only episodes are labelled again.
-    /// Pass 81: the Ettin Reader — one ModernBERT encoder (68 M parameters, 2,048-token windows, on the CPU) fine-tuned
-    /// on 4,580 labelled episodes from 2,203 shows (`build/p80`), replacing the ELECTRA pair — and the detector's cut
-    /// starts left to the Reader (`leadFloor`), sure reads kept without offer words (`readerSureAd`), app-store calls
-    /// to action and spot disclaimers, longer joke ads, and a crash in `completeShortReads` fixed. Measured by eval v2
-    /// (`build/p81/eval-v2.md`: 313 episodes of 198 shows no Reader trained on, operating point chosen out of sample):
-    /// ad seconds cut 84.5 → 91.9 % at no more show cut (6.5 → 6.4 s an hour), ads heard + 2 × show cut 34.2 → 23.9 s
-    /// an hour; Basic 93, Hard (version 6) 87 → 95. Reader-only episodes are labelled again.
+    /// Pass 81: the Ettin Reader — one ModernBERT encoder (68 M parameters, 2,048-token windows, on the CPU) trained on
+    /// 4,580 labelled episodes from 2,203 shows (`build/p80`) and then distilled from the two-Reader blend over 6,000
+    /// more shows of 18 genres (13,006 episodes, 9,997 shows in all), replacing the ELECTRA pair — and the detector's
+    /// cut starts left to the Reader (`leadFloor`), sure reads kept without offer words (`readerSureAd`), app-store calls
+    /// to action and spot disclaimers, longer joke ads, intros found by the show's name, and a crash in
+    /// `completeShortReads` fixed. Measured by eval v2 (`build/p81/eval-v2.md`: 313 episodes of 198 shows no Reader
+    /// trained on, operating point chosen out of sample): ad seconds cut 84.5 → 90.7 % with less of the show cut
+    /// (6.5 → 4.8 s an hour), ads heard + 2 × show cut 34.2 → 22.2 s an hour; Basic 93 → 98, Hard (version 6) 87 → 97.
+    /// Reader-only episodes are labelled again.
     static let version = 68
 
 

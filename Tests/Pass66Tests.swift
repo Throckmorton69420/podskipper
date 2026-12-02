@@ -155,8 +155,8 @@ final class Pass66Tests: XCTestCase {
     /// Basic 93, Hard 96 with one Hard break named wrong (16 of 17), as in
     /// the lab (`build/p68/bench-finalv4.txt`, `build/p71/bench-bundled.txt`).
     /// Pass 81: the samples are version 6 (Hard gained an inserted spot and two brand traps; finalv4 scores 87 there)
-    /// and the floors are rule v7's (`build/p81/eval-v2.md`); the Ettin Reader at its operating point gives Basic 93,
-    /// Hard 95 with no show line cut.
+    /// and the floors are rule v7's (`build/p81/eval-v2.md`); the Ettin Reader at its operating point gives Basic 98,
+    /// Hard 97 with no show line cut.
     func testTheReaderMeetsTheShipRuleFloorsOnBothSamples() async throws {
         try XCTSkipIf(SentenceTagger.identities().isEmpty, "this build has no reader")
         let basic = BenchSample.basic.report(cuts: ModelBench.podCuts(try await ModelBench.readerCuts(.basic)))
