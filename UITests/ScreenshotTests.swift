@@ -4117,6 +4117,8 @@ final class ScreenshotTests: XCTestCase {
             let select = app.buttons["model.cpu.select." + id].firstMatch
             XCTAssertTrue(select.exists)
             XCTAssertTrue(select.label.contains("Not downloaded"), select.label)
+            // Pass 82: the status badge.
+            XCTAssertTrue(select.label.hasSuffix("Not Downloaded"), select.label)
             XCTAssertFalse(app.buttons["model.test.cpu.\(id).basic"].firstMatch.exists, "\(id): tests before it is downloaded")
         }
         capture("p63-cpu-2-before-download")
@@ -4130,6 +4132,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(action.label.hasPrefix("Delete "), "Downloaded: the button offers Delete (\(action.label))")
         let select = app.buttons["model.cpu.select." + id].firstMatch
         XCTAssertTrue(select.label.contains("Ready"), select.label)
+        XCTAssertTrue(select.label.contains("On iPhone") && !select.label.contains("Not Downloaded"), select.label)
         let basic = app.buttons["model.test.cpu.\(id).basic"].firstMatch
         let hard = app.buttons["model.test.cpu.\(id).hard"].firstMatch
         XCTAssertTrue(reveal(basic), "A downloaded CPU model has its own Basic and Hard")
@@ -4995,9 +4998,21 @@ final class ScreenshotTests: XCTestCase {
         compare.tap()
         let disclosure = app.buttons["model.coreAI.disclosure"].firstMatch
         for _ in 0..<8 where !disclosure.isHittable { app.swipeUp() }
-        disclosure.tap()
+        // Pass 82: a scroll could stop with the toggle under the floating bottom bar (hittable, but the tap lands on
+        // the bar), depending on how tall the scoreboard above it is. Bring it into the upper part of the screen.
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<4 where (try? disclosure.snapshot().frame.maxY).map({ $0 > screen.height * 0.7 }) ?? false {
+            app.swipeUp(velocity: .slow)
+        }
+        // The list's open state is kept between launches (`compare.open.coreAI`), and the first tap after a scroll
+        // can be swallowed: open it only if closed, retrying the tap.
+        let firstRow = app.buttons["model.coreAI.download.qwen3-0.6b"]
+        settle(timeout: 1)
+        for _ in 0..<3 where !firstRow.waitForExistence(timeout: 2) { disclosure.tap() }
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 10))
+        settle(timeout: 1)
         let download = app.buttons["model.coreAI.download.qwen3-4b"].firstMatch
-        for _ in 0..<8 where !download.isHittable { app.swipeUp() }
+        for _ in 0..<16 where !download.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(download.isHittable)
         let original = download.frame.size
         download.tap()

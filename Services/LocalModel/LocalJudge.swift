@@ -452,9 +452,9 @@ actor LocalJudge {
         let system = plan.profile.system
         // Pass 31: each stretch numbered from 0, with its place in the
         // episode and the sponsors the notes name (`JudgePrompt.userLocal`).
-        let users = windows.map { JudgePrompt.userLocal(show: show, title: title, notes: notes, lines: lines,
-                                                         window: $0, spans: evidence, corrections: corrections,
-                                                         reminder: plan.profile.reminder) }
+        let users = windows.map { JudgePrompt.userLocal(profile: plan.profile, show: show, title: title, notes: notes,
+                                                         lines: lines, window: $0, spans: evidence,
+                                                         corrections: corrections) }
         let systemTokens = context.tokenizer.encode(text: system, addSpecialTokens: false).count
         // Pass 39: the run of tokens every part to be read starts with (the
         // rules and the episode header), read once and reused.
@@ -546,9 +546,9 @@ actor LocalJudge {
                     let middle = window.lowerBound + window.count / 2
                     for (h, half) in [window.lowerBound..<middle, middle..<window.upperBound].enumerated() {
                         status("Reading again in two halves · \(h + 1) of 2 · part \(index + 1) of \(total)")
-                        let prompt = JudgePrompt.userLocal(show: show, title: title, notes: notes, lines: lines,
-                                                           window: half, spans: evidence, corrections: corrections,
-                                                           reminder: plan.profile.reminder)
+                        let prompt = JudgePrompt.userLocal(profile: plan.profile, show: show, title: title,
+                                                           notes: notes, lines: lines, window: half, spans: evidence,
+                                                           corrections: corrections)
                         let got = try await read(half, prompt, held: true, "part \(index + 1) half \(h + 1)")
                         attemptLog.append(got.log(attempt: 2 + h))
                         if let halfParts = got.parts { collected += halfParts } else { failedHere.append(half) }
@@ -633,6 +633,8 @@ actor LocalJudge {
         case .compact, .compactListener, .compactTight: room = 4 * 60
         case .leanReasoned: room = 8 * 90
         case .candidate: room = 3 * 50
+        // Pass 82: nothing is written (the odds are read, `BlockScorer.listen`).
+        case .blocks: room = 0
         }
         return Swift.max(plan.answerCap, room + 16)
     }
@@ -687,10 +689,14 @@ actor LocalJudge {
         let started = Date.now
         var result = PartRead(held: grammar != nil)
         var answer = Answer()
+        // Pass 82: a block reading hears the stretch piece by piece (`BlockScorer.listen`).
+        let blocks = plan.profile.isBlocks && plan.blockMargin != nil ? JudgePrompt.listenPieces(lines: lines, window: window) : nil
         do {
             status("Reading · \(label) of \(total)")
             answer = try await ask(context: context, plan: plan, system: system, user: user,
-                                   grammar: grammar, events: events, prefix: prefix)
+                                   grammar: grammar, events: events, prefix: prefix, blocks: blocks)
+            // Pass 82: a block answer is read back as the usual list of parts (and saved that way).
+            answer.text = JudgePrompt.answerText(answer.text, profile: plan.profile, lines: lines, window: window)
             result.text = answer.text
             let raw = requireCompleteAnswer ? JudgePrompt.parseComplete(answer.text) : JudgePrompt.parse(answer.text)
             result.parts = raw.map { JudgePrompt.shifted($0, window: window, lines: lines, maxShare: plan.maxCutShare) }
@@ -708,7 +714,8 @@ actor LocalJudge {
             if await Self.mustWaitForScreen() { throw JudgeError.needsForeground }
             if let partial = error as? PartialAnswerError {
                 answer = partial.answer
-                result.text = partial.answer.text
+                answer.text = JudgePrompt.answerText(answer.text, profile: plan.profile, lines: lines, window: window)
+                result.text = answer.text
                 result.ranOutOfRoom = partial.ranOutOfRoom
                 result.failure = partial.ranOutOfRoom
                     ? "The answer ran out of room (\(Self.heldAnswerCap(plan)) tokens) before it was complete."
@@ -784,10 +791,11 @@ actor LocalJudge {
 
     /// One prompt, one answer.
     private func ask(context: ModelContext, plan: ModelPromptPlan, system: String, user: String,
-                     grammar: GuidedSetup?, events: AnswerEvents, prefix: PrefixPlan? = nil) async throws -> Answer {
+                     grammar: GuidedSetup?, events: AnswerEvents, prefix: PrefixPlan? = nil,
+                     blocks: [String]? = nil) async throws -> Answer {
         guard !SignedEntitlements.backgroundGPU else {
             return try await generateAnswer(context: context, plan: plan, system: system, user: user,
-                                            grammar: grammar, events: events, prefix: prefix)
+                                            grammar: grammar, events: events, prefix: prefix, blocks: blocks)
         }
         // Cancel during prefill too, before iOS takes the scene's background
         // snapshot. Previously foreground checks only ran between windows.
@@ -798,7 +806,7 @@ actor LocalJudge {
         defer { activeInferenceContext = nil }
         return try await InterruptibleOperation.run {
             try await self.generateActiveAnswer(plan: plan, system: system, user: user,
-                                                 grammar: grammar, events: events, prefix: prefix)
+                                                 grammar: grammar, events: events, prefix: prefix, blocks: blocks)
         } monitor: {
             for await _ in resignations.events {
                 try Task.checkCancellation()
@@ -809,10 +817,10 @@ actor LocalJudge {
     }
 
     private func generateActiveAnswer(plan: ModelPromptPlan, system: String, user: String, grammar: GuidedSetup?,
-                                      events: AnswerEvents, prefix: PrefixPlan?) async throws -> Answer {
+                                      events: AnswerEvents, prefix: PrefixPlan?, blocks: [String]?) async throws -> Answer {
         guard let context = activeInferenceContext else { throw CancellationError() }
         return try await generateAnswer(context: context, plan: plan, system: system, user: user,
-                                        grammar: grammar, events: events, prefix: prefix)
+                                        grammar: grammar, events: events, prefix: prefix, blocks: blocks)
     }
 
     /// Paces the read by heat (see `ThermalPacing`): a short rest between
@@ -857,8 +865,46 @@ actor LocalJudge {
         return LMInput(tokens: input.text.tokens.ndim == 2 ? joined.reshaped([1, -1]) : joined)
     }
 
+    /// Pass 82: `user` with its pieces (`JudgePrompt.userLocal(profile: .blocks)`) heard one at a time. The chat is
+    /// written out twice with a stand-in for the pieces; what the two share before and after is the head (rules,
+    /// show, episode) and the tail (the question and the answer's opening), each in the template's own tokens.
+    private static func listenAnswer(context: ModelContext, plan: ModelPromptPlan, system: String, user: String,
+                                     pieces: [String], margin: Float, events: AnswerEvents) async throws -> Answer {
+        guard let range = user.range(of: pieces.joined()) else { return Answer() }
+        func render(_ stand: String) async throws -> [Int] {
+            let prepared = try await context.processor.prepare(input: UserInput(
+                chat: [.system(system), .user(user.replacingCharacters(in: range, with: stand))],
+                additionalContext: ["enable_thinking": false]))
+            let closed = closingOpenThinkBlock(prepared, plan: plan, tokenizer: context.tokenizer)
+            return closed.text.tokens.reshaped([-1]).asArray(Int.self)
+                + context.tokenizer.encode(text: JudgePrompt.listenOpening, addSpecialTokens: false)
+        }
+        let a = try await render("APPLE ORCHARD"), b = try await render("ZEBRA CROSSING")
+        var head = 0
+        while head < min(a.count, b.count), a[head] == b[head] { head += 1 }
+        var tail = 0
+        while tail < min(a.count, b.count) - head, a[a.count - 1 - tail] == b[b.count - 1 - tail] { tail += 1 }
+        var answer = Answer()
+        let started = Date.now
+        let tokens = pieces.map { context.tokenizer.encode(text: $0, addSpecialTokens: false) }
+        let scored = try BlockScorer.listen(
+            head: Array(a[..<head]), blocks: tokens, tail: Array(a[(a.count - tail)...]),
+            model: context.model, tokenizer: context.tokenizer, step: prefillStep
+        ) { done in
+            events.wrote(done)
+            ThermalPacing.holdWhileCritical()
+        }
+        try Task.checkCancellation()
+        answer.promptTokens = head + tokens.reduce(0) { $0 + $1.count } + tail * pieces.count
+        answer.promptSeconds = Date.now.timeIntervalSince(started)
+        answer.generatedTokens = scored.count
+        answer.text = BlockScorer.answer(scored, margin: margin)
+        return answer
+    }
+
     private func generateAnswer(context: ModelContext, plan: ModelPromptPlan, system: String, user: String,
-                                grammar: GuidedSetup?, events: AnswerEvents, prefix: PrefixPlan? = nil) async throws -> Answer {
+                                grammar: GuidedSetup?, events: AnswerEvents, prefix: PrefixPlan? = nil,
+                                blocks: [String]? = nil) async throws -> Answer {
         context.model.train(false)
         // Pass 39: fixed 256-token chunks from the start (`.remainder`), so a
         // part read after the shared prefix is chunked exactly as the whole
@@ -874,6 +920,11 @@ actor LocalJudge {
                 // Thinking off where the template has a switch (the answer is
                 // short, and a reasoning model would otherwise spend the
                 // budget before answering); closed where it has none.
+                // Pass 82: the listener's block reading, decided from the model's odds (`BlockScorer.listen`).
+                if let blocks, let margin = plan.blockMargin {
+                    return try await Self.listenAnswer(context: context, plan: plan, system: system, user: user,
+                                                       pieces: blocks, margin: margin, events: events)
+                }
                 let prepared = try await context.processor.prepare(input: UserInput(
                     chat: [.system(system), .user(user)],
                     additionalContext: ["enable_thinking": false]))
@@ -883,7 +934,8 @@ actor LocalJudge {
                 // prose, Phi and Ministral fences, Llama the schema); the
                 // grammar-held answer needs no help.
                 let primed = grammar == nil && plan.primeAnswer
-                let whole = primed ? Self.appending(CoreAIPromptFormat.opening, to: closed, tokenizer: context.tokenizer) : closed
+                let opening = CoreAIPromptFormat.opening
+                let whole = primed ? Self.appending(opening, to: closed, tokenizer: context.tokenizer) : closed
                 var input = whole
                 // Pass 39: start from the shared prefix when this prompt
                 // begins with it; read it first if no part has yet.
@@ -978,7 +1030,7 @@ actor LocalJudge {
                 var gotInfo = false
                 let started = Date.now
                 var firstPiece: Date?
-                if primed { answer.text = CoreAIPromptFormat.opening }
+                if primed { answer.text = opening }
                 for await item in stream {
                     switch item {
                     case .chunk(let piece):

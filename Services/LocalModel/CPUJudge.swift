@@ -92,7 +92,7 @@ actor CPUJudge {
         let model = chosen ?? CPUReading.selected
         #if canImport(LlamaCPU)
         guard model.isDownloaded else { throw CPUError.unavailable(model.twin.name) }
-        let plan = ModelPromptPlan.plan(for: model.twin, folder: nil)
+        let plan = ModelPromptPlan.cpu(model)
         var stats = JudgeStats(model: model.name)
         guard !lines.isEmpty else { return JudgeReport(parts: [], failedLines: [], stats: stats) }
         status("Loading \(model.name)")

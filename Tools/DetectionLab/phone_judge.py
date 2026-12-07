@@ -72,7 +72,13 @@ def main():
     labels = phone_eval.load_labels()
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, spec.replace(":", "-") + ".cuts.json")
+    # Pass 82: LAB_MARGINS ("0,1.5,3") scores each window once and keeps a cuts file per margin, <spec>@<m>.cuts.json.
+    margins = [m for m in os.environ.get("LAB_MARGINS", "").split(",") if m] if os.environ.get("LAB_SCORED") == "1" else []
+    paths = {m: os.path.join(out, spec.replace(":", "-") + f"@{float(m)}.cuts.json") for m in margins}
+    if margins:
+        path = paths[margins[0]]
     done = json.load(open(path)) if os.path.exists(path) else {}
+    every = {m: (json.load(open(p)) if os.path.exists(p) else {}) for m, p in paths.items()}
     for idx, e in enumerate(d["episodes"]):
         if e["guid"] not in labels or (only and e["guid"] not in only) or e["guid"] in done:
             continue
@@ -85,11 +91,24 @@ def main():
         tmp = os.path.join(out, "part.json")
         env = dict(os.environ, LAB_ONLY=",".join(f"{a:.2f}-{b:.2f}" for a, b in spans), LAB_VARIANT=variant,
                    LAB_OUT=tmp)
+        # Pass 82: a scored block run keeps every block's odds, per episode (`model_lab_margin.py`).
+        if os.environ.get("LAB_SCORED") == "1":
+            os.makedirs(os.path.join(out, spec.replace(":", "-") + ".blocks"), exist_ok=True)
+            env["LAB_BLOCKS"] = os.path.join(out, spec.replace(":", "-") + ".blocks", e["guid"].replace("/", "_") + ".json")
+        # Pass 82: LAB_REPLAY_DIR reads an earlier scored run's odds back (no new reading; more margins).
+        if os.environ.get("LAB_REPLAY_DIR"):
+            env["LAB_REPLAY"] = os.path.join(os.environ["LAB_REPLAY_DIR"], e["guid"].replace("/", "_") + ".json")
         r = subprocess.run([LAB, model, results, str(idx), "judge"], env=env, capture_output=True, text=True)
         if r.returncode != 0:
             print(e["title"][:40], "failed:", r.stderr[-400:])
             continue
         print(e["title"][:40], "·", r.stdout.strip().splitlines()[-1])
+        if margins:
+            for m in margins:
+                cuts = json.load(open(tmp if len(margins) == 1 else tmp.replace(".json", f"@{float(m)}.json")))
+                every[m][e["guid"]] = {f"{ENGINE} {spec}@{float(m)}": [[float(c[0]), float(c[1]), c[2]] for c in cuts]}
+                json.dump(every[m], open(paths[m], "w"))
+            continue
         cuts = json.load(open(tmp))
         done[e["guid"]] = {f"{ENGINE} {spec}": [[float(c[0]), float(c[1]), c[2]] for c in cuts]}
         json.dump(done, open(path, "w"))

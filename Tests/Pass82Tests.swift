@@ -313,3 +313,253 @@ final class Pass82DetectorTests: XCTestCase {
                        log.joined(separator: "\n"))
     }
 }
+
+/// Pass 82 P5 (his Pass 82 request): Compare Models' status badges and the Alone/Checked tiles.
+final class Pass82CompareTests: XCTestCase {
+    private func state(downloaded: Bool, local: Bool? = nil, compatible: Bool = true, heavy: Bool = false,
+                       enabled: Bool = true, downloading: Bool = false, importing: Bool = false,
+                       onDrive: Bool = false, compiled: Bool = false) -> ModelRowState {
+        ModelRowState.make(downloaded: downloaded, local: local ?? downloaded, compatible: compatible, heavy: heavy,
+                           enabled: enabled, downloading: downloading, removing: false, importing: importing,
+                           inUse: false, onDrive: onDrive, anotherDownload: false, unsupported: nil, compiled: compiled)
+    }
+
+    func testEveryPlaceAModelCanBeHasItsBadge() {
+        XCTAssertEqual(state(downloaded: false).badges, [.notDownloaded])
+        XCTAssertEqual(state(downloaded: false, onDrive: true).badges, [.onDrive, .notDownloaded])
+        XCTAssertEqual(state(downloaded: true).badges, [.onIPhone])
+        // A Core AI model compiled on a Mac, copied in.
+        XCTAssertEqual(state(downloaded: true, compiled: true).badges, [.onIPhone, .compiled])
+        // Read straight from the drive's compiled copy: compiled, on the drive, not on the iPhone.
+        XCTAssertEqual(state(downloaded: true, local: false, compiled: true).badges, [.compiled, .onDrive])
+        // A copy on the iPhone and another on the drive.
+        XCTAssertEqual(state(downloaded: true, onDrive: true).badges, [.onIPhone, .onDrive])
+    }
+
+    func testOffHeavyAndUnsupportedAreSaid() {
+        XCTAssertEqual(state(downloaded: true, enabled: false).badges, [.onIPhone, .turnedOff])
+        XCTAssertEqual(state(downloaded: false, heavy: true).badges, [.notDownloaded, .heavy])
+        XCTAssertEqual(state(downloaded: false, compatible: false).badges, [.notDownloaded, .unsupported])
+        // A model that can't run here is never called Off: it can't be turned on.
+        XCTAssertFalse(state(downloaded: true, compatible: false, enabled: false).badges.contains(.turnedOff))
+    }
+
+    func testATransferInProgressIsNotNotDownloaded() {
+        XCTAssertEqual(state(downloaded: false, downloading: true).badges, [.downloading])
+        XCTAssertEqual(state(downloaded: false, importing: true, onDrive: true).badges, [.importing, .onDrive])
+    }
+
+    func testEveryBadgeHasPlainWordsAndASymbol() {
+        for badge in ModelBadge.allCases {
+            XCTAssertFalse(badge.title.isEmpty)
+            XCTAssertFalse(badge.symbol.isEmpty)
+        }
+        XCTAssertEqual(Set(ModelBadge.allCases.map(\.title)).count, ModelBadge.allCases.count)
+        XCTAssertEqual([ModelBadge.onIPhone, .compiled, .onDrive, .notDownloaded].map(\.title),
+                       ["On iPhone", "Compiled", "On Drive", "Not Downloaded"])
+    }
+
+    func testTheTwoTilesComeFromTheSameTest() {
+        var row = Scoreboard.Row(id: "m", name: "Model")
+        row.test = 71; row.testAlone = 12; row.hard = 0.9; row.hardRaw = 0.4
+        XCTAssertEqual(row.headlineSource, "Test")
+        XCTAssertEqual(row.headline, "12")
+        XCTAssertEqual(row.checked, "71")
+        // No Alone on the Test: Hard's pair, not Hard alone beside the Test checked.
+        row.testAlone = nil
+        XCTAssertEqual(row.headlineSource, "Hard")
+        XCTAssertEqual(row.headline, "40")
+        XCTAssertEqual(row.checked, "90")
+    }
+
+    func testAFinderNothingChecksHasOneTile() {
+        var row = Scoreboard.Row(id: "reader", name: "Reader", isReader: true, isUnchecked: true)
+        row.test = 88
+        XCTAssertEqual(row.headline, "88")
+        XCTAssertNil(row.checkedValue)
+    }
+}
+
+/// Pass 82 P4 (his Pass 82 request): every model in every catalog is asked a way chosen for it, never the generic plan.
+final class Pass82PromptPlanTests: XCTestCase {
+    /// coreai-kit's built-in chat models (`ModelCatalog.builtin`, kind .chat), which simulator builds don't link.
+    static let coreAIChat: [(id: String, name: String)] = [
+        ("qwen3-0.6b", "Qwen3 0.6B"), ("qwen3-4b", "Qwen3 4B"), ("mistral-7b-v0.3", "Mistral 7B v0.3"),
+        ("gemma-3-4b-it", "Gemma 3 4B"), ("qwen3.5-0.8b", "Qwen3.5 0.8B"), ("qwen3.5-2b", "Qwen3.5 2B"),
+        ("youtu-llm-2b", "Youtu-LLM 2B"), ("lfm2.5-1.2b", "LFM2.5 1.2B"), ("lfm2.5-2.6b", "LFM2.5 2.6B"),
+        ("granite-4.0-h-1b", "Granite 4.0-H 1B"), ("nemotron-3-nano-4b", "Nemotron-3-Nano 4B"),
+        ("minicpm5-1b", "MiniCPM5 1B"), ("minicpm5-2b", "MiniCPM5 2B"), ("nanbeige4.1-3b", "Nanbeige4.1 3B"),
+        ("nanbeige4.2-3b", "Nanbeige4.2 3B"), ("qwen3-8b", "Qwen3 8B"), ("gemma-3-12b-it", "Gemma 3 12B"),
+        ("qwen3.6-35b-a3b", "Qwen3.6-35B-A3B (MoE)"), ("qwen3.6-27b", "Qwen3.6-27B (dense)"),
+        ("qwen3.8-27b", "Qwen3.8-27B (dense)"), ("glm-4.7-flash", "GLM-4.7-Flash (MoE+MLA)"),
+        ("lfm2.5-8b-a1b", "LFM2.5-8B-A1B (MoE)"), ("gemma-4-12b", "Gemma 4 12B"), ("gemma-4-31b", "Gemma 4 31B"),
+        ("gemma-4-e2b", "Gemma 4 E2B"), ("gemma-4-e4b", "Gemma 4 E4B"),
+    ]
+
+    func testEveryMLXModelHasAPlanOfItsOwn() {
+        for spec in LocalModelSpec.all {
+            let plan = ModelPromptPlan.plan(for: spec, folder: nil)
+            XCTAssertFalse(plan.isFallback, "\(spec.id) fell to the generic plan (\(plan.family))")
+        }
+    }
+
+    func testEveryCPUModelHasAPlanOfItsOwn() {
+        for model in CPUReading.catalog {
+            let plan = ModelPromptPlan.cpu(model)
+            XCTAssertFalse(plan.isFallback, "\(model.id) fell to the generic plan (\(plan.family))")
+        }
+    }
+
+    func testEveryCoreAIModelHasAPlanOfItsOwn() {
+        let all = Self.coreAIChat + CoreAIExtraModels.list.map { (id: $0.id, name: $0.name) }
+        for model in all {
+            for context in [2_047, 4_096, 32_768] {
+                let plan = ModelPromptPlan.coreAI(id: model.id, name: model.name, template: "", context: context)
+                XCTAssertFalse(plan.isFallback, "\(model.id) at \(context) fell to the generic plan (\(plan.family))")
+            }
+        }
+        // Mistral 7B is Mistral, not Ministral.
+        XCTAssertEqual(ModelPromptPlan.coreAI(id: "mistral-7b-v0.3", name: "Mistral 7B v0.3", template: "", context: 4_096).family, "Mistral")
+    }
+
+    func testAnUnknownModelIsMarkedAsTheGenericPlan() {
+        let plan = ModelPromptPlan.plan(id: "someone/brand-new-7b", modelType: "", template: "", downloadBytes: 0)
+        XCTAssertTrue(plan.isFallback)
+    }
+}
+
+/// Pass 82 P4: the listener's block reading — what the model hears, and how its odds become the usual answer.
+final class Pass82BlockReadingTests: XCTestCase {
+    private func lines(_ count: Int, every seconds: Double = 5, text: (Int) -> String = { "Line \($0)." }) -> [TimedLine] {
+        (0..<count).map { TimedLine(text: text($0), start: Double($0) * seconds, end: Double($0 + 1) * seconds) }
+    }
+
+    func testAStretchIsCutIntoBlocksOfAbout20Seconds() {
+        let all = lines(20)
+        let blocks = JudgePrompt.blocks(lines: all, window: 2..<20)
+        XCTAssertEqual(blocks.first, 2..<6)
+        XCTAssertEqual(blocks.flatMap { Array($0) }, Array(2..<20), "every line in exactly one block, in order")
+        XCTAssertTrue(blocks.allSatisfy { $0.count <= JudgePrompt.blockMaxLines })
+        // Short lines: at most six to a block.
+        XCTAssertTrue(JudgePrompt.blocks(lines: lines(30, every: 1), window: 0..<30).allSatisfy { $0.count == 6 })
+    }
+
+    func testTheListenerHearsEachBlockWithItsTimeAndNoNumbers() {
+        let all = lines(12, text: { "Sentence \($0) here." })
+        let user = JudgePrompt.userLocal(profile: .blocks, show: "Show", title: "Ep", notes: "", lines: all,
+                                         window: 0..<12, spans: [])
+        let pieces = JudgePrompt.listenPieces(lines: all, window: 0..<12)
+        XCTAssertEqual(pieces.count, 3)
+        XCTAssertTrue(pieces[1].hasPrefix("[0 min] Sentence 4 here."), pieces[1])
+        // The pieces sit in the message joined as they are, so the reader can find and replace them.
+        XCTAssertNotNil(user.range(of: pieces.joined()))
+        XCTAssertTrue(user.hasSuffix(JudgePrompt.listenQuestion))
+        XCTAssertFalse(user.contains("b0"), "no block numbers")
+        XCTAssertEqual(JudgePrompt.Profile.blocks.system, JudgePrompt.listenRules)
+    }
+
+    func testTheOddsBecomeWordsAtTheMargin() {
+        let show = BlockScorer.Block(logProbs: [-0.1, -3, -5, -6, -7])
+        let close = BlockScorer.Block(logProbs: [-1.0, -0.6, -5, -6, -7])   // "ad" by 0.4
+        let plug = BlockScorer.Block(logProbs: [-4, -5, -6, -0.2, -7])      // "plug" by 3.8
+        XCTAssertEqual(close.margin, 0.4, accuracy: 1e-5)
+        XCTAssertEqual(BlockScorer.answer([show, close, plug], margin: 0),
+                       #"{"b0": "show", "b1": "ad", "b2": "plug"}"#)
+        XCTAssertEqual(BlockScorer.answer([show, close, plug], margin: 1),
+                       #"{"b0": "show", "b1": "show", "b2": "plug"}"#)
+        // Below zero a block "show" leads can still be cut.
+        XCTAssertEqual(BlockScorer.answer([close], margin: -1), #"{"b0": "ad"}"#)
+    }
+
+    func testRunsOfBlocksBecomePartsWithStretchLineNumbers() throws {
+        let all = lines(40)
+        let window = 4..<40
+        let blocks = JudgePrompt.blocks(lines: all, window: window)
+        var words = Array(repeating: "show", count: blocks.count)
+        words[2] = "ad"; words[3] = "ad"; words[5] = "theme"
+        let answer = "{" + words.enumerated().map { "\"b\($0.offset)\": \"\($0.element)\"" }.joined(separator: ", ") + "}"
+        let text = try XCTUnwrap(JudgePrompt.answerText(answer, profile: .blocks, lines: all, window: window))
+        let parts = try XCTUnwrap(JudgePrompt.parse(text))
+        // The two "ad" blocks are one part; a theme in the first five minutes is the intro.
+        XCTAssertEqual(parts.count, 2)
+        XCTAssertEqual(parts[0].label, .paidAd)
+        XCTAssertEqual(parts[0].firstLine, blocks[2].lowerBound - window.lowerBound)
+        XCTAssertEqual(parts[0].lastLine, blocks[3].upperBound - 1 - window.lowerBound)
+        XCTAssertEqual(parts[1].label, .intro)
+        // Any other profile's answer is left as written.
+        XCTAssertEqual(JudgePrompt.answerText(answer, profile: .lean, lines: all, window: window), answer)
+    }
+
+    func testOnlyMLXGetsTheBlockReading() {
+        for model in CPUReading.catalog {
+            XCTAssertNotEqual(ModelPromptPlan.cpu(model).profile, .blocks, model.id)
+            XCTAssertNil(ModelPromptPlan.cpu(model).blockMargin, model.id)
+        }
+        for model in Pass82PromptPlanTests.coreAIChat {
+            let plan = ModelPromptPlan.coreAI(id: model.id, name: model.name, template: "", context: 4_096)
+            XCTAssertNotEqual(plan.profile, .blocks, model.id)
+            XCTAssertNil(plan.blockMargin, model.id)
+        }
+        for spec in LocalModelSpec.all {
+            let plan = ModelPromptPlan.plan(for: spec, folder: nil)
+            XCTAssertEqual(plan.profile == .blocks, plan.blockMargin != nil, "\(spec.id): a block plan reads odds, and only it")
+        }
+    }
+}
+
+/// Pass 82 P5: a model's latest Basic or Hard result as a headline and one block of details.
+final class Pass82LatestLineTests: XCTestCase {
+    private func quality(cut: Double) -> PodTestScore.Quality {
+        PodTestScore.Quality(skippable: 300, heard: 300 * (1 - cut), showSeconds: 900, showSecondsCut: 0,
+                             breaks: 1, breaksFound: 1, edgesChecked: 2, edgesRight: 2, kindsChecked: 1, kindsRight: 1)
+    }
+
+    func testTheScoresLeadAndTheSamePartsAreSaidOnce() {
+        var result = BenchResult(engine: "m", name: "M", sample: .basic, date: .now, score: 0.91, readTPS: 492, seconds: 14)
+        result.rawScore = 0.4
+        result.rawQuality = quality(cut: 0.5); result.quality = quality(cut: 0.5)
+        let parts = BenchLatestLine.parts(result, lastScored: nil)
+        XCTAssertEqual(parts.headline, "\(BenchSample.basic.title) · Alone 40% · Checked 91%")
+        XCTAssertTrue(parts.detail.hasPrefix("14 s · 492 tok/s · "), parts.detail)
+        XCTAssertFalse(parts.detail.contains("Alone:"), "the same parts alone and checked are said once")
+        // Different parts: both, each named.
+        result.quality = quality(cut: 1)
+        let both = BenchLatestLine.parts(result, lastScored: nil).detail
+        XCTAssertTrue(both.contains("Alone: ") && both.contains("Checked: "), both)
+    }
+
+    func testAFailureSaysWhatWentWrongAndTheLastScore() {
+        let failed = BenchResult(engine: "m", name: "M", sample: .hard, date: .now, score: nil, error: "Load failed")
+        let last = BenchResult(engine: "m", name: "M", sample: .hard, date: .now, score: 0.8)
+        let parts = BenchLatestLine.parts(failed, lastScored: last)
+        XCTAssertTrue(parts.headline.hasPrefix(BenchSample.hard.title + " · "), parts.headline)
+        XCTAssertTrue(parts.detail.contains("Load failed") && parts.detail.contains("Last score: 80%"), parts.detail)
+    }
+}
+
+/// Pass 82 P4: which MLX families hear the stretch block by block, and at what margin.
+final class Pass82BlockFamilyTests: XCTestCase {
+    func testTheFamiliesItHelpedReadBlocksFromTheirOdds() {
+        for spec in [LocalModelSpec.miniCPM5_1B, .miniCPM5_2B] {
+            let plan = ModelPromptPlan.plan(for: spec, folder: nil)
+            XCTAssertEqual(plan.profile, .blocks, spec.name)
+            XCTAssertEqual(plan.blockMargin, ModelPromptPlan.blockReading(family: plan.family, billions: plan.billions ?? 0)?.margin)
+            XCTAssertTrue(plan.identity.contains("|margin "), "a saved answer is reused only at the same margin")
+            XCTAssertTrue(plan.summary.contains("20 seconds at a time"), plan.summary)
+        }
+        XCTAssertEqual(ModelPromptPlan.plan(for: .miniCPM5_1B, folder: nil).blockMargin, -0.5)
+        XCTAssertEqual(ModelPromptPlan.plan(for: .miniCPM5_2B, folder: nil).blockMargin, -1.0)
+    }
+
+    func testTheOtherFamiliesKeepTheirPlans() {
+        XCTAssertEqual(ModelPromptPlan.plan(for: .qwen35_4B, folder: nil).profile, .listener)
+        // Swept in the lab and left on their own plans (no better than chance, or not on the held-out episodes).
+        for spec in [LocalModelSpec.lfm25_350M, .qwen35_2B, .granite1B, .ternaryBonsai1_7B, .llama32_3B] {
+            XCTAssertNotEqual(ModelPromptPlan.plan(for: spec, folder: nil).profile, .blocks, spec.name)
+            XCTAssertNil(ModelPromptPlan.plan(for: spec, folder: nil).blockMargin, spec.name)
+        }
+        XCTAssertNotEqual(ModelPromptPlan.plan(for: .qwen35_4B, folder: nil).profile, .blocks)
+        // The same families on Core AI keep theirs: no odds to read there.
+        XCTAssertNotEqual(ModelPromptPlan.coreAI(id: "minicpm5-1b", name: "MiniCPM5 1B", template: "", context: 2_047).profile, .blocks)
+    }
+}

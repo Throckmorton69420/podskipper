@@ -199,6 +199,19 @@ Hard rules:
         /// 6–36 % with the other rules, 94 % with these; on Hard it finds half the breaks (27 %) and cuts none of the show.
         case guided
 
+        /// Pass 82: for the small models no wording of the line-range answer helped. On 25 of his labelled
+        /// episodes in the Mac lab (`build/p82/models`) LFM2.5 350M, MiniCPM5 1B and Granite 4.0-H 1B missed 201–225
+        /// of 215–228 breaks with the lean rules *and* the guided ones, and Ternary Bonsai 1.7B cut 177–263 s of the
+        /// show an hour: they cannot count lines, and restate the stretch or answer empty. Here nothing is written:
+        /// the model hears the stretch a block of about 20 s at a time (`blocks(lines:window:)`, `listenRules`) and
+        /// after each block its odds for one word — show, ad, promo, plug or theme — are read (`BlockScorer.listen`,
+        /// MLX only); a block is something to skip when that beats "show" by the plan's margin. Runs of blocks
+        /// become parts (`blockAnswer`) and then pass the same checks as any answer. (Numbering the blocks and asking
+        /// for every block's word in one answer failed: the small models' odds told ads from the show no better than
+        /// chance, AUC 0.50–0.53, held to a grammar or not.) Of seven small families swept, it helped MiniCPM5 1B
+        /// and 2B on episodes it wasn't tuned on; the rest keep their plans (`ModelPromptPlan.blockReading`).
+        case blocks
+
         /// Prompt context below this gets the compact rules (and below
         /// ~1,200 tokens the candidate rules).
         static func forContext(_ tokens: Int) -> Profile {
@@ -222,6 +235,7 @@ Hard rules:
             // answer is held to the form by the grammar), no MOCK_AD label —
             // with either added it found fewer breaks in the lab.
             case .guided: return JudgePrompt.guidedRules
+            case .blocks: return JudgePrompt.listenRules
             }
         }
         /// Pass 43: said after the stretch, where a small model reads it last.
@@ -233,17 +247,22 @@ Hard rules:
         var schema: String {
             switch self {
             case .full: return JudgePrompt.schema
-            case .lean, .listener, .listenerEdges, .guided: return JudgePrompt.leanSchema(maxParts: 8)
+            // `.blocks` is never generated (its odds are read, `BlockScorer`): the lean schema stands in.
+            case .lean, .listener, .listenerEdges, .guided, .blocks: return JudgePrompt.leanSchema(maxParts: 8)
             case .compact, .compactListener, .compactTight: return JudgePrompt.leanSchema(maxParts: 4)
             case .leanReasoned: return JudgePrompt.reasonedSchema(maxParts: 8)
             case .candidate: return JudgePrompt.candidateSchema(maxParts: 3)
             }
         }
+        /// Pass 82: read a block at a time from the model's odds (`BlockScorer.listen`), not written.
+        var isBlocks: Bool { self == .blocks }
         /// Tokens kept free for the answer.
         var answerTokens: Int {
             switch self {
             case .full: return 640
             case .lean, .listener, .listenerEdges, .guided: return 320
+            // One word a block, read from the odds; nothing is written.
+            case .blocks: return JudgePrompt.maxBlocks
             // Pass 64 (his 13 Nov export: Core AI Mistral 7B v0.3 and LFM2.5
             // 1.2B stopped on Hard at "its 170-token answer limit"): room
             // for a whole list. Core AI's 1,024-token bundles take less
@@ -255,14 +274,14 @@ Hard rules:
         }
         var notesLimit: Int {
             switch self {
-            case .candidate: return 0
+            case .candidate, .blocks: return 0
             case .compact, .compactListener, .compactTight: return 300
             default: return 900
             }
         }
         var correctionsLimit: Int {
             switch self {
-            case .candidate: return 160
+            case .candidate, .blocks: return 160
             case .compact, .compactListener, .compactTight: return 300
             default: return 1_200
             }
@@ -364,6 +383,125 @@ How to answer: go through the lines from the first to the last. Each time someth
 """#
 
     static let guidedReminder = "Now list every ad, plug, intro, outro or credits in the lines above, in order, one entry each from its first line to its last line. Leave the conversation out."
+
+    // MARK: Pass 82 — blocks, for the small models
+
+    /// `Profile.blocks`' rules: what each word means, the one confusion small models make (a brand in conversation),
+    /// and that most blocks are the show. No labels with underscores, no line numbers, no JSON to copy.
+    /// Pass 82: the listener's form of the block answer (`BlockScorer.listen`): the stretch is heard a block at a
+    /// time, and after each block the model says what the block it just heard was. Nothing is numbered, so a small
+    /// model never has to find "b7" again far up the prompt (read that way, MiniCPM5 1B and LFM2.5 350M told ads
+    /// from the show no better than chance).
+    static let listenRules = #"""
+You help a podcast app skip advertising. You hear a podcast a little at a time, about 20 seconds at once. After each new piece, say what the piece you just heard was, with one word:
+- ad: paid advertising. A sponsor read or a recorded spot: "this episode is brought to you by", "support for this show comes from", "our sponsor", an offer, a discount, a promo code, a web address to visit, "terms apply".
+- promo: an advertisement for another podcast or radio show.
+- plug: the hosts or the guest promoting their own things: tour dates, tickets, a special, a book, Patreon, merch, their website or socials, "subscribe", "rate and review".
+- theme: the produced opening or closing: theme music, an announcer, a network name, production credits ("produced by", "edited by").
+- show: everything else. The hosts and guests talking, telling stories and joking is the show, even when they name a brand, a product or a website in passing.
+Most pieces are show.
+"""#
+
+    static let listenQuestion = "What was the last piece you heard, just above? One word: show, ad, promo, plug or theme."
+    static let listenOpening = "{\"piece\": \""
+
+    /// One block as the listener hears it: its time in the episode, then its words.
+    static func listenBlock(lines: [TimedLine], block: Range<Int>) -> String {
+        "[" + clock(lines[block.lowerBound].start) + "] "
+            + lines[block].map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " ") + "\n"
+    }
+
+    /// The words a block can be, as the answer writes them.
+    static let blockWords = ["show", "ad", "promo", "plug", "theme"]
+
+    /// The most blocks one stretch may hold (the answer's room is planned for it; a longer stretch is read in parts).
+    static let maxBlocks = 48
+    /// A block ends once it lasts this long, or holds `blockMaxLines` lines.
+    static let blockSeconds = 20.0
+    static let blockMaxLines = 6
+
+    /// Pass 82: a stretch cut into blocks of about `blockSeconds` (at most `blockMaxLines` lines), as episode line
+    /// ranges. The same lines and window always give the same blocks, so an answer is read back without being stored.
+    static func blocks(lines: [TimedLine], window: Range<Int>) -> [Range<Int>] {
+        guard !window.isEmpty, window.upperBound <= lines.count else { return [] }
+        var out: [Range<Int>] = []
+        var start = window.lowerBound
+        for i in window {
+            let length = lines[i].end - lines[start].start
+            if i + 1 == window.upperBound || length >= blockSeconds || i + 1 - start >= blockMaxLines {
+                out.append(start..<(i + 1))
+                start = i + 1
+            }
+        }
+        return out
+    }
+
+    /// Pass 82: a block answer read back as the usual answer, `{"parts":[…]}` with stretch-local line numbers: each
+    /// run of blocks given the same word other than "show" is one part, from its first block's first line to its last
+    /// block's last line. A run of "theme" in the episode's first five minutes is the intro, in its last five the
+    /// outro; elsewhere it is left alone. Nil when the answer names no block (it is not a block answer); an answer cut
+    /// short is read as far as it goes.
+    static func blockAnswer(_ answer: String, lines: [TimedLine], window: Range<Int>) -> String? {
+        let blocks = blocks(lines: lines, window: window)
+        guard !blocks.isEmpty, let regex = try? NSRegularExpression(pattern: #""b(\d+)"\s*:\s*"([a-zA-Z]+)""#) else { return nil }
+        let ns = answer as NSString
+        var words = [String?](repeating: nil, count: blocks.count)
+        var named = 0
+        for m in regex.matches(in: answer, range: NSRange(location: 0, length: ns.length)) {
+            guard let n = Int(ns.substring(with: m.range(at: 1))), n < blocks.count else { continue }
+            words[n] = ns.substring(with: m.range(at: 2)).lowercased()
+            named += 1
+        }
+        guard named > 0 else { return nil }
+        let end = lines.last?.end ?? 0
+        func label(_ word: String, block: Range<Int>) -> String? {
+            switch word {
+            case "ad": return "PAID_AD"
+            case "promo": return "NETWORK_PROMO"
+            case "plug": return "SELF_PROMO"
+            case "theme":
+                if lines[block.lowerBound].start < 300 { return "INTRO" }
+                if lines[block.upperBound - 1].end > end - 300 { return "OUTRO" }
+                return nil
+            default: return nil
+            }
+        }
+        var parts: [String] = []
+        var n = 0
+        while n < blocks.count {
+            guard let word = words[n], let name = label(word, block: blocks[n]) else { n += 1; continue }
+            var last = n
+            while last + 1 < blocks.count, words[last + 1] == word, label(word, block: blocks[last + 1]) == name { last += 1 }
+            let first = blocks[n].lowerBound - window.lowerBound, final = blocks[last].upperBound - 1 - window.lowerBound
+            parts.append(#"{"first_line":\#(first),"last_line":\#(final),"label":"\#(name)","sponsor":"","funny":false}"#)
+            n = last + 1
+        }
+        return #"{"parts":["# + parts.joined(separator: ",") + "]}"
+    }
+
+    /// The user message for one stretch in `profile`'s form: heard block by block for `.blocks` (`listenPieces`, the
+    /// pieces joined in place, so `BlockScorer.listen` can find them), numbered lines otherwise.
+    static func userLocal(profile: Profile, show: String, title: String, notes: String, lines: [TimedLine],
+                          window: Range<Int>, spans: [EvidenceSpan], corrections: String = "") -> String {
+        guard profile.isBlocks else {
+            return userLocal(show: show, title: title, notes: notes, lines: lines, window: window, spans: spans,
+                             corrections: corrections, reminder: profile.reminder)
+        }
+        return userHeader(show: show, title: title, notes: notes, corrections: corrections)
+            + listenTranscript + listenPieces(lines: lines, window: window).joined() + "\n\n" + listenQuestion
+    }
+
+    /// Pass 82: the stretch as the listener hears it, one piece a block.
+    static func listenPieces(lines: [TimedLine], window: Range<Int>) -> [String] {
+        blocks(lines: lines, window: window).map { listenBlock(lines: lines, block: $0) }
+    }
+    static let listenTranscript = "\nTranscript:\n"
+
+    /// The model's answer as the usual parts answer: a block answer is read back (`blockAnswer`), any other is as written.
+    static func answerText(_ answer: String, profile: Profile, lines: [TimedLine], window: Range<Int>) -> String {
+        guard profile.isBlocks else { return answer }
+        return blockAnswer(answer, lines: lines, window: window) ?? answer
+    }
 
     static let tightReminder = #"List each ad, plug, intro or outro in the lines above, from its first to its last line only; the conversation around it is the show. If there are none, answer {"parts":[]}."#
 

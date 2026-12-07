@@ -136,6 +136,7 @@ struct ModelCatalogContent: View {
                            CoreAIStability.summary(for: entry.id), preparedNote(entry), entry.portableNote, entry.memoryNote, entry.canRun ? entry.readsAtATime : nil]
                         .compactMap { $0 }.joined(separator: " ").nilIfEmpty,
                     onPhone: coreAI.isOnPhone(entry), drive: driveCompiled, drivePortable: drivePortable,
+                    compiled: compiled != nil || fromDrive,
                     target: ModelImportTarget(kind: .coreAI, modelID: entry.id, name: entry.name,
                                               bundlePath: entry.revision.flatMap { r in entry.variant.map { entry.repo + "/" + r + "/" + $0 } },
                                               bundleTail: entry.revision.flatMap { r in entry.variant.map { r + "/" + $0 } },
@@ -308,7 +309,7 @@ struct ModelCatalogContent: View {
 
     /// How a CPU model is asked, with the stretch the processor is shown at a time.
     private static func howAsked(_ model: CPUModel) -> String {
-        let plan = ModelPromptPlan.plan(for: model.twin, folder: nil)
+        let plan = ModelPromptPlan.cpu(model)
         return plan.summary(stretch: CPUJudge.windowTokens(plan))
     }
 
@@ -357,7 +358,8 @@ struct ModelCatalogContent: View {
                      downloaded: Bool, compatible: Bool, heavy: Bool = false, selected: Bool, downloading: Bool, removing: Bool,
                      inUse: Bool, unsupported: String?, note: String?,
                      onPhone: Bool? = nil, drive: ExternalModelInventory.Item? = nil,
-                     drivePortable: ExternalModelInventory.Item? = nil, target: ModelImportTarget, extra: AnyView? = nil,
+                     drivePortable: ExternalModelInventory.Item? = nil, compiled: Bool = false,
+                     target: ModelImportTarget, extra: AnyView? = nil,
                      select: @escaping () -> Bool, download: @escaping () -> Void,
                      test: @escaping (BenchSample) -> Void) -> some View {
         let enabled = bench.isEnabled(benchmarkID)
@@ -370,7 +372,7 @@ struct ModelCatalogContent: View {
         let state = ModelRowState.make(downloaded: downloaded, local: local, compatible: compatible, heavy: heavy,
                                        enabled: enabled, downloading: downloading, removing: removing, importing: importing,
                                        inUse: inUse, onDrive: onDrive, anotherDownload: anotherDownload(id),
-                                       unsupported: unsupported)
+                                       unsupported: unsupported, compiled: compiled)
         let offersImport = state.offersImport
         let usable = state.usable
         let selectionSymbol = selected && usable ? "checkmark.circle.fill" : "circle"
@@ -386,14 +388,19 @@ struct ModelCatalogContent: View {
                     Image(systemName: selectionSymbol)
                         .foregroundStyle(selectionColor)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(name).font(.body.weight(.semibold))
-                        Text(detail)
-                            .font(.subheadline).foregroundStyle(.secondary)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(name).font(.body.weight(.semibold))
+                            Spacer(minLength: 8)
+                            Text(description).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        // Pass 82: where it is, as badges (the words stay in the label for VoiceOver).
+                        ModelBadgeStrip(badges: state.badges).accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }.fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
             }
             .buttonStyle(.plain).disabled(!usable || bench.isRunning)
+            .accessibilityLabel(name + ", " + detail + (state.badges.isEmpty ? "" : ", " + state.badges.map(\.title).joined(separator: ", ")))
             .accessibilityIdentifier("model.\(prefix).select." + id)
             let action = Button {
                 if downloading {
@@ -642,10 +649,13 @@ struct ModelRowState: Equatable {
     var actionDisabled: Bool
     var availability: String
     var actionTitle: String
+    /// Pass 82 (his Pass 82 request): where the model is, at a glance — On iPhone, Compiled, On Drive, Not Downloaded —
+    /// and whether it is off, heavy or can't run here.
+    var badges: [ModelBadge] = []
 
     static func make(downloaded: Bool, local: Bool, compatible: Bool, heavy: Bool, enabled: Bool,
                      downloading: Bool, removing: Bool, importing: Bool, inUse: Bool,
-                     onDrive: Bool, anotherDownload: Bool, unsupported: String?) -> ModelRowState {
+                     onDrive: Bool, anotherDownload: Bool, unsupported: String?, compiled: Bool = false) -> ModelRowState {
         let canStore = compatible || heavy
         let availability: String = !canStore
             ? (unsupported ?? "Unavailable on iOS") + (downloaded ? " · downloaded" : "")
@@ -665,7 +675,106 @@ struct ModelRowState: Equatable {
             actionDisabled: removing || (local && inUse) || (!local && !canStore)
                 || (!local && !downloading && anotherDownload) || importing,
             availability: availability,
-            actionTitle: removing ? "Removing…" : downloading ? "Stop" : local ? "Delete" : "Download")
+            actionTitle: removing ? "Removing…" : downloading ? "Stop" : local ? "Delete" : "Download",
+            badges: ModelBadge.badges(downloaded: downloaded, local: local, canStore: canStore, heavy: heavy,
+                                      enabled: enabled, downloading: downloading, importing: importing,
+                                      onDrive: onDrive, compiled: compiled))
+    }
+}
+
+/// Pass 82: one status badge on a model row. Pure; the row's `ModelRowState` lists them.
+enum ModelBadge: String, Equatable, CaseIterable {
+    case onIPhone, compiled, onDrive, notDownloaded, downloading, importing, turnedOff, heavy, unsupported
+
+    var title: String {
+        switch self {
+        case .onIPhone: "On iPhone"
+        case .compiled: "Compiled"
+        case .onDrive: "On Drive"
+        case .notDownloaded: "Not Downloaded"
+        case .downloading: "Downloading"
+        case .importing: "Importing"
+        case .turnedOff: "Off"
+        case .heavy: "Heavy"
+        case .unsupported: "Can’t Run Here"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .onIPhone: "iphone"
+        case .compiled: "cpu"
+        case .onDrive: "externaldrive"
+        case .notDownloaded: "icloud.and.arrow.down"
+        case .downloading: "arrow.down.circle"
+        case .importing: "square.and.arrow.down"
+        case .turnedOff: "pause.circle"
+        case .heavy: "exclamationmark.triangle"
+        case .unsupported: "xmark.circle"
+        }
+    }
+
+    /// Ready to read (green), where it is (blue), not here yet or off (grey), a warning (orange).
+    var tone: Tone {
+        switch self {
+        case .onIPhone, .compiled: .ready
+        case .onDrive, .downloading, .importing: .place
+        case .notDownloaded, .turnedOff: .absent
+        case .heavy, .unsupported: .warning
+        }
+    }
+    enum Tone { case ready, place, absent, warning }
+
+    static func badges(downloaded: Bool, local: Bool, canStore: Bool, heavy: Bool, enabled: Bool,
+                       downloading: Bool, importing: Bool, onDrive: Bool, compiled: Bool) -> [ModelBadge] {
+        var out: [ModelBadge] = []
+        if downloading { out.append(.downloading) } else if importing { out.append(.importing) }
+        if local { out.append(.onIPhone) }
+        if compiled && downloaded { out.append(.compiled) }
+        // Reads from the drive (usable, not copied in) or a copy waits there to import.
+        if onDrive || (downloaded && !local) { out.append(.onDrive) }
+        if !downloaded && !downloading && !importing { out.append(.notDownloaded) }
+        if !canStore { out.append(.unsupported) } else if heavy { out.append(.heavy) }
+        if downloaded && canStore && !enabled { out.append(.turnedOff) }
+        return out
+    }
+}
+
+/// Pass 82: a row's badges, a line of small capsules that wraps at large text sizes.
+struct ModelBadgeStrip: View {
+    let badges: [ModelBadge]
+
+    var body: some View {
+        if !badges.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { chips }
+                VStack(alignment: .leading, spacing: 4) { chips }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(badges.map(\.title).joined(separator: ", "))
+            .accessibilityIdentifier("model.badges")
+        }
+    }
+
+    @ViewBuilder private var chips: some View {
+        ForEach(badges, id: \.self) { badge in
+            Label(badge.title, systemImage: badge.symbol)
+                .labelStyle(.titleAndIcon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Self.color(badge.tone))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Self.color(badge.tone).opacity(0.14), in: .capsule)
+                .fixedSize()
+        }
+    }
+
+    static func color(_ tone: ModelBadge.Tone) -> Color {
+        switch tone {
+        case .ready: .green
+        case .place: .blue
+        case .absent: .secondary
+        case .warning: .orange
+        }
     }
 }
 

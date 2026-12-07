@@ -36,6 +36,9 @@ struct ModelPromptPlan: Sendable, Equatable {
         case mlx
         /// Core AI, holding `context` tokens of prompt and answer here.
         case coreAI(context: Int)
+        /// Pass 82: llama.cpp on the processor (a CPU model, planned from its MLX twin). Like Core AI it gives no way
+        /// to read the model's odds, so it never gets the block reading.
+        case cpu
     }
 
     /// How the conversation is written out for the model.
@@ -80,6 +83,11 @@ struct ModelPromptPlan: Sendable, Equatable {
     var maxCutShare: Double?
     /// What was decided and why, one line each.
     var notes: [String]
+    /// Pass 82: no family matched — the plan is the generic one, not one chosen for this model.
+    var isFallback = false
+    /// Pass 82: a block answer (`.blocks`) on MLX is decided from the model's odds (`BlockScorer`): a block is
+    /// something to skip only when the likeliest skip word beats "show" by this many nats. Nil: the answer is written.
+    var blockMargin: Float? = nil
 
     /// The identity of the plan, for checkpoints: a saved answer is reused
     /// only if it was asked for the same way.
@@ -88,6 +96,7 @@ struct ModelPromptPlan: Sendable, Equatable {
          String(temperature), String(topP), String(topK), repetitionPenalty.map { String($0) } ?? "-",
          primeAnswer ? "primed" : "-", maxCutShare.map { String($0) } ?? "-"]
             .joined(separator: "|") + (promptCeiling.map { "|ceiling \($0)" } ?? "")
+            + (blockMargin.map { "|margin \($0)" } ?? "")
     }
 
     /// Pass 46: see `promptCeiling`; Core AI Qwen3 4B.
@@ -136,6 +145,7 @@ struct ModelPromptPlan: Sendable, Equatable {
         case .compact: parts.append("short rules and answer")
         case .compactListener: parts.append("short listener's rules and answer, task repeated")
         case .compactTight: parts.append("short rules, short parts, task repeated")
+        case .blocks: parts.append("hears 20 seconds at a time and says what each piece was")
         default: parts.append("short answer")
         }
         switch thinking {
@@ -159,10 +169,13 @@ struct ModelPromptPlan: Sendable, Equatable {
         return plan
     }
 
-    static func plan(for spec: LocalModelSpec, folder: URL?) -> ModelPromptPlan {
+    static func plan(for spec: LocalModelSpec, folder: URL?, runtime: Runtime = .mlx) -> ModelPromptPlan {
         plan(id: spec.id, modelType: modelType(in: folder), template: template(in: folder),
-             downloadBytes: spec.downloadBytes)
+             downloadBytes: spec.downloadBytes, runtime: runtime)
     }
+
+    /// Pass 82: a CPU model's plan — its MLX twin's family, asked as the processor can be asked.
+    static func cpu(_ model: CPUModel) -> ModelPromptPlan { plan(for: model.twin, folder: nil, runtime: .cpu) }
 
     // MARK: Size
 
@@ -219,6 +232,7 @@ struct ModelPromptPlan: Sendable, Equatable {
         // Stretch lengths on MLX, by family and size (tokens of transcript).
         var window = 4_000
         let b = size ?? 4
+        var fallback = false
 
         switch true {
         case type.hasPrefix("qwen3_5") || lowerID.contains("qwen3.5") || lowerID.contains("qwen3_5"):
@@ -247,6 +261,11 @@ struct ModelPromptPlan: Sendable, Equatable {
             window = b <= 2 ? 1_800 : 3_000
             maxCutShare = 0.5
             notes.append("On his phone it marked whole stretches as one ad (8B: lines 0–212).")
+        case type.hasPrefix("qwen2") || lowerID.contains("qwen2.5"):
+            // Pass 82: Qwen2.5 1.5B Instruct (Core AI) fell to the generic plan; it has no thinking to switch off.
+            family = "Qwen2.5"
+            window = b <= 1.5 ? 2_000 : 3_000
+            notes.append("An instruct model with no reasoning step: the stretches a Qwen of its size reads.")
         case type.hasPrefix("qwen3") || lowerID.contains("qwen3"):
             family = "Qwen3"
             window = b <= 1.0 ? 1_800 : 4_000
@@ -295,7 +314,7 @@ struct ModelPromptPlan: Sendable, Equatable {
             // Phi-3 mini holds 4,096 tokens in all: ~1,100 of rules, 320 of answer.
             window = lowerID.contains("4k") ? 2_500 : 3_000
             notes.append("It wraps its JSON in ``` fences; the reader takes the list from inside them.")
-        case type.hasPrefix("mistral") || type.hasPrefix("ministral") || lowerID.contains("ministral"):
+        case type.hasPrefix("ministral") || lowerID.contains("ministral"):
             family = "Ministral"
             temperature = 0.1
             window = 3_000
@@ -313,6 +332,27 @@ struct ModelPromptPlan: Sendable, Equatable {
         case type.hasPrefix("nemotron") || lowerID.contains("nemotron"):
             family = "Nemotron"
             window = 4_000
+        case type.hasPrefix("mistral") || lowerID.contains("mistral"):
+            // Pass 82: Mistral 7B v0.3 (Core AI) was read as "Ministral" by its id; same choices, its own name.
+            family = "Mistral"
+            temperature = 0.1
+            window = 3_000
+            notes.append("It wraps its JSON in ``` fences and writes labels in its own case; both are read.")
+        case type.hasPrefix("glm") || lowerID.contains("glm-"):
+            // Pass 82: GLM-4.7-Flash (Core AI, a 30B mixture of experts) fell to the generic plan.
+            family = "GLM"
+            window = 4_000
+            notes.append("A large mixture-of-experts model: the full-length stretches and the usual short answer.")
+        case type.hasPrefix("gpt_oss") || lowerID.contains("gpt-oss"):
+            // Pass 82: GPT-OSS 20B (Core AI, built for the Mac) fell to the generic plan.
+            family = "GPT-OSS"
+            window = 4_000
+            notes.append("A large mixture-of-experts reasoning model: its reasoning is switched off where its template allows, and it reads full-length stretches.")
+        case lowerID.contains("glimmer"):
+            // Pass 82: Muse Glimmer 30B (Core AI, built for the Mac) fell to the generic plan.
+            family = "Muse Glimmer"
+            window = 4_000
+            notes.append("A 30B model built for the Mac: full-length stretches and the usual short answer.")
         case lowerID.contains("nanbeige"):
             family = "Nanbeige"
             window = 3_000
@@ -322,6 +362,16 @@ struct ModelPromptPlan: Sendable, Equatable {
         default:
             family = modelType.isEmpty ? "Unknown" : modelType
             window = b <= 1.0 ? 2_000 : 4_000
+            fallback = true
+        }
+
+        // Pass 82: the listener's block reading where it beat the family's own plan in the Mac lab — MLX only, the
+        // one runtime that lets PodSkipper read the model's odds (`BlockScorer.listen`).
+        var blockMargin: Float?
+        if runtime == .mlx, let reading = blockReading(family: family, billions: b) {
+            profile = .blocks
+            blockMargin = reading.margin
+            notes.append(reading.note)
         }
 
         // The runtime: Core AI tells us how much the model holds here.
@@ -363,11 +413,32 @@ struct ModelPromptPlan: Sendable, Equatable {
             window = min(window, max(0, context - 300))
         }
         notes.append("One part may cover at most \(Int(((maxCutShare ?? JudgePrompt.universalCutShare) * 100).rounded())) % of a stretch of four minutes or more, and all its parts together 70 %; an intro over 2½ minutes or an ad over 7 is dropped. The answer lists only what would be skipped, never the show.")
-        notes.append("Short answer: at most \(profile == .candidate ? "three" : [.compact, .compactListener].contains(profile) ? "four" : "eight") parts, described in words rather than a schema; a free answer starts as the list.")
+        if profile != .blocks {
+            notes.append("Short answer: at most \(profile == .candidate ? "three" : [.compact, .compactListener].contains(profile) ? "four" : "eight") parts, described in words rather than a schema; a free answer starts as the list.")
+        }
         return ModelPromptPlan(family: family, billions: size, runtime: runtime, profile: profile,
                                answerCap: profile.answerTokens, maxWindowTokens: window, promptCeiling: promptCeiling,
                                thinking: thinking, turns: turns, temperature: temperature, topP: topP, topK: topK,
-                               repetitionPenalty: penalty, primeAnswer: true, maxCutShare: maxCutShare, notes: notes)
+                               repetitionPenalty: penalty, primeAnswer: true, maxCutShare: maxCutShare, notes: notes,
+                               isFallback: fallback, blockMargin: blockMargin)
+    }
+
+    /// Pass 82: the families the listener's block reading suits, with the margin chosen for each in the Mac lab on 25
+    /// of his labelled episodes (`build/p82/models/pick_margin.py`), then checked on 32 others it wasn't chosen on
+    /// (`build/p82/models-heldout`). Seven small families were swept; a family is listed only where its block reading
+    /// let through less ad time than its own plan, cost (ads heard + twice the show cut) at least 5 s/h less, and held
+    /// up on the other episodes. Not listed, with the evidence: LFM2.5 350M (dev 283 vs 299 s/h heard, but held-out
+    /// 207 vs 209 with more ads missed), Granite 4.0 H 1B, Ternary Bonsai 1.7B, Qwen3.5 2B and Llama 3.2 3B (their
+    /// odds told ads from the show no better than chance: the cost-best margin cut nothing at all).
+    static func blockReading(family: String, billions b: Double) -> (margin: Float, note: String)? {
+        switch family {
+        case "MiniCPM5" where b <= 1.2:
+            return (-0.5, "Hears the stretch 20 seconds at a time and says what each piece was; it is read from the model's own odds. On 32 of his labelled episodes it wasn't tuned on, the 1B let through 181 s of ads an hour instead of 212 with the usual answer, and cut 17 s of the show either way.")
+        case "MiniCPM5":
+            return (-1.0, "Hears the stretch 20 seconds at a time and says what each piece was; it is read from the model's own odds. With the usual answer the 2B found no ads; on 32 of his labelled episodes it wasn't tuned on, read this way it let through 147 s of ads an hour instead of 217, and cut 21 s of the show.")
+        default:
+            return nil
+        }
     }
 
     /// Pass 38: the plan for a Core AI catalog model, the same families as

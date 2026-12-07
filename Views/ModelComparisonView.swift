@@ -278,35 +278,50 @@ struct BenchLatestLine: View {
     /// Pass 36: the last attempt that scored, kept beside a newer failure.
     var lastScored: BenchResult?
     var body: some View {
-        let when = result.date.formatted(date: .abbreviated, time: .shortened)
-        var text: String
-        if let error = result.error {
-            text = result.sample.title + " · " + result.resolvedOutcome.title.lowercased() + " · " + when + "\n" + error
-            if let last = lastScored, let score = last.score {
-                text += "\nLast score: \(Int((score * 100).rounded()))% on " + last.date.formatted(date: .abbreviated, time: .shortened)
+        let parts = Self.parts(result, lastScored: lastScored)
+        // Pass 82 (his Pass 82 request: uncluttered sections): the score in its colour, the rest one grey block;
+        // every word stays in the label for VoiceOver.
+        VStack(alignment: .leading, spacing: 2) {
+            Text(parts.headline)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(result.error != nil ? Color.orange : (result.rawScore ?? result.score ?? 0) >= 0.8 ? Color.green : Color.primary)
+            if !parts.detail.isEmpty {
+                Text(parts.detail).font(.footnote).foregroundStyle(.secondary)
             }
-        } else if let score = result.score {
-            // Pass 64 (his 13 Nov request): a model's own answer is the
-            // score; PodSkipper's check (which keeps the Reader's sure cuts)
-            // comes second, so a model that finds nothing reads 0 %.
-            let headline = result.rawScore ?? score
-            text = result.sample.title + " · " + (result.rawScore != nil ? "Alone" : "Score") + " \(Int((headline * 100).rounded()))%"
-                + (result.rawScore != nil ? " · Checked \(Int((score * 100).rounded()))%" : "")
-                + " · \(Int(result.seconds.rounded())) s"
-                + (result.readTPS > 0 ? String(format: " · %.0f tok/s", result.readTPS) : "")
-                + " · " + when
-                + (result.isComparable ? "" : " · earlier sample or cutting policy")
-                + ((result.rawQuality ?? result.quality).map { "\n" + (result.rawScore != nil ? "Alone: " : "") + $0.short } ?? "")
-                + (result.rawScore != nil ? (result.quality.map { "\nChecked: " + $0.short } ?? "") : "")
-                + (result.checks.map { "\n" + $0.summary } ?? "")
-        } else {
-            text = result.sample.title + " · no score · " + when
         }
-        return Text(text)
-            .font(.subheadline)
-            .foregroundStyle(result.error != nil ? Color.orange : (result.rawScore ?? result.score ?? 0) >= 0.8 ? Color.green : Color.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("model.latest." + result.engine + "." + result.sample.rawValue)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(parts.headline + (parts.detail.isEmpty ? "" : "\n" + parts.detail))
+        .accessibilityIdentifier("model.latest." + result.engine + "." + result.sample.rawValue)
+    }
+
+    /// The headline (sample and scores, or what went wrong) and the details under it. Pure; unit-tested.
+    static func parts(_ result: BenchResult, lastScored: BenchResult?) -> (headline: String, detail: String) {
+        let when = result.date.formatted(date: .abbreviated, time: .shortened)
+        if let error = result.error {
+            var detail = when + "\n" + error
+            if let last = lastScored, let score = last.score {
+                detail += "\nLast score: \(Int((score * 100).rounded()))% on " + last.date.formatted(date: .abbreviated, time: .shortened)
+            }
+            return (result.sample.title + " · " + result.resolvedOutcome.title.lowercased(), detail)
+        }
+        guard let score = result.score else { return (result.sample.title + " · no score", when) }
+        // Pass 64 (his 13 Nov request): a model's own answer is the score; PodSkipper's check (which keeps the
+        // Reader's sure cuts) comes second, so a model that finds nothing reads 0 %.
+        let alone = result.rawScore != nil
+        let headline = result.sample.title + " · " + (alone ? "Alone" : "Score") + " \(Int(((result.rawScore ?? score) * 100).rounded()))%"
+            + (alone ? " · Checked \(Int((score * 100).rounded()))%" : "")
+        var lines = ["\(Int(result.seconds.rounded())) s" + (result.readTPS > 0 ? String(format: " · %.0f tok/s", result.readTPS) : "")
+                     + " · " + when + (result.isComparable ? "" : " · earlier sample or cutting policy")]
+        let aloneQuality = (result.rawQuality ?? result.quality)?.short
+        let checkedQuality = alone ? result.quality?.short : nil
+        if let aloneQuality {
+            // The same parts alone and checked are said once.
+            lines.append(checkedQuality == nil || checkedQuality == aloneQuality ? aloneQuality : "Alone: " + aloneQuality)
+        }
+        if let checkedQuality, checkedQuality != aloneQuality { lines.append("Checked: " + checkedQuality) }
+        if let checks = result.checks?.summary { lines.append(checks) }
+        return (headline, lines.joined(separator: "\n"))
     }
 }
 
@@ -617,7 +632,7 @@ struct ModelScoreboard: View {
     @ViewBuilder
     private var content: some View {
         let rows = Scoreboard.rows(runs: runner.runs, pack: runner.pack, history: bench.history)
-        Text("Each finder’s latest result, updated the moment a test finishes. Test is the PodSkipper Test on your own episodes; Basic and Hard are the two samples. Alone is the finder by itself (a model that finds nothing scores 0); Checked is after PodSkipper’s check, which keeps the Reader’s sure cuts. Ads cut is the share of every ad, plug, intro and outro removed; Show kept the share of the show still there.")
+        Text("Each finder’s latest result. Alone is the finder by itself (finding nothing scores 0); Checked is after PodSkipper’s check, which keeps the Reader’s sure cuts. Test is the PodSkipper Test on your episodes; Basic and Hard are the two samples.")
             .font(.subheadline).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true).contentRow()
         if rows.isEmpty {
@@ -637,38 +652,52 @@ struct ModelScoreboard: View {
 }
 
 /// Pass 64: one finder's scores, the finder alone first and largest.
+/// Pass 82 (his Pass 82 request): Alone and Checked as two tiles from the same test, then every test in a small grid.
 struct ScoreCard: View {
     let row: Scoreboard.Row
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(row.name).font(.subheadline.weight(.semibold))
+                Text(row.name).font(.headline)
                 Spacer(minLength: 8)
-                if let headline = row.headline {
-                    Text(headline).font(.title3.monospacedDigit().weight(.bold))
-                        .foregroundStyle(row.headlineValue.map { $0 >= 90 ? Color.green : $0 >= 60 ? Color.primary : Color.orange } ?? .secondary)
-                        .accessibilityLabel("Alone " + headline)
+                if let source = row.headlineSource {
+                    Text(source).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
             }
-            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 3) {
-                GridRow {
-                    Text("")
-                    Text("Alone").gridColumnAlignment(.trailing)
-                    Text("Checked").gridColumnAlignment(.trailing)
-                    Text("Ads cut").gridColumnAlignment(.trailing)
-                    Text("Show kept").gridColumnAlignment(.trailing)
-                    Text("tok/s").gridColumnAlignment(.trailing)
+            let tiles = Group {
+                ScoreTile(title: row.isUnchecked ? "Score" : "Alone", value: row.headline, number: row.headlineValue,
+                          prominent: true)
+                if !row.isUnchecked {
+                    ScoreTile(title: "Checked", value: row.checked, number: row.checkedValue, prominent: false)
                 }
-                .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                ForEach(row.lines) { line in
+            }
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: 8) { tiles }
+            } else {
+                HStack(spacing: 8) { tiles }
+            }
+            if !row.lines.isEmpty {
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 3) {
                     GridRow {
-                        Text(line.label).font(.caption)
-                        Text(line.alone).font(.caption.monospacedDigit().weight(.semibold))
-                        Text(line.checked).font(.caption.monospacedDigit())
-                        Text(line.adsCut).font(.caption.monospacedDigit())
-                        Text(line.showKept).font(.caption.monospacedDigit())
-                        Text(line.speed).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        Text("")
+                        Text("Alone").gridColumnAlignment(.trailing)
+                        if !row.isUnchecked { Text("Checked").gridColumnAlignment(.trailing) }
+                        Text("Ads cut").gridColumnAlignment(.trailing)
+                        Text("Show kept").gridColumnAlignment(.trailing)
+                        Text("tok/s").gridColumnAlignment(.trailing)
+                    }
+                    .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    ForEach(row.lines) { line in
+                        GridRow {
+                            Text(line.label).font(.caption.weight(.semibold))
+                            Text(line.alone).font(.caption.monospacedDigit())
+                            if !row.isUnchecked { Text(line.checked).font(.caption.monospacedDigit()) }
+                            Text(line.adsCut).font(.caption.monospacedDigit())
+                            Text(line.showKept).font(.caption.monospacedDigit())
+                            Text(line.speed).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -677,6 +706,38 @@ struct ScoreCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(12)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
+    }
+}
+
+/// Pass 82: one big number with its name under it: the finder alone, or after PodSkipper's check.
+struct ScoreTile: View {
+    let title: String
+    let value: String?
+    let number: Double?
+    let prominent: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value ?? "–")
+                .font((prominent ? Font.title : Font.title2).monospacedDigit().weight(.bold))
+                .foregroundStyle(Self.color(number, prominent: prominent))
+                .contentTransition(.numericText())
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .background(.background.opacity(0.6), in: .rect(cornerRadius: 10))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title + " " + (value ?? "no result"))
+    }
+
+    static func color(_ number: Double?, prominent: Bool) -> Color {
+        guard let number else { return .secondary }
+        if number >= 90 { return .green }
+        if number < 60 { return .orange }
+        return prominent ? .primary : .secondary
     }
 }
 
@@ -734,6 +795,26 @@ enum Scoreboard {
             return nil
         }
         var headline: String? { headlineValue.map { String(format: "%.0f", $0) } }
+
+        /// Pass 82: which test the two tiles come from (the one the headline uses).
+        var headlineSource: String? {
+            if (isUnchecked ? test : testAlone) != nil { return "Test" }
+            if (isUnchecked ? hard : hardRaw) != nil { return "Hard" }
+            if (isUnchecked ? basic : basicRaw) != nil { return "Basic" }
+            return nil
+        }
+
+        /// Pass 82: the same test after PodSkipper's check, beside Alone; none for a finder nothing checks.
+        var checkedValue: Double? {
+            guard !isUnchecked else { return nil }
+            switch headlineSource {
+            case "Test": return test
+            case "Hard": return hard.map { $0 * 100 }
+            case "Basic": return basic.map { $0 * 100 }
+            default: return test ?? hard.map { $0 * 100 } ?? basic.map { $0 * 100 }
+            }
+        }
+        var checked: String? { checkedValue.map { String(format: "%.0f", $0) } }
 
         /// One line per test taken.
         var lines: [Line] {
