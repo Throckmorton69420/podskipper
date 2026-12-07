@@ -24,7 +24,7 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - Kaggle A `throck/p82-ettin150` (Ettin-150M) still QUEUED at 02:50 7 Dec; not waited on (the shipped student stays).
   Account B is retired and was not touched.
 
-**Milestone 2 — code 17a3e07 (pushed alone; IPA run 47846376886 queued at push, result not checked).** unit 788/0/3, `device-build.sh` ✓, UI 6/7 Compare set (`testAccessibleCompareFoldsStayPut` fails on HEAD too); not
+**Milestone 2 — code 17a3e07 (pushed alone; IPA run 47846376886 was cancelled because GitHub gave it no runner ("not acquired by Runner of type hosted"), so nothing was built; the next docs push was sent without `[skip ci]` to rebuild the same code).** unit 788/0/3, `device-build.sh` ✓, UI 6/7 Compare set (`testAccessibleCompareFoldsStayPut` fails on HEAD too); not
 phone-checked.
 - **P4 per-model prompting: the listener's block reading (`JudgePrompt.Profile.blocks`, MLX only).** On 25 labelled
   dev episodes (`build/p82/models`, mlx-lab + `model_lab_score.py`), the small models failed the line-range answer in

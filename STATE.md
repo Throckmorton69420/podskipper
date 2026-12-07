@@ -68,7 +68,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   transcripts (`build/p82/phone_cmp.py 12 21 34 41 45`; tags ship / v82 / v82t3).
 - Kaggle A `throck/p82-ettin150` still QUEUED at 02:50 7 Dec (`build/p82/kaggle/follow.log`, follower pid in
   follow.log.pid keeps polling, then downloads to SSD p82/e150). Not waited on. **Account B retired: never touched.**
-- **Milestone 2: code 17a3e07** (P4 + P5; IPA run 47846376886 queued, unchecked). unit 788/0/3, device build ✓, UI 6/7 Compare set (`testAccessibleCompareFoldsStayPut` fails on HEAD too). Not phone-checked.
+- **Milestone 2: code 17a3e07** (P4 + P5; IPA run 47846376886 cancelled: GitHub never gave it a runner, no build ran; the docs push after it rebuilt the same code). unit 788/0/3, device build ✓, UI 6/7 Compare set (`testAccessibleCompareFoldsStayPut` fails on HEAD too). Not phone-checked.
 - P4 = the listener's block reading (`Profile.blocks`, MLX only): hear ≈20 s blocks one at a time, ask "what was the
   last piece" on a KV-cache copy, read 5-word odds, cut when best skip word − "show" > margin (`BlockScorer.listen`,
   `LocalJudge.listenAnswer`). Line-range answers (lean/guided) and numbered blocks (AUC 0.50–0.53) are dead for small
