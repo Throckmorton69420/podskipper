@@ -58,26 +58,28 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Pass 80 W1 G1 onset gate** (pre-registered `build/p80/architecture-decision.md` §3, `w1-result.json`): clean 84.56 /
   649.4 s (**C1 ✗ +79.5 s**), p67 90.74 / 1,417.8 s (C2 ✓). Val calibration moved b −0.945 → −1.248 → +70 s false alarms
   on clean; lead −13 s only. Leakcheck 0/11 (`leakcheck-w1.txt`).
-- Lab tests 1 Dec (Pass 80, after the last edit): `build/p80/test_p80.py` 14/14, `build/p78/test_tagger_train.py` 9/9,
-  `build/p79/test_tagger_banded_batch.py` 3/3 (all exit 0).
 
 ## Next / in progress (Pass 82, 6–7 Dec)
 - **Milestone 1 pushed: code aa97257** (detector v69 + P2 models-folder/compiled-only import + P3 one Delete, CPU in
-  Models & Caches). unit 769/0/3, device build ✓. Not phone-checked. IPA run: not yet checked.
+  Models & Caches). unit 769/0/3, device build ✓. Not phone-checked. IPA run 47779452244 success.
 - Detector v69 = v82 tags at `tailFloor` 0.3 (`sureCore` 15 s, `plugTrimReads`, `joinKeepsReads`), same student b +1.25.
   decide82 vs 0dcae74 (`build/p82/decision82.json`): iso +0.70 Sens [0.29, 1.22] PASS v7; cost Δ −2.37 s/h
   [−4.45, −0.72]. Tail 0.5 equal in the lab (−2.40) but trimmed E45's tour plug / E21's spot tail on his phone
   transcripts (`build/p82/phone_cmp.py 12 21 34 41 45`; tags ship / v82 / v82t3).
 - Kaggle A `throck/p82-ettin150` still QUEUED at 02:50 7 Dec (`build/p82/kaggle/follow.log`, follower pid in
   follow.log.pid keeps polling, then downloads to SSD p82/e150). Not waited on. **Account B retired: never touched.**
-- **Milestone 2 in progress (P4 + P5):** small-model lab (`build/p82/models`, 25 dev eps): p-lean and p-guided both fail
-  (l350/mc1/gr1 miss 201–225 of 215–228 breaks; tb17 cuts 177–263 s/h of show). New `JudgePrompt.Profile.blocks`
-  (≈20 s numbered blocks, one word each: show/ad/promo/plug/theme; grammar writes the keys) + `BlockScorer` (MLX: the
-  word decided from the model's log-odds at a per-family margin τ). First grammar-held run, l350 19 eps: missed
-  157 → 99/161 but show 23 → 266 s/h → calibrated margin needed. P4 edits held in `build/p82/p4-hold/` during the M1
-  build; restored after. Runs: `run-blocks.sh` (l350/mc1/gr1/tb17 p-blocks), `run-blocks2.sh` (ll3/q2/mc2 lean vs blocks).
-- Left: τ sweep + scored runs, plan mapping + every-catalog-model test, P5 Compare Models (Alone vs Checked, badges,
-  Test/Import/Delete), gates (unit, device, UI), docs, commit code then docs [skip ci].
+- **Milestone 2: code 17a3e07** (P4 + P5; IPA run 47846376886 queued, unchecked). unit 788/0/3, device build ✓, UI 6/7 Compare set (`testAccessibleCompareFoldsStayPut` fails on HEAD too). Not phone-checked.
+- P4 = the listener's block reading (`Profile.blocks`, MLX only): hear ≈20 s blocks one at a time, ask "what was the
+  last piece" on a KV-cache copy, read 5-word odds, cut when best skip word − "show" > margin (`BlockScorer.listen`,
+  `LocalJudge.listenAnswer`). Line-range answers (lean/guided) and numbered blocks (AUC 0.50–0.53) are dead for small
+  models. Ships for **MiniCPM5 1B @−0.5** (held-out 32 eps: heard 181 vs 212 s/h, show 17.2 vs 16.7) and **MiniCPM5 2B
+  @−1.0** (fixed before held-out; 147 vs 217, show 20.7 vs 0 — its plan found no ads). Not shipped: LFM2.5 350M (dev
+  gain gone on held-out), Granite 1B, Bonsai 1.7B, Qwen3.5 2B, Llama 3.2 3B (cost-best margin ≈ cut nothing). Lab:
+  `build/p82/models{,-listen,-heldout}`, `sweep.sh`, `pick_margin.py` (PICK + COST PICK), `run-heldout.sh`.
+- Every catalog model maps to a non-fallback plan (`Pass82PromptPlanTests`). P5 Compare: `ModelBadge` strip, Alone +
+  Checked tiles, compact latest lines (`Pass82CompareTests`, `Pass82LatestLineTests`).
+- UI: `testModelDownloadControls` made robust (toggle could stop under the bottom bar; open state persists).
+  `testAccessibleCompareFoldsStayPut` fails on HEAD too (can't find `model.compare` in Settings) — pre-existing, open.
 
 ## Blocked / waiting on him
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.

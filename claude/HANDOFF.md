@@ -6,7 +6,7 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 ## 1z18. Pass 82 (5–7 Dec; his Pass 82 prompt: detector v69, SSD/import, unified Delete, per-model prompting, Compare Models)
 
-**Milestone 1 — code aa97257 (pushed alone; IPA run not yet checked).** unit 769/0/3, `device-build.sh` ✓; not phone-checked.
+**Milestone 1 — code aa97257 (pushed alone; IPA run 47779452244 success).** unit 769/0/3, `device-build.sh` ✓; not phone-checked.
 - **Detector version 69** (same Ettin-68M student, b +1.25): `Tuning.tailFloor` 0.3 (`readerEndsTheBreak`, the mirror
   of `leadFloor`), `sureCore` 15 s (a read the Reader is sure of for 15 s running keeps without offer words),
   `plugTrimReads` (the plug talk trim stops at Reader promotion), `joinKeepsReads` (a paid read never folds into a plug).
@@ -24,7 +24,45 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - Kaggle A `throck/p82-ettin150` (Ettin-150M) still QUEUED at 02:50 7 Dec; not waited on (the shipped student stays).
   Account B is retired and was not touched.
 
-**Milestone 2 (in progress):** P4 per-model prompting (block answers, see STATE) and P5 Compare Models.
+**Milestone 2 — code 17a3e07 (pushed alone; IPA run 47846376886 queued at push, result not checked).** unit 788/0/3, `device-build.sh` ✓, UI 6/7 Compare set (`testAccessibleCompareFoldsStayPut` fails on HEAD too); not
+phone-checked.
+- **P4 per-model prompting: the listener's block reading (`JudgePrompt.Profile.blocks`, MLX only).** On 25 labelled
+  dev episodes (`build/p82/models`, mlx-lab + `model_lab_score.py`), the small models failed the line-range answer in
+  every wording. With lean and guided rules, LFM2.5 350M, MiniCPM5 1B and Granite 1B missed 201–225 of 215–228 breaks,
+  and Ternary Bonsai 1.7B cut 177–263 s/h of show. Numbered blocks were tried two ways: one word per "b<n>" in one
+  answer, held to a grammar or read from the odds, and each block asked on its own. All scored chance (AUC 0.50–0.53,
+  `block_auc.py`). What works instead: the stretch is heard in blocks of about 20 s (≤ 6 lines). After each block, on a
+  copy of the KV cache, the model is asked "what was the last piece you heard?" and its odds for
+  show/ad/promo/plug/theme are read (`BlockScorer.listen`, `LocalJudge.listenAnswer`). A block is cut when the best skip
+  word beats "show" by the plan's margin. Runs of blocks become the usual parts and pass the usual checks. CPU
+  (llama.cpp) and Core AI expose no odds and keep their plans (`Runtime.cpu`, `ModelPromptPlan.cpu`).
+- **Calibration:** 7 families, margins −4…6 replayed from one run's odds (`sweep.sh`, `LAB_REPLAY`). Each family's
+  margin was picked on dev, then checked on 32 held-out labelled episodes (`model-heldout.json`, `models-heldout/`).
+  Cost = heard + 2 × show cut (s/h).
+
+  | family | margin | dev heard / show (plan) | held-out heard / show / cost (plan) | ships |
+  |---|---|---|---|---|
+  | MiniCPM5 1B | −0.5 | 270 / 25 (305 / 34) | 181 / 17.2 / 215 (212 / 16.7 / 245) | yes |
+  | MiniCPM5 2B | −1.0 | 212 / 29 (309 / 0: found no ads) | 147 / 20.7 / 189 (217 / 0 / 217) | yes |
+  | LFM2.5 350M | 3.5 | 283 / 17 (299 / 20) | 207 / 21.2 / 250 (209 / 23.2 / 255), more breaks missed | no |
+  | Granite 4.0 H 1B | — | AUC 0.52; cost-best margin cuts nothing | — | no |
+  | Ternary Bonsai 1.7B, Qwen3.5 2B, Llama 3.2 3B | — | cost-best margin ≈ cutting nothing | — | no |
+
+  MiniCPM5 2B's margin was fixed before its held-out run, and −0.5 / 0 were reported alongside it. `p-guided` was not
+  shipped.
+- **Every catalog model has a deliberate plan:** Qwen2.5, GPT-OSS, Muse Glimmer, Mistral and GLM families were added.
+  `isFallback` marks the generic plan. `Pass82PromptPlanTests` covers all MLX, CPU (via `cpu(_:)`) and Core AI models
+  (26 built-in + extras at 2,047 / 4,096 / 32,768 contexts); `Pass82BlockFamilyTests` and `Pass82BlockReadingTests`
+  cover the block reading.
+- **P5 Compare Models:** model rows show name + size with a status strip (`ModelBadge`: On iPhone, Compiled, On Drive,
+  Not Downloaded, Downloading, Importing, Off, Heavy, Can’t Run Here). VoiceOver reads it in the select button's
+  label. Scoreboard cards lead with Alone and Checked tiles (stacked at accessibility sizes), then the compact grid. The
+  latest-result lines are a headline + detail (`BenchLatestLine.parts`), and identical alone/checked quality is said
+  once. Test/Import/Delete stay in each row (Delete = Milestone 1's `ModelDeletion`). Tests `Pass82CompareTests`,
+  `Pass82LatestLineTests`; screenshots `build/shots-p82-p5a`, `build/shots-p82-m2b`; `testModelDownloadControls` now brings the Core AI toggle clear of the floating bottom bar and opens the list only if closed (it failed depending on where the scroll stopped).
+- **Not verified:** the phone. The MiniCPM5 block reading has not run on an iPhone (memory: one cache copy per block,
+  ≈ 123 MB for the 2B at its 3,000-token window, 70 MB for the 1B). Basic/Hard on these two models with the new
+  reading. Kaggle A `p82-ettin150` was not checked again (once in Milestone 1: QUEUED).
 
 ## 1z17. Pass 81 (1–2 Dec; his Pass 81 prompt: own the Reader end to end — full corpus, a principled evaluation, stronger Basic/Hard, on-device integration)
 
