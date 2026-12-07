@@ -66,9 +66,11 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   decide82 vs 0dcae74 (`build/p82/decision82.json`): iso +0.70 Sens [0.29, 1.22] PASS v7; cost Δ −2.37 s/h
   [−4.45, −0.72]. Tail 0.5 equal in the lab (−2.40) but trimmed E45's tour plug / E21's spot tail on his phone
   transcripts (`build/p82/phone_cmp.py 12 21 34 41 45`; tags ship / v82 / v82t3).
-- Kaggle A `throck/p82-ettin150` still QUEUED at 02:50 7 Dec (`build/p82/kaggle/follow.log`, follower pid in
-  follow.log.pid keeps polling, then downloads to SSD p82/e150). Not waited on. **Account B retired: never touched.**
-- **Milestone 2: code 17a3e07** (P4 + P5; IPA run 47846376886 cancelled: GitHub never gave it a runner, no build ran; the docs push after it rebuilt the same code). unit 788/0/3, device build ✓, UI 6/7 Compare set (`testAccessibleCompareFoldsStayPut` fails on HEAD too). Not phone-checked.
+- Kaggle A `throck/p82-ettin150` RUNNING since 13:11 7 Dec (9 h budget → done ≈ 22:30–23:30; `build/p82/kaggle/follow.log`,
+  follower pid in follow.log.pid polls every 10 min, then downloads to SSD p82/e150 and pushes `p82-teacher2`). **Account B retired: never touched.**
+- **Milestone 2: code 17a3e07** (P4 + P5). IPA run 47846376886 cancelled (no runner; GitHub Actions outage 7 Dec); docs push 79123d8 got no run and
+  would have failed anyway (half an "—" in BuildInfo, fixed in 48f1891; its IPA run 47907107129 ✓). unit 788/0/3, device build ✓, UI 7/7 Compare set
+  (`build/p82/ui-m2c.log`). Not phone-checked.
 - P4 = the listener's block reading (`Profile.blocks`, MLX only): hear ≈20 s blocks one at a time, ask "what was the
   last piece" on a KV-cache copy, read 5-word odds, cut when best skip word − "show" > margin (`BlockScorer.listen`,
   `LocalJudge.listenAnswer`). Line-range answers (lean/guided) and numbered blocks (AUC 0.50–0.53) are dead for small
@@ -79,7 +81,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Every catalog model maps to a non-fallback plan (`Pass82PromptPlanTests`). P5 Compare: `ModelBadge` strip, Alone +
   Checked tiles, compact latest lines (`Pass82CompareTests`, `Pass82LatestLineTests`).
 - UI: `testModelDownloadControls` made robust (toggle could stop under the bottom bar; open state persists).
-  `testAccessibleCompareFoldsStayPut` fails on HEAD too (can't find `model.compare` in Settings) — pre-existing, open.
+  `testAccessibleCompareFoldsStayPut` fixed (48f1891): the pages outgrew its 12-swipe budgets at AX sizes; folds pass.
 
 ## Blocked / waiting on him
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.

@@ -24,8 +24,12 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - Kaggle A `throck/p82-ettin150` (Ettin-150M) still QUEUED at 02:50 7 Dec; not waited on (the shipped student stays).
   Account B is retired and was not touched.
 
-**Milestone 2 — code 17a3e07 (pushed alone; IPA run 47846376886 was cancelled because GitHub gave it no runner ("not acquired by Runner of type hosted"), so nothing was built; the next docs push was sent without `[skip ci]` to rebuild the same code).** unit 788/0/3, `device-build.sh` ✓, UI 6/7 Compare set (`testAccessibleCompareFoldsStayPut` fails on HEAD too); not
-phone-checked.
+**Milestone 2 — code 17a3e07 (pushed alone).** IPA run 47846376886 was cancelled: GitHub gave it no runner ("not acquired
+by Runner of type hosted"; Actions major outage 7 Dec). Docs push 79123d8 got no run at all, and would have failed: the
+build stamp cut its subject at 60 *bytes*, through an "—", and Swift refused the invalid UTF-8. Follow-up 48f1891 cuts by
+characters in `prepare-build.sh` and fixes `testAccessibleCompareFoldsStayPut` (Settings → Ad Skipping and Compare grew
+past its 12-swipe budgets at AX sizes; with room to scroll every fold check passes). IPA run 47907107129 succeeded (release "latest", 20:32 UTC). unit 788/0/3,
+`device-build.sh` ✓ (again after 48f1891), UI 7/7 Compare set (`build/p82/ui-m2c.log`); not phone-checked.
 - **P4 per-model prompting: the listener's block reading (`JudgePrompt.Profile.blocks`, MLX only).** On 25 labelled
   dev episodes (`build/p82/models`, mlx-lab + `model_lab_score.py`), the small models failed the line-range answer in
   every wording. With lean and guided rules, LFM2.5 350M, MiniCPM5 1B and Granite 1B missed 201–225 of 215–228 breaks,
