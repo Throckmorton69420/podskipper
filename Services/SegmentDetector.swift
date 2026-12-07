@@ -247,6 +247,24 @@ actor SegmentDetector {
         /// cut covers are an outro (`creditsAtTheEnd`). Off only in the lab
         /// (`LAB_CREDITWORDS=0`).
         var cutsSpokenCredits = true
+        /// Pass 82: a paid read keeps when a run of sentences the Reader is sure of (each at `readerSureAd` or more)
+        /// lasts at least this many seconds inside it, whatever the lines the edge walks added around it. The
+        /// average over the whole span let three show lines a brand walk had pulled in drop a 50 s read the Reader
+        /// held at 0.98 ("This video is supported by G.Skill…", eval v2). Nil: the average only.
+        var sureCore: Double? = 15
+        /// Pass 82: where a break ends is the Reader's call too: a paid read's, a promo's or a plug's last sentences the
+        /// Reader gives under this chance of being promotion, and that sell or plug nothing, come off
+        /// (`readerEndsTheBreak`, the mirror of `leadFloor`). Nil: off. 0.3, not 0.5: at 0.5 it gave back the last
+        /// 11 s of a tour plug (CumTown) and 9 s of a produced spot's quiet ending (Stavvy's World) on his phone; eval v2
+        /// is the same at both (cross-fitted cost −2.37 vs −2.40 s an hour against 0dcae74, `build/p82/decision82.json`).
+        var tailFloor: Double? = 0.3
+        /// Pass 82: `trimTalkBeforePlug` stops at the first line the Reader calls promotion (`leadFloor`, else 0.5): it
+        /// gave back 51 s of a membership pitch the Reader held at 0.95–0.99 (The Peter Attia Drive) and 24 s of a
+        /// Liquid IV spot (Whiskey Ginger) on his phone, because their words named no tickets, dates or website.
+        var plugTrimReads = true
+        /// Pass 82: `joinPlugs` never folds a read the Reader calls a paid ad (its sentences' mean ad probability at
+        /// least 0.5) into a plug: the joined cut became self-promotion and the plug trim then cut its start.
+        var joinKeepsReads = true
     }
 
     /// The reader's probabilities (`SentenceTagger.labels` order) for the
@@ -683,7 +701,7 @@ actor SegmentDetector {
         findings = await sponsorEcho(findings, sentences: sentences, log: &log)
         progress?(0.97)
         findings = Self.plugs(findings, sentences: sentences, sureShow: tag.map { $0.map { $0[0] >= Self.sureShow } },
-                              log: &log)
+                              tag: tag, log: &log)
         findings = Self.credits(findings, sentences: sentences, tag: tag, log: &log)
         if !produced.isEmpty {
             findings = await withProduced(findings, produced: produced.filter { p in
@@ -704,6 +722,9 @@ actor SegmentDetector {
         }
         if let tag, let floor = Self.tuning.leadFloor {
             findings = Self.readerStartsTheBreak(findings, sentences: sentences, tag: tag, floor: floor, log: &log)
+        }
+        if let tag, let floor = Self.tuning.tailFloor {
+            findings = Self.readerEndsTheBreak(findings, sentences: sentences, tag: tag, floor: floor, log: &log)
         }
         if let tag, Self.tuning.namedIntro {
             findings = Self.introByName(findings, sentences: sentences, tag: tag, showTitle: showTitle, log: &log)
@@ -2195,6 +2216,32 @@ actor SegmentDetector {
         }
     }
 
+    /// Pass 82 (`Tuning.tailFloor`): the mirror of `readerStartsTheBreak` — a cut's last sentences the Reader gives under
+    /// `floor` of being promotion, and that sell, plug or hand back nothing, come off, never past the last sentence the
+    /// Reader or the words call promotion. Inserted and repeated audio keep their exact edges.
+    static func readerEndsTheBreak(_ findings: [SegmentFinding], sentences: [Sentence], tag: [[Double]],
+                                   floor: Double, log: inout [String]) -> [SegmentFinding] {
+        guard tag.count == sentences.count else { return findings }
+        return findings.map { f in
+            guard [.ad, .crossPromo, .selfPromo].contains(f.kind), !f.insertedAtDownload, !f.repeatedAudio,
+                  f.firstSentence < f.lastSentence, sentences.indices.contains(f.lastSentence) else { return f }
+            func showTail(_ i: Int) -> Bool {
+                guard 1 - tag[i][0] < floor else { return false }
+                let lower = sentences[i].text.lowercased()
+                return !opensAnAd(sentences[i].text) && !offersSomething(lower) && !strongCues.contains { lower.contains($0) }
+                    && !soundsLikePlug(lower)
+            }
+            var last = f.lastSentence
+            while last > f.firstSentence, showTail(last) { last -= 1 }
+            guard last < f.lastSentence, last > f.firstSentence || !showTail(last) else { return f }
+            var out = f
+            out.lastSentence = last
+            out.end = sentences[last].end
+            log.append("\(clock(f.start)) \(f.kind.rawValue) ends where the Reader hears the show again, \(clock(out.end)) (was \(clock(f.end)))")
+            return out
+        }
+    }
+
     /// Pass 81 (`Tuning.namedIntro`): the opening, by its own words and the show's name. A line in the first two
     /// minutes that names the show in an opener ("this is", "welcome to", "you're listening to", a network's "from
     /// …, this is"), outside every other cut, and that the Reader gives at least 0.2 of being the opening, starts an
@@ -2367,6 +2414,22 @@ actor SegmentDetector {
                     log.append("\(clock(f.start)) ad kept: the Reader is sure (\(Int(promo * 100)) %), no offer words")
                     return true
                 }
+                if let core = tuning.sureCore {
+                    var runStart: Int?, longest = 0.0
+                    for i in span {
+                        if 1 - tag[i][0] >= sure {
+                            let first = runStart ?? i
+                            runStart = first
+                            longest = max(longest, sentences[i].end - sentences[first].start)
+                        } else {
+                            runStart = nil
+                        }
+                    }
+                    if longest >= core {
+                        log.append("\(clock(f.start)) ad kept: the Reader is sure of \(Int(longest)) s of it, no offer words")
+                        return true
+                    }
+                }
             }
             log.append("\(clock(f.start)) ad dropped: offers nothing")
             return false
@@ -2443,6 +2506,10 @@ actor SegmentDetector {
                     "special", "this weekend", "comedy club", "promo code", "come see", "book"]
         func plug(_ f: SegmentFinding) -> Bool {
             guard f.kind == .selfPromo || (f.kind == .ad && f.sponsor.isEmpty) else { return false }
+            if f.kind == .ad, tuning.joinKeepsReads, let tag, tag.count == sentences.count {
+                let span = f.firstSentence...f.lastSentence
+                if span.reduce(0.0, { $0 + tag[$1][1] }) / Double(span.count) >= 0.5 { return false }
+            }
             let text = sentences[f.firstSentence...f.lastSentence].map(\.text).joined(separator: " ").lowercased()
             return f.kind == .selfPromo || ["tickets", "tour", "dates", "on the road", "comedy club", "subscribe"]
                 .contains { text.contains($0) }
@@ -3027,16 +3094,21 @@ actor SegmentDetector {
     /// talk about video games, 17 s early on his phone and 34 s in the lab.
     /// Lines at the front of a self-promotion that say nothing a plug says
     /// are given back — 15 s to a minute of them, never from exact audio.
-    static func trimTalkBeforePlug(_ f: SegmentFinding, sentences: [Sentence], log: inout [String]) -> SegmentFinding {
+    static func trimTalkBeforePlug(_ f: SegmentFinding, sentences: [Sentence], tag: [[Double]]? = nil,
+                                   log: inout [String]) -> SegmentFinding {
         guard f.kind == .selfPromo, !f.insertedAtDownload, !f.repeatedAudio,
               f.firstSentence < f.lastSentence, f.lastSentence < sentences.count else { return f }
+        // Pass 82: never past a line the Reader calls promotion (`Tuning.plugTrimReads`).
+        let reads = tuning.plugTrimReads ? tag.flatMap { $0.count == sentences.count ? $0 : nil } : nil
+        let floor = tuning.leadFloor ?? 0.5
+        func promotion(_ i: Int) -> Bool { reads.map { 1 - $0[i][0] >= floor } ?? false }
         var i = f.firstSentence
         while i <= f.lastSentence, sentences[i].start - sentences[f.firstSentence].start < 60,
-              !soundsLikePlug(sentences[i].text.lowercased()) { i += 1 }
+              !soundsLikePlug(sentences[i].text.lowercased()), !promotion(i) { i += 1 }
         // Only a real stretch of talk: a few seconds of lead-in ("real
         // quick, guys") belong to the plug — trimming those let 3 s of
         // Adam Friedland's tour dates be heard in the lab.
-        guard i > f.firstSentence, i <= f.lastSentence, soundsLikePlug(sentences[i].text.lowercased()),
+        guard i > f.firstSentence, i <= f.lastSentence, soundsLikePlug(sentences[i].text.lowercased()) || promotion(i),
               sentences[i].start - f.start >= 15, f.end - sentences[i].start >= 5 else { return f }
         var out = f
         out.start = sentences[i].start
@@ -3059,7 +3131,7 @@ actor SegmentDetector {
     static let sureShow = 0.98
 
     static func plugs(_ findings: [SegmentFinding], sentences: [Sentence], sureShow: [Bool]? = nil,
-                      log: inout [String]) -> [SegmentFinding] {
+                      tag: [[Double]]? = nil, log: inout [String]) -> [SegmentFinding] {
         struct Mark { var index: Int; var calls: Set<String>; var topics: Set<String>; var date: Bool }
         var marks: [Mark] = []
         // Sentences already inside a paid read don't count: every read has a
@@ -3075,7 +3147,7 @@ actor SegmentDetector {
             if !calls.isEmpty || !topics.isEmpty { marks.append(Mark(index: i, calls: calls, topics: topics, date: date)) }
         }
         let speechEnd = sentences.last?.end ?? 0
-        var out = findings.map { trimTalkBeforePlug($0, sentences: sentences, log: &log) }
+        var out = findings.map { trimTalkBeforePlug($0, sentences: sentences, tag: tag, log: &log) }
         var clusters: [[Mark]] = []
         for m in marks {
             if let last = clusters.last?.last, sentences[m.index].start - sentences[last.index].end <= 35 {

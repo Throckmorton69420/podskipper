@@ -271,4 +271,133 @@ final class StorageCleanupTests: XCTestCase {
         _ = BackupService.deleteStoredBackupData(locations: locations, temporaryDirectory: temporary, log: { _ in })
         XCTAssertFalse(FileManager.default.fileExists(atPath: backup.path))
     }
+
+    // MARK: Pass 82: every kind of model, listed and deleted with nothing left behind
+
+    private func sparse(_ url: URL, bytes: Int64) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: UInt64(bytes))
+        try handle.close()
+    }
+
+    /// The phone's layout: Models/<org>/<name> (MLX), Models/gguf (CPU), CoreAIKit/Models/<repo>/<rev>/<build>.
+    private func phone() throws -> (ModelStorage.Locations, cpu: CPUModel, spec: LocalModelSpec, coreAI: String) {
+        let locations = ModelStorage.Locations(mlxRoot: home.appending(path: "Models"), coreAIRoot: home.appending(path: "CoreAIKit/Models"),
+                                               caches: home.appending(path: "Caches"), temporary: home.appending(path: "tmp"))
+        let cpu = try XCTUnwrap(CPUReading.catalog.min { $0.bytes < $1.bytes })
+        let spec = try XCTUnwrap(LocalModelSpec.all.first)
+        let coreAI = "mlboydaisuke/qwen3-4b-CoreAI-official/e40878f/ios"
+        // CPU: a complete catalog file, an unknown .gguf, resume data and an import's staging copy.
+        try sparse(locations.cpuRoot.appending(path: cpu.file), bytes: cpu.bytes)
+        try write("x", at: locations.cpuRoot.appending(path: "mystery.gguf"))
+        try write("resume", at: locations.cpuRoot.appending(path: ".resume-" + cpu.id))
+        try write("half", at: locations.cpuRoot.appending(path: ".import-" + cpu.file))
+        // MLX: the model and a stopped import beside it.
+        let mlx = locations.mlxRoot.appending(path: spec.id)
+        try write("{}", at: mlx.appending(path: "config.json"))
+        try write(String(repeating: "w", count: 9_000), at: mlx.appending(path: "model.safetensors"))
+        try write("{}", at: mlx.deletingLastPathComponent().appending(path: ".import-" + mlx.lastPathComponent + "/config.json"))
+        // Core AI: a compiled-only import and a stopped import beside it.
+        let bundle = locations.coreAIRoot.appending(path: coreAI)
+        try write(#"{"assets":{"main":"m.h17p.aimodelc"}}"#, at: bundle.appending(path: "metadata.json"))
+        try write(String(repeating: "c", count: 7_000), at: bundle.appending(path: "m.h17p.aimodelc/main-h17p.mlirb"))
+        try write(#"{"assets":{"main":"m.h17p.aimodelc"}}"#, at: bundle.deletingLastPathComponent().appending(path: ".import-ios/metadata.json"))
+        return (locations, cpu, spec, coreAI)
+    }
+
+    func testEveryKindOfModelIsListedWithItsStoppedDownloads() throws {
+        let (locations, cpu, spec, coreAI) = try phone()
+        let known = ModelStorage.Known(mlxIDs: [spec.id], mlxReady: [spec.id], coreAIPaths: ["qwen3-4b": coreAI])
+        let report = ModelStorage.measure(known, at: locations)
+        // CPU models are their own section, not loose MLX files.
+        XCTAssertEqual(report.models(.cpu).map(\.relativePath).sorted(), [cpu.file, "mystery.gguf"].sorted())
+        XCTAssertEqual(report.models(.cpu).first { $0.relativePath == cpu.file }?.status, .installed)
+        XCTAssertEqual(report.models(.cpu).first { $0.relativePath == cpu.file }?.catalogID, cpu.id)
+        XCTAssertEqual(report.models(.cpu).first { $0.relativePath == "mystery.gguf" }?.status, .notInList)
+        XCTAssertFalse(report.models(.mlx).contains { $0.relativePath.hasPrefix("gguf") }, "the CPU folder isn't an MLX model")
+        XCTAssertEqual(report.models(.mlx).map(\.catalogID), [spec.id])
+        XCTAssertEqual(report.models(.coreAI).map(\.relativePath), [coreAI])
+        XCTAssertEqual(report.models(.coreAI).first?.status, .installed)
+        // Every stopped download or import is listed (and Remove Stopped Downloads can take it).
+        let partials = Set(report.partials.map(\.url.lastPathComponent))
+        XCTAssertTrue(partials.isSuperset(of: [".resume-" + cpu.id, ".import-" + cpu.file, ".import-ios",
+                                               ".import-" + spec.id.split(separator: "/").last!]), "\(partials)")
+        XCTAssertGreaterThan(report.partialBytes, 0)
+        // A complete CPU file counts its real (sparse) allocation, never more than its size.
+        XCTAssertLessThanOrEqual(report.models(.cpu).first { $0.relativePath == cpu.file }!.bytes, cpu.bytes)
+        // While a download runs, its files aren't "stopped".
+        var busy = known; busy.downloadActive = true
+        XCTAssertTrue(ModelStorage.measure(busy, at: locations).partials.isEmpty)
+    }
+
+    func testDeletingEachKindRemovesItsFilesAndLeftoversOnly() throws {
+        let (locations, cpu, spec, coreAI) = try phone()
+        let fm = FileManager.default
+        let store = locations.coreAIRoot
+        ModelDeletion.paths.withLock { $0 = ["qwen3-4b": coreAI] }
+        addTeardownBlock { ModelDeletion.paths.withLock { $0 = [:] } }
+        for target in [ModelDeletion.Target.cpu(id: cpu.id), .mlx(id: spec.id), .coreAI(id: "qwen3-4b")] {
+            let files = ModelDeletion.files(of: target, store: store, mlxRoot: locations.mlxRoot, cpuFolder: locations.cpuRoot)
+            XCTAssertGreaterThanOrEqual(files.count, 2, "\(target): the model and its staging copy")
+            let result = ModelStorage.removeModelFiles(files, at: locations)
+            XCTAssertEqual(result.failures, [], "\(target)")
+            XCTAssertGreaterThan(result.freed, 0)
+            XCTAssertTrue(ModelDeletion.files(of: target, store: store, mlxRoot: locations.mlxRoot, cpuFolder: locations.cpuRoot).isEmpty,
+                          "\(target): nothing left")
+        }
+        // Each kind's files went; what wasn't its own stays.
+        XCTAssertFalse(fm.fileExists(atPath: locations.cpuRoot.appending(path: cpu.file).path))
+        XCTAssertFalse(fm.fileExists(atPath: locations.cpuRoot.appending(path: ".resume-" + cpu.id).path))
+        XCTAssertTrue(fm.fileExists(atPath: locations.cpuRoot.appending(path: "mystery.gguf").path), "another file is kept")
+        XCTAssertFalse(fm.fileExists(atPath: locations.mlxRoot.appending(path: spec.id).path))
+        XCTAssertFalse(fm.fileExists(atPath: store.appending(path: coreAI).path))
+        XCTAssertFalse(fm.fileExists(atPath: store.appending(path: coreAI).deletingLastPathComponent().appending(path: ".import-ios").path))
+        // Empty folders left by the removal go too; the roots stay.
+        XCTAssertFalse(fm.fileExists(atPath: store.appending(path: "mlboydaisuke").path))
+        XCTAssertTrue(fm.fileExists(atPath: store.path))
+        let after = ModelStorage.measure(.init(), at: locations)
+        XCTAssertEqual(after.models.map(\.relativePath), ["mystery.gguf"])
+        XCTAssertTrue(after.partials.isEmpty, "no hidden download or import files: \(after.partials.map(\.url.lastPathComponent))")
+    }
+
+    func testModelDeletionIsRefusedOutsideTheModelFolders() throws {
+        let (locations, _, _, _) = try phone()
+        let outside = home.appending(path: "Library.store")
+        try write("keep", at: outside)
+        XCTAssertEqual(ModelStorage.removeModelFiles([outside], at: locations).failures.count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: outside.path))
+    }
+
+    func testDeleteSaysWhatItDidTheSameEverywhere() {
+        var outcome = ModelDeletion.Outcome(deleted: ["Qwen3 4B"], freed: 2_000_000_000)
+        XCTAssertTrue(outcome.text.hasPrefix("Deleted Qwen3 4B, freeing"))
+        outcome.failures = ["x is in use"]
+        XCTAssertTrue(outcome.failed)
+        XCTAssertTrue(outcome.text.contains("Not done: x is in use"))
+        for target in [ModelDeletion.Target.cpu(id: "a"), .mlx(id: "b"), .coreAI(id: "c")] {
+            XCTAssertTrue(ModelDeletion.confirmation(for: target).contains("Test history and results are kept"))
+        }
+        XCTAssertTrue(ModelDeletion.confirmation(for: .coreAI(id: "c")).contains("prepared copy"))
+        XCTAssertNotEqual(ModelDeletion.Target.cpu(id: "a").key, ModelDeletion.Target.mlx(id: "a").key)
+    }
+
+    /// A CPU model deleted through its owner: the file, resume data and staging copy go; the row says so.
+    func testDeletingACPUModelThroughModelDeletion() async throws {
+        let cpu = try XCTUnwrap(CPUReading.catalog.min { $0.bytes < $1.bytes })
+        let fm = FileManager.default
+        let staging = CPUReading.folder.appending(path: ".import-" + cpu.file)
+        // Never touch a real download in the simulator's container.
+        try XCTSkipIf(fm.fileExists(atPath: cpu.location.path), "a real \(cpu.file) is in this simulator")
+        try sparse(cpu.location, bytes: cpu.bytes)
+        try write("half", at: staging)
+        let outcome = await ModelDeletion.shared.delete(.cpu(id: cpu.id))
+        XCTAssertEqual(outcome.failures, [])
+        XCTAssertEqual(outcome.deleted, [cpu.name])
+        XCTAssertFalse(fm.fileExists(atPath: cpu.location.path))
+        XCTAssertFalse(fm.fileExists(atPath: staging.path))
+        XCTAssertEqual(ModelDeletion.shared.outcome(for: .cpu(id: cpu.id)), outcome)
+        XCTAssertFalse(ModelDeletion.shared.isDeleting(.cpu(id: cpu.id)))
+    }
 }

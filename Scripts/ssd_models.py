@@ -5,9 +5,24 @@ reads, and compile Core AI models on this Mac for his iPhone's chip so the
 phone never runs Core AI's on-device compiler (which wrote 17 GB and left
 105 MB free on his iPhone 16 Pro).
 
-    Scripts/ssd_models.py [--root "/Volumes/Samsung PSSD T9 Media/PodSkipper/Models"]
+    Scripts/ssd_models.py [--root "/Volumes/Samsung PSSD T9 Media/PodSkipper/models"]
                           [--only gguf,mlx,coreai] [--models <id>,<id>…]
-                          [--compile needed|all|none] [--chip h17p] [--max-mb 5826] [--dry-run | --verify]
+                          [--compile needed|all|none] [--chip h17p] [--max-mb 5826]
+                          [--dry-run | --verify | --audit [--clean]]
+
+--audit (Pass 82) reads only the drive (no network): every Core AI bundle
+under coreai/ — whether the graph its metadata.json loads is compiled for
+--chip, whether that compiled copy was made from the bundle's own download
+(sourceHash = the .aimodel's main.hash, the app's CoreAICompiledCopy check),
+its tokenizer and word tables — plus the CPU and MLX models, and any
+half-finished download or compile left behind (--clean removes those). It
+then writes podskipper-models.json and README.txt beside them, so the drive
+says what it holds. --verify runs the audit too.
+
+On the iPhone, choose the drive itself (or any folder above the models) in
+Settings › Ad Skipping › a model library › External Drive: the app finds
+PodSkipper/models under it. A Core AI import brings only the compiled copy
+(with its metadata, tokenizer and tables), never the uncompiled .aimodel.
 
 --verify (Pass 65) downloads and compiles nothing: every file the catalogs pin
 is checked on the drive (present, the pinned size; GGUF also its SHA-256), and
@@ -41,10 +56,14 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE) if os.path.exists(os.path.join(os.path.dirname(HERE), "Services")) else \
     os.path.expanduser("~/Developer/podskipper")
-DEFAULT_ROOT = "/Volumes/Samsung PSSD T9 Media/PodSkipper/Models"
+DEFAULT_ROOT = "/Volumes/Samsung PSSD T9 Media/PodSkipper/models"
 CATALOG = "https://raw.githubusercontent.com/john-rocky/coreai-kit/main/catalog.json"
 HF = "https://huggingface.co"
 NEEDS_COMPILED = {"gemma-3-4b-it", "gemma-4-e2b", "qwen3.5-2b", "qwen3.5-4b", "lfm2.5-2.6b", "lfm3-1.7b"}
+# Pass 82: Gemma 4's word tables (CoreAIKit GemmaModelID.tables, same repo and revision),
+# into the decoder's own folder as the app downloads them (CoreAIModelLibrary.gemmaTablesFolder).
+GEMMA_TABLES = {"gemma-4-e2b": "ios-frontend/gemma4_qat_gather_raw"}
+GEMMA_TABLE_FILES = ("embed_per_layer.i8", "embed_per_layer.scale.f32")
 # LocalModelSpec.nemotron3_4B.configPatch: keys the app adds to config.json.
 CONFIG_PATCH = {"mlx-community/NVIDIA-Nemotron-3-Nano-4B-4bit": {
     "moe_intermediate_size": 12544, "moe_shared_expert_intermediate_size": 12544,
@@ -317,9 +336,136 @@ def do_coreai(root, wanted, how, chip, dry, max_mb=IPHONE_BUDGET_MB):
                 if rel == "metadata.json" and os.path.exists(os.path.join(bundle, "metadata.portable.json")):
                     rel = "metadata.portable.json"
                 curl(f"{HF}/{model['repo']}/resolve/{model['revision']}/{t['path']}", os.path.join(bundle, rel), t.get("size"))
+        tables = GEMMA_TABLES.get(model["id"])
+        if tables and not dry and not VERIFY["on"]:
+            listing = get_json(f"{HF}/api/models/{model['repo']}/tree/{model['revision']}/{tables}?recursive=true")
+            for t in listing:
+                name = os.path.basename(t["path"])
+                if t.get("type") == "file" and name in GEMMA_TABLE_FILES:
+                    curl(f"{HF}/{model['repo']}/resolve/{model['revision']}/{t['path']}",
+                         os.path.join(bundle, "ple-tables", name), t.get("size"))
         if how == "all" or (how == "needed" and (model["id"] in NEEDS_COMPILED or portable)):
             if dry or os.path.exists(os.path.join(bundle, "metadata.json")):
                 compile_bundle(bundle, chip, dry, model["name"])
+
+
+def hash_hex(path):
+    try:
+        data = open(path, "rb").read()
+    except OSError:
+        return None
+    return data.hex().upper() if len(data) == 32 else None
+
+
+def tree_bytes(path):
+    if os.path.isfile(path):
+        return os.path.getsize(path)
+    return sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(path) for f in fs)
+
+
+def audit_coreai(root, chip):
+    """Every bundle (a folder holding metadata.json) under coreai/, read from its own files."""
+    base = os.path.join(root, "coreai")
+    rows = []
+    for d, dirs, files in os.walk(base):
+        dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not x.endswith((".aimodel", ".aimodelc")))
+        if "metadata.json" not in files:
+            continue
+        dirs[:] = []
+        rel = os.path.relpath(d, base)
+        meta = json.load(open(os.path.join(d, "metadata.json")))
+        main = (meta.get("assets") or {}).get("main", "")
+        kept = os.path.join(d, "metadata.portable.json")
+        portable = (json.load(open(kept)).get("assets") or {}).get("main", "") if os.path.exists(kept) else \
+            (main if main.endswith(".aimodel") else "")
+        compiled = main if main.endswith(".aimodelc") and os.path.isdir(os.path.join(d, main)) else ""
+        built_for = (re.search(r"\.(h\d+[a-z]*)\.aimodelc$", compiled) or [None, ""])[1]
+        problems = []
+        if not compiled:
+            problems.append(f"loads the uncompiled {main or 'graph'}: not compiled for {chip}")
+        elif built_for != chip:
+            problems.append(f"compiled for {built_for or 'an unknown chip'}, not {chip}")
+        source_match = None
+        if compiled and portable and os.path.isdir(os.path.join(d, portable)):
+            made_from = (json.load(open(os.path.join(d, compiled, "metadata.json"))).get("sourceHash") or "").upper()
+            download = hash_hex(os.path.join(d, portable, "main.hash"))
+            source_match = bool(made_from and download and made_from == download)
+            if made_from and download and not source_match:
+                problems.append("compiled copy was made from another version of this download")
+        if not os.path.isdir(os.path.join(d, "tokenizer")) and not (meta.get("language") or {}).get("embedded_tokenizer"):
+            problems.append("no tokenizer folder")
+        tables = os.path.join(d, "ple-tables")
+        if "_tbl" in rel and not all(os.path.exists(os.path.join(tables, f)) and os.path.getsize(os.path.join(tables, f)) > 0
+                                     for f in ("embed_per_layer.i8", "embed_per_layer.scale.f32")):
+            problems.append("word tables (ple-tables) incomplete")
+        names = os.listdir(d)
+        import_bytes = sum(tree_bytes(os.path.join(d, n)) for n in names
+                           if n != "metadata.portable.json" and not n.endswith(".aimodel")
+                           and not (n.endswith(".aimodelc") and n != compiled))
+        rows.append(dict(path=rel, main=main, compiled=compiled, chip=built_for or None, portable=portable or None,
+                         madeFromThisDownload=source_match, importBytes=import_bytes, bytes=tree_bytes(d),
+                         ready=not problems, problems=problems))
+    return rows
+
+
+def leftovers(root):
+    """Half-finished downloads (.part) and compiles (.building), and the app-style staging folders."""
+    out = []
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x != "huggingface"]
+        for name in dirs + files:
+            if name.endswith((".part", ".building")) or name.startswith((".import-", ".podskipper-staging")):
+                out.append(os.path.join(d, name))
+    return out
+
+
+def audit(root, chip, clean=False):
+    cpu = []
+    for m in cpu_catalog():
+        path = os.path.join(root, "gguf", m["file"])
+        ok = os.path.exists(path) and os.path.getsize(path) == m["bytes"]
+        cpu.append(dict(id=m["id"], name=m["name"], path="gguf/" + m["file"], bytes=m["bytes"], ready=ok))
+    mlx = []
+    for spec in mlx_catalog():
+        folder = os.path.join(root, spec["id"])
+        manifest = os.path.join(folder, ".download.json")
+        ok = os.path.exists(manifest) and all(os.path.exists(os.path.join(folder, f["path"]))
+                                              for f in json.load(open(manifest)).get("files", [])) if os.path.exists(manifest) else False
+        if os.path.isdir(folder):
+            mlx.append(dict(id=spec["id"], name=spec["name"], path=spec["id"], bytes=tree_bytes(folder), ready=ok))
+    coreai = audit_coreai(root, chip)
+    stray = leftovers(root)
+    print(f"Core AI bundles under {root}/coreai (chip {chip}):")
+    for r in coreai:
+        mark = "✓" if r["ready"] else "✗"
+        extra = "" if r["madeFromThisDownload"] is None else (" · made from this download" if r["madeFromThisDownload"] else "")
+        print(f"  {mark} {r['path']}  import {r['importBytes'] / 1e9:.2f} GB{extra}" + "".join(f"\n      {p}" for p in r["problems"]))
+    print(f"CPU models: {sum(c['ready'] for c in cpu)}/{len(cpu)} complete · MLX: {sum(m['ready'] for m in mlx)}/{len(mlx)} on the drive complete"
+          f" · Core AI ready for {chip}: {sum(r['ready'] for r in coreai)}/{len(coreai)}")
+    for path in stray:
+        print(("  removed " if clean else "  left behind: ") + path)
+        if clean:
+            shutil.rmtree(path, ignore_errors=True) if os.path.isdir(path) else os.remove(path)
+    manifest = dict(version=1, layout="podskipper-models-1", chip=chip, gguf=cpu, mlx=mlx, coreai=coreai)
+    with open(os.path.join(root, "podskipper-models.json"), "w") as f:
+        json.dump(manifest, f, indent=1, sort_keys=True)
+    with open(os.path.join(root, "README.txt"), "w") as f:
+        f.write(README.format(chip=chip))
+    return coreai, cpu, mlx, stray
+
+
+README = """PodSkipper models (written by Scripts/ssd_models.py; podskipper-models.json lists what is here)
+
+  gguf/<file>.gguf                         CPU models (read straight from the drive)
+  <org>/<name>/ + .download.json           MLX models at the app's pinned revision
+  coreai/<repo>/<revision>/<build>/        Core AI bundles: metadata.json names the graph to load,
+                                           compiled on a Mac for {chip} (<name>.{chip}.aimodelc);
+                                           metadata.portable.json and <name>.aimodel are the download's own
+
+On the iPhone: Settings > Ad Skipping > a model library > External Drive > Choose Folder, and pick the
+drive itself or any folder above this one. Importing a Core AI model copies only the compiled graph,
+its metadata, tokenizer and tables.
+"""
 
 
 def main():
@@ -333,17 +479,23 @@ def main():
                     help="skip Core AI models larger than this (his iPhone 16 Pro's budget); 0 = no limit")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--verify", action="store_true", help="check the drive against the pins; fetch nothing")
+    ap.add_argument("--audit", action="store_true", help="read the drive only (no network) and write its manifest")
+    ap.add_argument("--clean", action="store_true", help="with --audit: remove half-finished downloads and compiles")
     args = ap.parse_args()
     VERIFY["on"] = args.verify
     root = args.root
-    # The drive already has PodSkipper/models (lowercase) from Pass 58; on a
-    # case-insensitive volume that is the same folder.
-    lower = os.path.join(os.path.dirname(root), "models")
-    if not os.path.exists(root) and os.path.exists(lower):
-        root = lower
+    # Backwards-compatible: --root …/Models and …/models are the same folder
+    # (the drive's has been lowercase since Pass 58; the app matches either).
+    for name in ("models", "Models"):
+        other = os.path.join(os.path.dirname(root), name)
+        if not os.path.exists(root) and os.path.exists(other):
+            root = other
     if not os.path.isdir(os.path.dirname(root)):
         raise SystemExit(f"{os.path.dirname(root)} isn't there: plug the drive in.")
     os.makedirs(root, exist_ok=True)
+    if args.audit:
+        coreai, cpu, mlx, stray = audit(root, args.chip, args.clean)
+        sys.exit(0 if all(r["ready"] for r in coreai) and (args.clean or not stray) else 1)
     wanted = {m for m in args.models.split(",") if m}
     kinds = set(args.only.split(","))
     if "gguf" in kinds:
@@ -353,6 +505,7 @@ def main():
     if "coreai" in kinds:
         do_coreai(root, wanted, args.compile, args.chip, args.dry_run, args.max_mb)
     if args.verify:
+        audit(root, args.chip)
         print("\nOn the drive, complete: " + " · ".join(f"{k} {d}/{t}" for k, (t, d) in VERIFY["ok"].items())
               + f" · Core AI compiled for {args.chip}: {VERIFY.get('compiled', 0)}")
         for line in VERIFY["bad"] + [f"not listed this time: {n}" for n in failed]:
@@ -364,7 +517,8 @@ def main():
             shutil.copy2(__file__, dest)
     if failed:
         print("Not fetched this time (run the script again; finished files are skipped): " + ", ".join(failed))
-    print("Done. On the iPhone: Settings › Ad Skipping › a model library › External Drive › Choose Folder → PodSkipper/Models.")
+    audit(root, args.chip)
+    print("Done. On the iPhone: Settings › Ad Skipping › a model library › External Drive › Choose Folder → the drive (or any folder above PodSkipper/models).")
 
 
 if __name__ == "__main__":

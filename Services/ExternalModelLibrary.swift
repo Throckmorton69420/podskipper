@@ -54,22 +54,30 @@ enum ExternalModelLibrary {
         }
     }
 
-    /// The folders a model of this kind may sit in on the drive. A folder he
-    /// picked one level up (`PodSkipper`) is read as its `Models` folder.
+    /// The folders a model of this kind may sit in on the drive.
+    /// Pass 82 (his 5 Dec request): any folder above the models works — the
+    /// drive's root, `PodSkipper`, `PodSkipper/models` or `Models` itself —
+    /// `ModelsFolderFinder` finds the models folders under it, once per
+    /// chosen folder (again after Choose, Forget or the drive coming back).
     static func folders(kind: ExternalModelKind) -> [URL] {
         guard let root else { return [] }
-        let models = modelsFolder(root)
-        switch kind {
-        case .gguf: return [models.appending(path: "gguf", directoryHint: .isDirectory)]
-        case .mlx: return [models]
-        case .coreAI: return [models.appending(path: "coreai", directoryHint: .isDirectory)]
-        }
+        return layout(of: root).folders(kind)
     }
 
+    nonisolated(unsafe) private static var layouts: [String: ModelsFolderFinder.Layout] = [:]
+
+    /// The models folders under `root`, found once and kept.
+    static func layout(of root: URL, fresh: Bool = false) -> ModelsFolderFinder.Layout {
+        let key = root.standardizedFileURL.path
+        if !fresh, let kept = lock.withLock({ layouts[key] }), !kept.isEmpty { return kept }
+        let found = ModelsFolderFinder.find(under: root)
+        lock.withLock { layouts[key] = found }
+        return found
+    }
+
+    /// Pass 64's rule, kept for callers and tests: the picked folder's `Models` folder, else itself.
     static func modelsFolder(_ root: URL) -> URL {
-        if root.lastPathComponent.caseInsensitiveCompare("Models") == .orderedSame { return root }
-        let inner = root.appending(path: "Models", directoryHint: .isDirectory)
-        return FileManager.default.fileExists(atPath: inner.path) ? inner : root
+        ModelsFolderFinder.find(under: root).models.first ?? root
     }
 
     /// Keeps the folder he picked in Files (a security-scoped URL).
@@ -82,6 +90,7 @@ enum ExternalModelLibrary {
             resolved?.stopAccessingSecurityScopedResource()
             resolved = nil
             resolvedFrom = nil
+            layouts = [:]
         }
     }
 
@@ -91,6 +100,7 @@ enum ExternalModelLibrary {
             resolved?.stopAccessingSecurityScopedResource()
             resolved = nil
             resolvedFrom = nil
+            layouts = [:]
         }
     }
 
@@ -107,6 +117,7 @@ enum ExternalModelLibrary {
             resolved?.stopAccessingSecurityScopedResource()
             resolved = nil
             resolvedFrom = nil
+            layouts = [:]
         }
     }
 
@@ -150,8 +161,13 @@ struct ExternalModelInventory: Sendable, Equatable {
         /// Pass 66: chosen on its own in Files ("Choose Model File or
         /// Folder…"): read with that file's own permission.
         var scoped = false
+        /// Pass 82: found inside a folder picked in Files — that folder's
+        /// permission covers it, so the copy holds the folder's.
+        var scope: URL? = nil
     }
     var folderName = ""
+    /// Pass 82: where under the picked folder the models were found ("/PodSkipper/models").
+    var modelsFolders: [String] = []
     var connected = false
     var items: [Item] = []
     var freeOnPhone: Int64 = 0
@@ -165,7 +181,10 @@ struct ExternalModelInventory: Sendable, Equatable {
             out.freeOnPhone = ModelStorage.freeBytes(near: URL.applicationSupportDirectory) ?? 0
             guard out.connected else { return out }
             let fm = FileManager.default
-            for folder in ExternalModelLibrary.folders(kind: .gguf) {
+            // Pass 82: the models folders found afresh under whatever folder he picked.
+            let layout = ExternalModelLibrary.layout(of: root, fresh: true)
+            out.modelsFolders = layout.models.map { String($0.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count)) }
+            for folder in layout.gguf {
                 for model in CPUReading.catalog {
                     let url = folder.appending(path: model.file)
                     let size = (try? fm.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
@@ -175,7 +194,7 @@ struct ExternalModelInventory: Sendable, Equatable {
                                           imported: local == model.bytes, readsInPlace: true))
                 }
             }
-            for folder in ExternalModelLibrary.folders(kind: .mlx) {
+            for folder in layout.mlx {
                 for spec in LocalModelSpec.all {
                     let disk = await ModelStore.readDisk(for: spec, manifest: nil, rootURL: folder)
                     guard let manifest = disk.manifest, disk.nextFile == nil else { continue }
@@ -186,7 +205,7 @@ struct ExternalModelInventory: Sendable, Equatable {
                                           readsInPlace: true))
                 }
             }
-            for folder in ExternalModelLibrary.folders(kind: .coreAI) {
+            for folder in layout.coreAI {
                 out.items += coreAIItems(under: folder, store: CoreAIExternal.storeDirectory)
             }
             return out
@@ -216,7 +235,8 @@ struct ExternalModelInventory: Sendable, Equatable {
             let scan = CoreAIBundleScan.scan(url)
             if let compiled = scan.compiledMain {
                 let chip = CoreAIBundleLimits.aotChip(compiled) ?? "this iPhone"
-                out.append(Item(id: "coreai:" + relative, name: name, kind: .coreAI, source: url, bytes: size,
+                out.append(Item(id: "coreai:" + relative, name: name, kind: .coreAI, source: url,
+                                bytes: CoreAIBundleScan.importBytes(url, graph: .compiled(chip: chip)),
                                 imported: phoneCompiled == compiled,
                                 readsInPlace: architecture != nil && CoreAIBundleLimits.aotChip(compiled) == architecture,
                                 graph: .compiled(chip: chip)))
@@ -231,6 +251,144 @@ struct ExternalModelInventory: Sendable, Equatable {
             }
         }
         return out
+    }
+}
+
+/// Pass 82 (his 5 Dec request: pick the drive once, whatever folder, and
+/// every ready model under it is found). The models folders under a picked
+/// folder: the folder itself when it holds `coreai`, `gguf` or an MLX
+/// publisher's folder; else the shallowest such folders below it, at most
+/// `maxDepth` levels down (the drive's root → PodSkipper → models), names
+/// compared without case. Only folder names are read — never a model's
+/// files — and nothing inside a model bundle, an app or a hidden folder.
+enum ModelsFolderFinder {
+    struct Layout: Sendable, Equatable {
+        var models: [URL] = []
+        /// A picked `coreai` or `gguf` folder on its own.
+        var coreAIOnly: [URL] = []
+        var ggufOnly: [URL] = []
+        var isEmpty: Bool { models.isEmpty && coreAIOnly.isEmpty && ggufOnly.isEmpty }
+
+        var gguf: [URL] { ggufOnly + models.map { ModelsFolderFinder.child($0, "gguf") ?? $0.appending(path: "gguf", directoryHint: .isDirectory) } }
+        var mlx: [URL] { models }
+        var coreAI: [URL] { coreAIOnly + models.map { ModelsFolderFinder.child($0, "coreai") ?? $0.appending(path: "coreai", directoryHint: .isDirectory) } }
+
+        func folders(_ kind: ExternalModelKind) -> [URL] {
+            switch kind {
+            case .gguf: gguf
+            case .mlx: mlx
+            case .coreAI: coreAI
+            }
+        }
+    }
+
+    static let maxDepth = 3
+    /// Folders listed per level at most (a drive full of other things stays quick).
+    static let maxFoldersPerLevel = 400
+
+    /// The MLX catalog's publishers ("mlx-community", "LiquidAI", …).
+    static let publishers: Set<String> = Set(LocalModelSpec.all.compactMap { $0.id.split(separator: "/").first.map { $0.lowercased() } })
+
+    static func find(under root: URL) -> Layout {
+        var layout = Layout()
+        let name = root.lastPathComponent.lowercased()
+        if name == "coreai" { layout.coreAIOnly = [root]; return layout }
+        if name == "gguf" { layout.ggufOnly = [root]; return layout }
+        if holdsModels(root) { layout.models = [root]; return layout }
+        var level = [root]
+        for _ in 0..<maxDepth {
+            var next: [URL] = []
+            for folder in level {
+                for sub in subfolders(folder) where next.count < maxFoldersPerLevel { next.append(sub) }
+            }
+            let found = next.filter(holdsModels)
+            if !found.isEmpty {
+                // A folder named models (or Models) wins over another folder that merely holds an MLX publisher.
+                let named = found.filter { $0.lastPathComponent.lowercased() == "models" }
+                layout.models = (named.isEmpty ? found : named).sorted { $0.path < $1.path }
+                return layout
+            }
+            level = next
+            if level.isEmpty { break }
+        }
+        return layout
+    }
+
+    /// Whether a folder is a models folder: it holds `coreai` or `gguf`, or a catalog MLX publisher's folder.
+    static func holdsModels(_ folder: URL) -> Bool {
+        let names = Set(subfolders(folder).map { $0.lastPathComponent.lowercased() })
+        return names.contains("coreai") || names.contains("gguf") || !names.isDisjoint(with: publishers)
+    }
+
+    /// `folder`'s child named `name`, whatever its case.
+    static func child(_ folder: URL, _ name: String) -> URL? {
+        subfolders(folder).first { $0.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
+    static func subfolders(_ folder: URL) -> [URL] {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey],
+                                                      options: [.skipsHiddenFiles]) else { return [] }
+        return items.filter { url in
+            let ext = url.pathExtension.lowercased()
+            guard !["aimodel", "aimodelc", "app", "mlmodelc", "mlpackage", "photoslibrary"].contains(ext) else { return false }
+            return (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// Pass 82: one model inside whatever folder was picked from its row —
+    /// where the drive's layout keeps it under any models folder found, else
+    /// a folder anywhere below (at most `depth` levels) that ends the way
+    /// the drive keeps it. nil when it isn't there.
+    static func locate(_ target: ModelImportTarget, under root: URL, depth: Int = 7) -> URL? {
+        let fm = FileManager.default
+        let layout = find(under: root)
+        switch target.kind {
+        case .gguf:
+            guard let model = CPUReading.catalog.first(where: { $0.id == target.modelID }) else { return nil }
+            for folder in layout.gguf + [root] {
+                let url = folder.appending(path: model.file)
+                if fm.fileExists(atPath: url.path) { return url }
+            }
+            return walk(root, depth: depth, folder: { _ in false }, file: { $0.lastPathComponent == model.file })
+        case .mlx:
+            let last = target.modelID.split(separator: "/").last.map(String.init) ?? target.modelID
+            for folder in layout.mlx {
+                let url = folder.appending(path: target.modelID, directoryHint: .isDirectory)
+                if fm.fileExists(atPath: url.appending(path: "config.json").path) { return url }
+            }
+            return walk(root, depth: depth, folder: { $0.lastPathComponent == last && fm.fileExists(atPath: $0.appending(path: "config.json").path) })
+        case .coreAI:
+            guard let path = target.bundlePath else { return nil }
+            for folder in layout.coreAI {
+                let url = folder.appending(path: path, directoryHint: .isDirectory)
+                if fm.fileExists(atPath: url.appending(path: "metadata.json").path) { return url }
+            }
+            let tail = "/" + (target.bundleTail ?? path)
+            return walk(root, depth: depth + 2, folder: { url in
+                url.standardizedFileURL.path.hasSuffix(tail) && fm.fileExists(atPath: url.appending(path: "metadata.json").path)
+            })
+        }
+    }
+
+    /// Breadth first, folders only (a file test, when given, sees each level's files too).
+    static func walk(_ root: URL, depth: Int, folder match: (URL) -> Bool, file: ((URL) -> Bool)? = nil) -> URL? {
+        var level = [root]
+        for _ in 0..<depth {
+            var next: [URL] = []
+            for dir in level {
+                if let file, let items = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]),
+                   let hit = items.first(where: file) { return hit }
+                for sub in subfolders(dir) {
+                    if match(sub) { return sub }
+                    // Never into a model bundle's own folders.
+                    if !FileManager.default.fileExists(atPath: sub.appending(path: "metadata.json").path), next.count < maxFoldersPerLevel * 4 { next.append(sub) }
+                }
+            }
+            level = next
+            if level.isEmpty { break }
+        }
+        return nil
     }
 }
 
@@ -277,7 +435,7 @@ enum ChosenModel: Equatable {
             let scan = CoreAIBundleScan.scan(url)
             let graph: CoreAIGraph = scan.compiledMain.map { .compiled(chip: CoreAIBundleLimits.aotChip($0) ?? "this iPhone") } ?? .portable
             return .item(.init(id: "coreai:" + match.path, name: match.name, kind: .coreAI, source: url,
-                               bytes: ModelStorage.size(of: url), imported: false, readsInPlace: false, graph: graph, scoped: true))
+                               bytes: CoreAIBundleScan.importBytes(url, graph: graph), imported: false, readsInPlace: false, graph: graph, scoped: true))
         }
         if let spec = LocalModelSpec.all.first(where: { $0.id.split(separator: "/").last.map(String.init) == name }),
            fm.fileExists(atPath: url.appending(path: "config.json").path) {
@@ -324,6 +482,16 @@ struct ModelImportTarget: Equatable, Identifiable, Sendable {
 }
 
 extension ChosenModel {
+    /// Pass 82: whether the picked folder is the model's own (not a folder above it).
+    static func isModelItself(_ url: URL, _ target: ModelImportTarget) -> Bool {
+        let fm = FileManager.default
+        switch target.kind {
+        case .gguf: return url.pathExtension.lowercased() == "gguf"
+        case .mlx: return fm.fileExists(atPath: url.appending(path: "config.json").path)
+        case .coreAI: return url.pathExtension.lowercased() == "aimodelc" || fm.fileExists(atPath: url.appending(path: "metadata.json").path)
+        }
+    }
+
     /// Pass 70: what is picked in Files from one model's row — matched to
     /// that model, refused with the reason when it is another model or not
     /// a model at all. A Core AI bundle is accepted from anywhere in Files
@@ -336,6 +504,18 @@ extension ChosenModel {
             bundles.append((target.name, path))
         }
         let isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        // Pass 82 (his 5 Dec request): a folder that isn't the model itself —
+        // the drive's root, PodSkipper, models, coreai… — is searched for it.
+        if isFolder, !isModelItself(url, target), let found = ModelsFolderFinder.locate(target, under: url) {
+            let choice = classify(found, for: target, coreAIBundles: coreAIBundles)
+            if case .item(var item) = choice { item.scope = url; return .item(item) }
+            return choice
+        }
+        if isFolder, !isModelItself(url, target), url.pathExtension.lowercased() != "aimodelc",
+           !FileManager.default.fileExists(atPath: url.appending(path: "metadata.json").path),
+           !FileManager.default.fileExists(atPath: url.appending(path: "config.json").path) {
+            return .refused("\(target.name) isn't in \(url.lastPathComponent). Choose \(target.wanted), or a folder that holds it.")
+        }
         // A Core AI build copied without its repo folder: revision/variant is enough.
         if target.kind == .coreAI, isFolder, let path = target.bundlePath,
            FileManager.default.fileExists(atPath: url.appending(path: "metadata.json").path) {
@@ -348,7 +528,7 @@ extension ChosenModel {
                 }
                 let graph: CoreAIGraph = scan.compiledMain.map { .compiled(chip: CoreAIBundleLimits.aotChip($0) ?? "this iPhone") } ?? .portable
                 return .item(.init(id: target.itemID, name: target.name, kind: .coreAI, source: url,
-                                   bytes: ModelStorage.size(of: url), imported: false, readsInPlace: false,
+                                   bytes: CoreAIBundleScan.importBytes(url, graph: graph), imported: false, readsInPlace: false,
                                    graph: graph, scoped: true))
             }
         }
@@ -432,6 +612,32 @@ enum CoreAIBundleScan {
         let compiledBytes = names.filter { $0.hasSuffix(".aimodelc") }
             .reduce(Int64(0)) { $0 + ModelStorage.size(of: bundle.appending(path: $1, directoryHint: .isDirectory)) }
         return Found(compiledMain: compiled, portableMain: portable, compiledBytes: compiledBytes)
+    }
+
+    /// Pass 82 (his 5 Dec request): a compiled import brings the compiled
+    /// graph metadata.json names, the metadata, tokenizer and word tables —
+    /// never the uncompiled `.aimodel`, the kept metadata.portable.json or a
+    /// copy compiled for another chip.
+    static func leftOutOfCompiledImport(_ relative: String, main: String) -> Bool {
+        guard let first = relative.split(separator: "/").first.map(String.init) else { return false }
+        if first == CoreAICompiledCopy.portableMetadata { return true }
+        if first.hasSuffix(".aimodel") { return true }
+        return first.hasSuffix(".aimodelc") && first != main
+    }
+
+    /// Bytes an import of `bundle` brings: the compiled graph and what it needs, or the portable build.
+    static func importBytes(_ bundle: URL, graph: CoreAIGraph) -> Int64 {
+        let fm = FileManager.default
+        let names = (try? fm.contentsOfDirectory(atPath: bundle.path)) ?? []
+        let scan = scan(bundle)
+        return names.reduce(Int64(0)) { total, name in
+            let leftOut: Bool
+            switch graph {
+            case .compiled: leftOut = scan.compiledMain.map { leftOutOfCompiledImport(name, main: $0) } ?? false
+            case .portable: leftOut = isCompiledCopy(name)
+            }
+            return leftOut ? total : total + ModelStorage.size(of: bundle.appending(path: name))
+        }
     }
 
     /// A portable import: every path inside a compiled copy is left out.
@@ -792,11 +998,14 @@ final class ExternalModelImport {
         }
         let source = item.source
         let portable = item.kind == .coreAI && item.graph == .portable
+        // Pass 82: a compiled Core AI import copies only the compiled graph and what it needs.
+        let compiled = item.kind == .coreAI && item.graph != nil && item.graph != .portable
         // Pass 66: a file or folder chosen on its own in Files carries its
         // own permission, held for exactly as long as the copy runs.
-        let scoped = item.scoped && source.startAccessingSecurityScopedResource()
+        let scopeURL = item.scope ?? source
+        let scoped = item.scoped && scopeURL.startAccessingSecurityScopedResource()
         task = Task {
-            defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+            defer { if scoped { scopeURL.stopAccessingSecurityScopedResource() } }
             let report: @Sendable (Int64, Double) -> Void = { done, speed in
                 Task { @MainActor in
                     guard var p = ExternalModelImport.shared.progress, p.itemID == item.id else { return }
@@ -814,6 +1023,9 @@ final class ExternalModelImport {
                     if portable {
                         try ModelCopier.copy(source, to: destination, total: item.bytes, report: report,
                                              skip: CoreAIBundleScan.isCompiledCopy, finish: CoreAIBundleScan.restorePortable)
+                    } else if compiled, let main = CoreAIBundleScan.scan(source).compiledMain {
+                        try ModelCopier.copy(source, to: destination, total: item.bytes, report: report,
+                                             skip: { CoreAIBundleScan.leftOutOfCompiledImport($0, main: main) })
                     } else {
                         try ModelCopier.copy(source, to: destination, total: item.bytes, report: report)
                     }

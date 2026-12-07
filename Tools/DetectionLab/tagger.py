@@ -613,7 +613,12 @@ def load_items(path):
     import json as _json
     z = dict(np.load(path))
     meta = _json.loads(bytes(z.pop("meta")).decode())
-    if meta["sig"] != items_signature():
+    want = items_signature()
+    if E("ITEMS_ANY_BACKBONE", "0") == "1":
+        # Pass 82: the Ettin sizes share one tokenizer (tokenizer.json sha256 9fd55248d51d3397 for 68m and 150m), so a
+        # cache built for one trains another; everything else must still match.
+        meta["sig"]["BACKBONE"] = want["BACKBONE"]
+    if meta["sig"] != want:
         raise SystemExit(f"window cache {path} was built under other settings: {meta['sig']} vs {items_signature()}")
     return unpack_items(z), meta["info"]
 
@@ -637,6 +642,9 @@ def build_items(train_eps, tok):
 
 def device():
     import torch
+    # Pass 82: CUDA first (Kaggle T4 runs), then MPS, then the CPU.
+    if torch.cuda.is_available():
+        return torch.device("cuda")
     return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 
 def mps_memory():

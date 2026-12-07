@@ -60,6 +60,7 @@ struct ModelCatalogContent: View {
     @State private var external = ExternalModelImport.shared
     /// Pass 66: what removing a compiled copy said, per Core AI model.
     @State private var graphMessage: [String: String] = [:]
+    @State private var deletion = ModelDeletion.shared
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(CPUReading.selectionKey) private var cpuChosenID = CPUReading.qwen35_4B_q4.id
     /// Pass 35: owned by the screen's List, which is always on screen; a
@@ -198,7 +199,8 @@ struct ModelCatalogContent: View {
         let addCompiled = onPhone && compiled == nil ? compiledOnDrive : nil
         // Pass 70: with nothing on the phone, the row's Import offers both graphs.
         let portable = drivePortable.flatMap { compiled != nil ? $0 : nil }
-        guard entry.canRun, addCompiled != nil || portable != nil || compiled != nil else { return nil }
+        let removable = compiled != nil && !coreAI.compiledOnly.contains(entry.id)
+        guard entry.canRun, addCompiled != nil || portable != nil || removable else { return nil }
         let busy = external.isImporting || coreAI.inUse.contains(entry.id)
         return AnyView(VStack(alignment: .leading, spacing: 8) {
           WrappingRow(spacing: 10) {
@@ -214,7 +216,7 @@ struct ModelCatalogContent: View {
                     .accessibilityLabel("Import \(entry.name)'s portable build from your drive, without the compiled copy")
                     .accessibilityIdentifier("model.coreAI.importPortable." + entry.id)
             }
-            if compiled != nil {
+            if compiled != nil, !coreAI.compiledOnly.contains(entry.id) {
                 Button {
                     Task { graphMessage[entry.id] = await coreAI.removeCompiledCopy(entry) }
                 } label: { PodTestButtonLabel("Remove Compiled Copy") }
@@ -243,7 +245,7 @@ struct ModelCatalogContent: View {
                     description: ModelStore.gigabytes(model.bytes),
                     downloaded: state == .ready, compatible: CPUReading.engineIncluded || CPUReading.isDemo,
                     selected: cpuChosenID == model.id, downloading: cpuCopy.downloadingID == model.id || state == .checking,
-                    removing: false, inUse: bench.running == model.engineID, unsupported: "Runs on iPhone only",
+                    removing: deletion.isDeleting(.cpu(id: model.id)), inUse: ModelDeletion.inUse(.cpu(id: model.id)), unsupported: "Runs on iPhone only",
                     note: [onDrive ? "Reads from your external drive." : nil, model.summary,
                            state == .ready ? Self.howAsked(model) : nil,
                            Self.failure(state)].compactMap { $0 }.joined(separator: " "),
@@ -295,6 +297,14 @@ struct ModelCatalogContent: View {
     }
 
     private var prefix: String { mode == .coreAI ? "coreAI" : mode == .cpu ? "cpu" : "mlx" }
+
+    private func deletionTarget(_ id: String) -> ModelDeletion.Target {
+        switch mode {
+        case .coreAI: .coreAI(id: id)
+        case .cpu: .cpu(id: id)
+        case .mlx: .mlx(id: id)
+        }
+    }
 
     /// How a CPU model is asked, with the stretch the processor is shown at a time.
     private static func howAsked(_ model: CPUModel) -> String {
@@ -394,12 +404,11 @@ struct ModelCatalogContent: View {
                     }
                 }
                 else if local {
+                    // Pass 82: the one Delete every screen uses (ModelDeletion).
                     riskyTest = Confirmation(title: "Delete " + name + "?",
-                                             message: "Its downloaded files are removed, including any compiled copy. Test history and results are kept.",
+                                             message: ModelDeletion.confirmation(for: deletionTarget(id)),
                                              actionTitle: "Delete Download") {
-                        if mode == .coreAI, let entry = coreAI.entry(for: id) { coreAI.delete(entry) }
-                        else if mode == .cpu, let model = CPUReading.model(id: id) { cpuCopy.delete(model) }
-                        else if let spec = LocalModelSpec.all.first(where: { $0.id == id }) { store.delete(spec) }
+                        await deletion.delete(deletionTarget(id))
                     }
                 }
                 else { download() }
@@ -489,6 +498,11 @@ struct ModelCatalogContent: View {
                     .accessibilityIdentifier("model.\(prefix).importMessage." + id)
             }
             if let extra { extra }
+            if let outcome = deletion.outcome(for: deletionTarget(id)), !local || outcome.failed {
+                Text(outcome.text).font(.subheadline).foregroundStyle(outcome.failed ? Color.orange : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("model.\(prefix).deleted." + id)
+            }
             if local, inUse, !removing {
                 Text("In use by a job or a test. Delete comes back when it finishes.")
                     .font(.subheadline).foregroundStyle(.secondary)

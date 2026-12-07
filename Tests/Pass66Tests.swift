@@ -316,10 +316,15 @@ final class Pass66Tests: XCTestCase {
         var items = ExternalModelInventory.coreAIItems(under: drive, store: store)
         XCTAssertEqual(items.map(\.id), ["coreai:" + relative, "coreai-portable:" + relative])
         XCTAssertEqual(items.map(\.graph), [.compiled(chip: "h17p"), .portable])
-        XCTAssertGreaterThan(items[0].bytes, items[1].bytes, "the portable import leaves the compiled copy out")
-        // Sizes are what the disk allocates (ModelStorage.size), so the difference is the compiled copy's allocation.
-        let compiledCopy = drive.appending(path: relative + "/qwen3_4b.h17p.aimodelc", directoryHint: .isDirectory)
-        XCTAssertEqual(items[0].bytes - items[1].bytes, ModelStorage.size(of: compiledCopy))
+        // Sizes are what the disk allocates (ModelStorage.size). Pass 82: the
+        // compiled import leaves the uncompiled graph and its kept metadata
+        // out; the portable import leaves the compiled copy out.
+        let bundle = drive.appending(path: relative, directoryHint: .isDirectory)
+        let compiledCopy = bundle.appending(path: "qwen3_4b.h17p.aimodelc", directoryHint: .isDirectory)
+        let whole = ModelStorage.size(of: bundle)
+        XCTAssertEqual(items[0].bytes, whole - ModelStorage.size(of: bundle.appending(path: "qwen3_4b.aimodel", directoryHint: .isDirectory))
+                       - ModelStorage.size(of: bundle.appending(path: CoreAICompiledCopy.portableMetadata)))
+        XCTAssertEqual(items[1].bytes, whole - ModelStorage.size(of: compiledCopy))
         XCTAssertEqual(items.map(\.imported), [false, false])
         XCTAssertEqual(CoreAIExternal.relativePath(ofItemID: items[1].id), relative)
         // The compiled copy on the phone: that one is imported, the portable build is the other choice.

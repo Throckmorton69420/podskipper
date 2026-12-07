@@ -23,6 +23,8 @@ struct ModelStorageView: View {
     /// iPhone (read from Core AI's cache; nil = can't be told).
     @State private var prepared: [String: Bool] = [:]
     @State private var installing = false
+    /// Pass 82: a deletion anywhere (Compare Models, a model's row) measures again here.
+    @State private var deletion = ModelDeletion.shared
 
     var body: some View {
         List(selection: $selection) {
@@ -40,6 +42,7 @@ struct ModelStorageView: View {
                 }
                 modelSection(.coreAI, report)
                 modelSection(.mlx, report)
+                modelSection(.cpu, report)
                 caches(report)
                 partials(report)
                 Section {
@@ -68,6 +71,7 @@ struct ModelStorageView: View {
             }
         }
         .task { coreAI.load(); await measure() }
+        .onChange(of: deletion.revision) { Task { await measure() } }
         .refreshable { await measure() }
         .confirmation($confirm)
         .accessibilityIdentifier("modelStorage.list")
@@ -117,7 +121,7 @@ struct ModelStorageView: View {
                     }
             }
         } header: {
-            Text(engine == .coreAI ? "Core AI Models" : "MLX Models")
+            Text(engine == .coreAI ? "Core AI Models" : engine == .mlx ? "MLX Models" : "CPU Models")
         } footer: {
             if items.contains(where: { $0.status == .notInList || $0.status == .otherVersion }) {
                 Text("Models not in this version's list, and other versions of listed models, are kept until you delete them. PodSkipper can't load them as they are.")
@@ -159,6 +163,10 @@ struct ModelStorageView: View {
     private func caches(_ report: ModelStorage.Report) -> some View {
         Section {
             LabeledContent("Compiled model copies", value: formattedBytes(report.compiledBytes))
+            // Pass 82 (his request: no hidden storage): every prepared copy at once.
+            Button("Remove All Prepared Copies", systemImage: "trash", role: .destructive) { askRemovePrepared(report) }
+                .disabled(installing || HeavyWorkCoordinator.shared.isBusy)
+                .accessibilityIdentifier("modelStorage.removePrepared")
         } header: {
             Text("Model Caches")
         } footer: {
@@ -206,6 +214,9 @@ struct ModelStorageView: View {
             if let id = item.catalogID { return LocalModelSpec.named(id).name }
         case .coreAI:
             if let id = item.catalogID, let entry = coreAI.entry(id: id) { return entry.name }
+        case .cpu:
+            if let id = item.catalogID, let model = CPUReading.model(id: id) { return model.name }
+            return item.relativePath
         }
         return item.relativePath.split(separator: "/").prefix(2).joined(separator: "/")
     }
@@ -245,6 +256,7 @@ struct ModelStorageView: View {
         switch item.engine {
         case .mlx: item.catalogID == store.selected.id
         case .coreAI: item.catalogID == coreAI.selectedID
+        case .cpu: item.catalogID == CPUReading.selected.id
         }
     }
 
@@ -260,6 +272,9 @@ struct ModelStorageView: View {
         let names = items.prefix(4).map { name($0) }.joined(separator: ", ") + (items.count > 4 ? " and \(items.count - 4) more" : "")
         let chosen = items.filter { $0.status == .installed && isChosen($0) }
         var message = "Deletes \(names), freeing about \(formattedBytes(total))."
+        if items.contains(where: { $0.engine == .cpu }) {
+            message += " A CPU model's .gguf file goes, with its stopped download or import."
+        }
         if items.contains(where: { $0.engine == .coreAI }) {
             message += " For a Core AI model, only this copy goes, with any compiled copy installed in it, Core AI's prepared copy of it for this iPhone, and its own stopped download. Other versions or builds of the same model stay, each with its own Delete."
         }
@@ -287,19 +302,17 @@ struct ModelStorageView: View {
             // A listed, complete model goes through its owner, so the chosen
             // model, the in-use check and the download state stay right.
             if item.status == .installed, let id = item.catalogID {
+                // Pass 82: the same Delete as Compare Models and the model's own row.
+                let target: ModelDeletion.Target
                 switch item.engine {
-                case .mlx:
-                    let spec = LocalModelSpec.named(id)
-                    if store.deleteWaits(spec) { failures.append("\(spec.name) is in use; delete it when the job or test finishes"); continue }
-                    guard let task = store.delete(spec) else { failures.append(store.managementError ?? "\(spec.name) couldn't be deleted now"); continue }
-                    if let failure = await task.value { failures.append(failure) } else { deleted.append(spec.name) }
+                case .mlx: target = .mlx(id: id)
                 case .coreAI:
-                    guard let entry = coreAI.entry(id: id) else { loose.append(item); continue }
-                    if coreAI.deleteWaits(entry) { failures.append("\(entry.name) is in use; delete it when the job or test finishes"); continue }
-                    guard let task = coreAI.delete(entry) else { failures.append(coreAI.error ?? "\(entry.name) couldn't be deleted now"); continue }
-                    let result = await task.value
-                    deleted += result.deleted; retained += result.retained; failures += result.failures
+                    guard coreAI.entry(id: id) != nil else { loose.append(item); continue }
+                    target = .coreAI(id: id)
+                case .cpu: target = .cpu(id: id)
                 }
+                let outcome = await ModelDeletion.shared.delete(target)
+                deleted += outcome.deleted; retained += outcome.retained; failures += outcome.failures
             } else {
                 loose.append(item)
             }
@@ -324,6 +337,7 @@ struct ModelStorageView: View {
                 return (freed, failures)
             }.value
             failures += result.failures
+            ModelDeletion.shared.afterChange()
             deleted += loose.filter { !FileManager.default.fileExists(atPath: $0.url.path) }.map { name($0) }
         }
         selection = []
@@ -359,6 +373,19 @@ struct ModelStorageView: View {
             readiness[item.id] = await CoreAIPreparation.shared.refresh(bundle: item.url)
         }
         prepared = readiness
+    }
+
+    private func askRemovePrepared(_ report: ModelStorage.Report) {
+        confirm = Confirmation(
+            title: "Remove all prepared copies?",
+            message: "Removes every copy Core AI prepared for this iPhone (\(formattedBytes(report.compiledBytes)) measured), including those of models read from your external drive. Downloaded models stay; each is prepared again the next time it loads, which can take many minutes for large ones.",
+            actionTitle: "Remove Prepared Copies") {
+            let failures = await Task.detached(priority: .userInitiated) { CoreAIPreparation.removeAllPrepared() }.value
+            await measure()
+            ModelDeletion.shared.afterChange()
+            note = failures.isEmpty ? ResultNote(text: "Removed every prepared copy; \(formattedBytes(report.compiledBytes)) was in use.")
+                : ResultNote(text: "Not done: " + failures.joined(separator: "; "), failed: true)
+        }
     }
 
     // MARK: Compiled copies (CoreAICompiledCopy)

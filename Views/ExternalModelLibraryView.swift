@@ -28,7 +28,7 @@ struct ExternalModelLibraryView: View {
             if model.inventory.connected {
                 SectionHeader("On the Drive")
                 if model.inventory.items.isEmpty {
-                    Text(model.reading ? "Reading the drive…" : "No model PodSkipper knows is in this folder. On your Mac, Scripts/ssd_models.sh downloads them into PodSkipper/Models on the drive.")
+                    Text(model.reading ? "Reading the drive…" : "No model PodSkipper knows is in this folder or the folders under it. On your Mac, Scripts/ssd_models.py puts them in PodSkipper/models on the drive.")
                         .font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true).contentRow()
                 }
@@ -64,6 +64,12 @@ struct ExternalModelLibraryView: View {
                 Text(model.inventory.folderName).font(.body.weight(.semibold))
                 Text(model.inventory.connected ? "Connected" : "Not connected: plug the drive in to use it")
                     .font(.subheadline).foregroundStyle(model.inventory.connected ? Color.secondary : Color.orange)
+                // Pass 82: where under the chosen folder its models are.
+                if model.inventory.connected, let found = Self.foundLine(model.inventory) {
+                    Text(found).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("external.foundIn")
+                }
             }
             // Pass 66 audit: the three buttons flow onto more lines at large text sizes.
             WrappingRow(spacing: 10) {
@@ -71,7 +77,7 @@ struct ExternalModelLibraryView: View {
                     PodTestButtonLabel(model.inventory.folderName.isEmpty ? "Choose Folder" : "Choose Another")
                 }
                 .buttonStyle(.glassProminent)
-                .accessibilityHint("Pick the PodSkipper/Models folder on your drive in Files")
+                .accessibilityHint("Pick your drive, or any folder that holds its models, in Files")
                 .accessibilityIdentifier("external.choose")
                 if !model.inventory.folderName.isEmpty {
                     Button { model.refresh() } label: { PodTestButtonLabel("Read Again") }
@@ -134,10 +140,18 @@ struct ExternalModelLibraryView: View {
         .contentRow(top: 6, bottom: 6)
     }
 
+    /// Pass 82: "Models found in PodSkipper/models".
+    static func foundLine(_ inventory: ExternalModelInventory) -> String? {
+        let places = inventory.modelsFolders.map { $0.split(separator: "/").joined(separator: "/") }
+        guard !places.isEmpty else { return nil }
+        let named = places.map { $0.isEmpty ? "this folder" : $0 }
+        return "Models found in " + named.joined(separator: ", ")
+    }
+
     /// Pass 66: which graph a Core AI import brings.
     static func graph(_ graph: CoreAIGraph?) -> String? {
         switch graph {
-        case .compiled(let chip)?: "compiled on a Mac for \(chip)"
+        case .compiled(let chip)?: "compiled on a Mac for \(chip) (only the compiled copy is imported)"
         case .portable?: "portable build (Core AI prepares it on this iPhone)"
         case nil: nil
         }

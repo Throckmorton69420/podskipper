@@ -327,6 +327,17 @@ final class CoreAIPreparation {
         removePrepared(assets: assets(in: bundle))
     }
 
+    /// Pass 82: every prepared copy Core AI holds for PodSkipper, and the
+    /// system's compiled-model cache beside them (`ModelStorage.clearCompiledCache`).
+    nonisolated static func removeAllPrepared() -> [String] {
+        var failures: [String] = []
+        #if !targetEnvironment(simulator)
+        do { try AIModelCache.default.deleteAll() } catch { failures.append("Core AI's prepared copies: " + error.localizedDescription) }
+        #endif
+        do { try ModelStorage.clearCompiledCache() } catch { failures.append("Compiled model copies: " + error.localizedDescription) }
+        return failures
+    }
+
     /// Only these graphs' prepared copies.
     nonisolated static func removePrepared(assets: [URL]) -> [String] {
         #if !targetEnvironment(simulator)

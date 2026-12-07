@@ -89,6 +89,11 @@ final class ReplyStore: @unchecked Sendable {
         if env["LAB_KINDS"] == "0" { tuning.splitsKinds = false }
         if env["LAB_CREDITWORDS"] == "0" { tuning.cutsSpokenCredits = false }
         if let v = env["LAB_KINDSURE"].flatMap(Double.init) { tuning.wordlessAdSure = v }
+        // Pass 82
+        if let v = env["LAB_SURECORE"] { tuning.sureCore = v == "off" ? nil : Double(v) }
+        if let v = env["LAB_TAILFLOOR"] { tuning.tailFloor = v == "off" ? nil : Double(v) }
+        if env["LAB_PLUGTRIM"] == "0" { tuning.plugTrimReads = false }
+        if env["LAB_JOINREADS"] == "0" { tuning.joinKeepsReads = false }
         if let file = env["LAB_TAGPROBS"],
            let rows = try? JSONDecoder().decode([[Double]].self, from: Data(contentsOf: URL(fileURLWithPath: file))) {
             SegmentDetector.labTagRows = rows

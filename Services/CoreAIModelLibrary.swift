@@ -105,6 +105,9 @@ final class CoreAIModelLibrary {
     /// bundle loads, where one is installed — read with `presence`, off the
     /// main thread.
     private(set) var compiledCopies: [String: String] = [:]
+    /// Pass 82: downloads holding only the compiled graph (imported without
+    /// the `.aimodel`): no portable build to go back to.
+    private(set) var compiledOnly: Set<String> = []
     /// Pass 70: models not on this iPhone whose Mac-compiled build for this
     /// iPhone's chip is on the linked drive — read from there in place
     /// (`CoreAIDriveBundle`), as CPU and MLX models are.
@@ -153,9 +156,10 @@ final class CoreAIModelLibrary {
         }
         presenceTask?.cancel()
         presenceTask = Task { [weak self] in
-            let (found, compiled, drive) = await Task.detached(priority: .utility) { () -> ([String: URL], [String: String], [String: URL]) in
+            let (found, compiled, drive, only) = await Task.detached(priority: .utility) { () -> ([String: URL], [String: String], [String: URL], Set<String>) in
                 var out: [String: URL] = [:]
                 var graphs: [String: String] = [:]
+                var only: Set<String> = []
                 var onDrive: [String: URL] = [:]
                 // Pass 70: the drive's folder, only when it can be reached now.
                 let driveFolder = ExternalModelLibrary.reachability() == true
@@ -164,7 +168,10 @@ final class CoreAIModelLibrary {
                     if let url = CoreAIKitCore.ModelStore.default.localURL(for: item.model),
                        !item.tables || CoreAIModelLibrary.tablesComplete(in: url) {
                         out[item.id] = url
-                        if let graph = CoreAICompiledCopy.installed(in: url) { graphs[item.id] = graph }
+                        if let graph = CoreAICompiledCopy.installed(in: url) {
+                            graphs[item.id] = graph
+                            if !CoreAICompiledCopy.hasPortableGraph(in: url) { only.insert(item.id) }
+                        }
                         continue
                     }
                     if let driveFolder, let path = item.path,
@@ -174,11 +181,12 @@ final class CoreAIModelLibrary {
                         onDrive[item.id] = url
                     }
                 }
-                return (out, graphs, onDrive)
+                return (out, graphs, onDrive, only)
             }.value
             guard let self, !Task.isCancelled else { return }
             if self.presence != found { self.presence = found }
             if self.compiledCopies != compiled { self.compiledCopies = compiled }
+            if self.compiledOnly != only { self.compiledOnly = only }
             if self.drivePresence != drive { self.drivePresence = drive }
             self.presenceRead = true
             self.presenceTask = nil

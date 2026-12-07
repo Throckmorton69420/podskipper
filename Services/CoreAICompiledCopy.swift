@@ -210,8 +210,20 @@ enum CoreAICompiledCopy {
         try install(from: source, into: bundle, machine: machine)
     }
 
+    /// Pass 82: whether the bundle still holds the download's own graph
+    /// (an import of the compiled copy alone leaves it on the drive).
+    static func hasPortableGraph(in bundle: URL) -> Bool {
+        guard let main = portableMain(in: bundle) else { return installed(in: bundle) == nil }
+        return FileManager.default.fileExists(atPath: bundle.appending(path: main).path)
+    }
+
     /// Back to the download exactly as it was: its metadata, no compiled copy.
+    /// Pass 82: refused for a bundle holding only its compiled graph — that
+    /// would leave nothing to load; deleting the model removes it.
     static func remove(from bundle: URL) throws {
+        guard hasPortableGraph(in: bundle) else {
+            throw Failure.unreadable("this copy holds only the graph compiled for this iPhone. Delete the model to remove it.")
+        }
         let fm = FileManager.default
         let kept = bundle.appending(path: portableMetadata)
         let compiled = installed(in: bundle)

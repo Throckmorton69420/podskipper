@@ -24,7 +24,8 @@ enum ModelStorage {
     // MARK: Model inventory
 
     struct Item: Identifiable, Sendable, Equatable {
-        enum Engine: String, Sendable { case mlx = "MLX", coreAI = "Core AI" }
+        /// Pass 82: CPU (.gguf) models are listed and deleted here too.
+        enum Engine: String, Sendable, CaseIterable { case coreAI = "Core AI", mlx = "MLX", cpu = "CPU" }
         enum Status: Sendable, Equatable {
             /// Complete and in this version's list.
             case installed
@@ -188,6 +189,9 @@ enum ModelStorage {
         var coreAIRoot: URL
         var caches: URL
         var temporary: URL
+        /// Pass 82: CPU models (`CPUReading.folder`, inside the MLX root on the phone).
+        var cpuFolder: URL? = nil
+        var cpuRoot: URL { cpuFolder ?? mlxRoot.appending(path: "gguf", directoryHint: .isDirectory) }
 
         var compiledCache: URL { caches.appending(path: "com.apple.e5rt.e5bundlecache", directoryHint: .isDirectory) }
 
@@ -195,7 +199,8 @@ enum ModelStorage {
             Locations(mlxRoot: ModelStore.root,
                       coreAIRoot: URL.applicationSupportDirectory.appending(path: "CoreAIKit/Models", directoryHint: .isDirectory),
                       caches: URL.cachesDirectory,
-                      temporary: FileManager.default.temporaryDirectory)
+                      temporary: FileManager.default.temporaryDirectory,
+                      cpuFolder: CPUReading.folder)
         }
     }
 
@@ -209,6 +214,9 @@ enum ModelStorage {
         var coreAIPaths: [String: String] = [:]
         /// Core AI repositories in the catalog, by catalog id.
         var coreAIRepos: [String: String] = [:]
+        /// Pass 82: each CPU model's file name → (catalog id, complete size).
+        var cpuFiles: [String: (id: String, bytes: Int64)] = Dictionary(
+            CPUReading.catalog.map { ($0.file, (id: $0.id, bytes: $0.bytes)) }, uniquingKeysWith: { a, _ in a })
         /// A model download is running, so its files are not "stopped".
         var downloadActive = false
         /// Heavy work (a job, a test, a backup) is under way: recent scratch is kept.
@@ -223,6 +231,7 @@ enum ModelStorage {
         var report = Report()
         measureMLX(known, locations, into: &report)
         measureCoreAI(known, locations, into: &report)
+        measureCPU(known, locations, into: &report)
         report.scratch = scratch(in: locations, known: known, now: now)
         report.freeBytes = freeBytes(near: locations.mlxRoot)
         report.models.sort { ($0.engine.rawValue, $0.relativePath) < ($1.engine.rawValue, $1.relativePath) }
@@ -300,7 +309,32 @@ enum ModelStorage {
                                           bytes: size(of: file), modified: modified(file), status: .notInList))
             }
         }
-        for child in children(of: root) where isDirectory(child) { visit(child, depth: 1) }
+        let cpu = locations.cpuRoot.standardizedFileURL.resolvingSymlinksInPath().path
+        for child in children(of: root) where isDirectory(child)
+            && child.standardizedFileURL.resolvingSymlinksInPath().path != cpu { visit(child, depth: 1) }
+    }
+
+    /// Pass 82: each .gguf in the CPU folder is a model (a catalog one is
+    /// complete at its pinned size); a stopped download's resume data and an
+    /// import's staging copy are its download files.
+    private static func measureCPU(_ known: Known, _ locations: Locations, into report: inout Report) {
+        let root = locations.cpuRoot
+        for url in children(of: root) {
+            let name = url.lastPathComponent
+            if name.hasPrefix(".") || name.hasSuffix(".part") || name.hasSuffix(".download") {
+                if !known.downloadActive {
+                    report.partials.append(Partial(url: url, bytes: size(of: url), modified: modified(url), label: "CPU download files"))
+                }
+                continue
+            }
+            let bytes = size(of: url)
+            let listed = known.cpuFiles[name]
+            let logical = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? bytes
+            let status: Item.Status = listed == nil ? .notInList
+                : (logical == listed?.bytes || known.downloadActive ? .installed : .incomplete)
+            report.models.append(Item(engine: .cpu, relativePath: name, url: url, bytes: bytes, modified: modified(url),
+                                      status: status, catalogID: listed?.id))
+        }
     }
 
     private static func measureCoreAI(_ known: Known, _ locations: Locations, into report: inout Report) {
@@ -313,7 +347,7 @@ enum ModelStorage {
         for case let url as URL in walker {
             let name = url.lastPathComponent
             let relative = relativePath(of: url, under: root)
-            if name.hasPrefix(".staging-") || name.hasPrefix(".podskipper-staging-") {
+            if name.hasPrefix(".staging-") || name.hasPrefix(".podskipper-staging-") || name.hasPrefix(".import-") {
                 walker.skipDescendants()
                 if !known.downloadActive {
                     report.partials.append(Partial(url: url, bytes: size(of: url), modified: modified(url),
@@ -427,7 +461,7 @@ enum ModelStorage {
 
     /// Model folders: the MLX and Core AI roots.
     static func removeModelFiles(_ urls: [URL], at locations: Locations = .live) -> (freed: Int64, failures: [String]) {
-        let result = remove(urls, allowedRoots: [locations.mlxRoot, locations.coreAIRoot])
+        let result = remove(urls, allowedRoots: [locations.mlxRoot, locations.coreAIRoot, locations.cpuRoot])
         removeEmptyFolders(under: locations.coreAIRoot)
         removeEmptyFolders(under: locations.mlxRoot)
         return result

@@ -243,7 +243,12 @@ actor AdDetector {
     /// trained on, operating point chosen out of sample): ad seconds cut 84.5 → 90.7 % with less of the show cut
     /// (6.5 → 4.8 s an hour), ads heard + 2 × show cut 34.2 → 22.2 s an hour; Basic 93 → 98, Hard (version 6) 87 → 97.
     /// Reader-only episodes are labelled again.
-    static let version = 68
+    /// Pass 82: the same Reader; the detector keeps a paid read the Reader is sure of for 15 s running (`sureCore`), ends
+    /// a break where the Reader hears the show again (`tailFloor` 0.3), stops a plug's talk trim at a line the Reader
+    /// calls promotion and never folds a paid read into a plug. Eval v2 against 0dcae74 (`build/p82/decision82.json`,
+    /// 313 episodes, show-clustered bootstrap): at equal show cut +0.70 points of ad seconds [0.29, 1.22]; at the
+    /// cost point ads heard + 2 × show cut −2.37 s an hour [−4.45, −0.72]. Reader-only episodes are labelled again.
+    static let version = 69
 
 
     /// See finding 2 above.
