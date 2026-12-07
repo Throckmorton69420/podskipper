@@ -4,6 +4,28 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z18. Pass 82 (5–7 Dec; his Pass 82 prompt: detector v69, SSD/import, unified Delete, per-model prompting, Compare Models)
+
+**Milestone 1 — code aa97257 (pushed alone; IPA run not yet checked).** unit 769/0/3, `device-build.sh` ✓; not phone-checked.
+- **Detector version 69** (same Ettin-68M student, b +1.25): `Tuning.tailFloor` 0.3 (`readerEndsTheBreak`, the mirror
+  of `leadFloor`), `sureCore` 15 s (a read the Reader is sure of for 15 s running keeps without offer words),
+  `plugTrimReads` (the plug talk trim stops at Reader promotion), `joinKeepsReads` (a paid read never folds into a plug).
+  Lab knobs `LAB_TAILFLOOR` / `LAB_SURECORE` / `LAB_PLUGTRIM` / `LAB_JOINREADS`. Eval v2 vs 0dcae74
+  (`build/p82/decide82.py` → `decision82.json`): iso +0.70 Sens [0.29, 1.22] at equal show cut (v7 PASS), cost point
+  −2.37 s/h [−4.45, −0.72]. Tail 0.5 scored the same (−2.40) but, rerun over his 48 phone transcripts
+  (`phone_rerun.py`, `phone_cmp.py`), trimmed the CumTown tour plug's last 11 s (E45) and 9 s of a produced spot (E21);
+  0.3 keeps both and the E12/E34/E41 fixes. Tests `Pass82DetectorTests` (6).
+- **P2:** `ModelsFolderFinder` — pick any parent folder and every Core AI / MLX / CPU model under it is found; a row's
+  Import locates its model inside the picked folder; Core AI imports the compiled graph alone. `ssd_models.py --audit`:
+  SSD 18/18 Core AI, 5/5 CPU, 25/25 MLX. `Pass82Tests` (7).
+- **P3:** `ModelDeletion` — one Delete for every model kind (owner + staging/part leftovers, free space + revision
+  refresh), used by the model rows and Models & Caches; CPU models listed there; Remove All Prepared Copies.
+  `StorageCleanupTests` 16/16.
+- Kaggle A `throck/p82-ettin150` (Ettin-150M) still QUEUED at 02:50 7 Dec; not waited on (the shipped student stays).
+  Account B is retired and was not touched.
+
+**Milestone 2 (in progress):** P4 per-model prompting (block answers, see STATE) and P5 Compare Models.
+
 ## 1z17. Pass 81 (1–2 Dec; his Pass 81 prompt: own the Reader end to end — full corpus, a principled evaluation, stronger Basic/Hard, on-device integration)
 
 **What changed in the app (code checkpoint, see git log):**

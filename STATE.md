@@ -1,6 +1,6 @@
-# STATE — PodSkipper (updated 2026-12-01, Pass 80)
+# STATE — PodSkipper (updated 2026-12-07, Pass 82)
 
-Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z16 = Pass 80, §1z15 = Pass 79),
+Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z18 = Pass 82, §1z17 = Pass 81),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X80), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
@@ -61,28 +61,23 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Lab tests 1 Dec (Pass 80, after the last edit): `build/p80/test_p80.py` 14/14, `build/p78/test_tagger_train.py` 9/9,
   `build/p79/test_tagger_banded_batch.py` 3/3 (all exit 0).
 
-## Next / in progress (Pass 81, 1–2 Dec — detached, don't sleep-poll)
-- **Pushed 5d10a3a (code alone):** Ettin S1b shipped at b +1 + Pass 81 detector (version 68) + Hard v6; unit 750/0/3,
-  device build ✓; eval v2 91.91 / 6.43 s/h / cost 23.9 vs app 84.47 / 6.53 / 34.24. IPA run 46812115592 success. Not phone-checked.
-- **Student shipped (2 Dec 05:30, `ship.sh student.pt 1.25`):** passes v7, lowest cost; all 90.72 / 4.76 s/h / 22.18
-  (clean 87.86 / 4.60, p67 92.23 / 4.85); Basic 98, Hard v6 97; parity 6.8e-6. Code 0dcae74: unit 751/0/3, device ✓, IPA run 46864298192 success.
-  Leakcheck note: 2 sporc titles "At the Drive-In" matched his show list → removed before training.
-- **Eval v2 + ship rule v7** pre-registered `build/p81/eval-v2.md` (313 channel-held-out eps, 198 shows, 314 h; 5-fold
-  show-clustered cross-fitted b: iso + cost = heard + 2·cut; show-cluster bootstrap). Old val split not used.
-  `evalv2.py cuts|report`, `decide.py` → `build/p81/decision.json`. Reproduces old finalv4 numbers exactly.
-- Grids: `build/p81/grid-all.log` (base / v81 lead / v81 lead+sure × finalv4, w2b, s1b), `grid-joke.log` (v81b full).
-- **Verified 1 Dec 22:40 (decide.py, vs app = finalv4 @ HEAD detector b0: Sens 84.47, cut 6.53 s/h, cost 34.24):**
-  W2b@base iso 88.97 / 6.47 / 28.00 (PASS v7); W2b@v81 lead+sure iso **92.37 / 6.46 / 23.33** (ΔSens +7.90
-  [5.8, 10.2], Δcost −10.9 [−15.4, −6.8]); S1b@v81 lead iso 90.47 / 6.56 / 26.12 (rule 3 ✗). Lead trim alone on finalv4
-  n.s.; Reader-sure 0.9 on finalv4 +1.3 Sens / −1.9 cost (CIs clear). Bench v6 (v81 full): finalv4 93/92, W2b 94/92,
-  S1b 98/97.
-- Teacher: `build/p81/teacher.log` (W2b soft targets on 6,000 sporc66 eps = 6,000 shows → SSD p81/soft). Then
-  `build/p81/student.log` (queued, auto): S1b + W2 corpus + soft (SOFT_THIN), 0.4 epoch, ckpt SSD p81/student.ckpt;
-  predicts → SSD p81/student-logp.npz; grids. Resume: rerun `detach.py build/p81/student.log zsh build/p81/run-student.sh`.
-- Swift Ettin reader in `SentenceTagger` (arch modernbert, ByteBPE, fp16 weights, 2 files <100 MB): tokens 0/338,364
-  mismatches, |Δp| 1.3e-6 vs Python, ~15 s/h audio Mac CPU, peak 256 MB. Export `build/p81/export_modern.py`.
-- Detector fixes (lab `lab-segments-v81`): crash in completeShortReads (index out of range, fixed), lead trim
-  `leadFloor`, app-store CTA words, `readerSureAd`. Hard sample v6 (+inserted spot, 2 brand traps).
+## Next / in progress (Pass 82, 6–7 Dec)
+- **Milestone 1 pushed: code aa97257** (detector v69 + P2 models-folder/compiled-only import + P3 one Delete, CPU in
+  Models & Caches). unit 769/0/3, device build ✓. Not phone-checked. IPA run: not yet checked.
+- Detector v69 = v82 tags at `tailFloor` 0.3 (`sureCore` 15 s, `plugTrimReads`, `joinKeepsReads`), same student b +1.25.
+  decide82 vs 0dcae74 (`build/p82/decision82.json`): iso +0.70 Sens [0.29, 1.22] PASS v7; cost Δ −2.37 s/h
+  [−4.45, −0.72]. Tail 0.5 equal in the lab (−2.40) but trimmed E45's tour plug / E21's spot tail on his phone
+  transcripts (`build/p82/phone_cmp.py 12 21 34 41 45`; tags ship / v82 / v82t3).
+- Kaggle A `throck/p82-ettin150` still QUEUED at 02:50 7 Dec (`build/p82/kaggle/follow.log`, follower pid in
+  follow.log.pid keeps polling, then downloads to SSD p82/e150). Not waited on. **Account B retired: never touched.**
+- **Milestone 2 in progress (P4 + P5):** small-model lab (`build/p82/models`, 25 dev eps): p-lean and p-guided both fail
+  (l350/mc1/gr1 miss 201–225 of 215–228 breaks; tb17 cuts 177–263 s/h of show). New `JudgePrompt.Profile.blocks`
+  (≈20 s numbered blocks, one word each: show/ad/promo/plug/theme; grammar writes the keys) + `BlockScorer` (MLX: the
+  word decided from the model's log-odds at a per-family margin τ). First grammar-held run, l350 19 eps: missed
+  157 → 99/161 but show 23 → 266 s/h → calibrated margin needed. P4 edits held in `build/p82/p4-hold/` during the M1
+  build; restored after. Runs: `run-blocks.sh` (l350/mc1/gr1/tb17 p-blocks), `run-blocks2.sh` (ll3/q2/mc2 lean vs blocks).
+- Left: τ sweep + scored runs, plan mapping + every-catalog-model test, P5 Compare Models (Alone vs Checked, badges,
+  Test/Import/Delete), gates (unit, device, UI), docs, commit code then docs [skip ci].
 
 ## Blocked / waiting on him
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.

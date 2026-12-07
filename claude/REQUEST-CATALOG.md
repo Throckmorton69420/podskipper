@@ -1,12 +1,24 @@
 # PodSkipper — Current Request Catalog
 
-Updated **30 November 2026** (Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **7 December 2026** (Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 82 overlay (7 December 2026): his Pass 82 prompt — detector v69, SSD/import, one Delete, per-model prompts, Compare Models
+
+Source: his Pass 82 prompt (two milestones). Evidence: HANDOFF §1z18; `build/p82/decision82.json`; `build/p82/phone_cmp.py`.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X82-01 | **Detector v69** (tail floor 0.3, sure core 15 s, plug trim / join keep reads) | X81-03 | **I/T:** eval v2 iso +0.70 [0.29, 1.22] (v7 PASS), cost −2.37 [−4.45, −0.72]; phone-transcript rerun keeps E45/E21; code aa97257; **P: not phone-checked** |
+| X82-02 | **Models folder from any parent; compiled-only Core AI import; SSD audit** | X70, X66 | **I/T:** Pass82Tests 7/7; SSD 18/18 · 5/5 · 25/25; code aa97257; **P: not phone-checked** |
+| X82-03 | **One Delete for every model kind; CPU models in Models & Caches** | X65 | **I/T:** StorageCleanupTests 16/16; code aa97257; **P: not phone-checked** |
+| X82-04 | **Per-model prompt plans for small models (block answers)** | X63, X44 | **OPEN:** p-guided failed in the lab (225/228 missed, gr1); block form built, calibration running |
+| X82-05 | **Compare Models redesign** (Alone vs Checked, status badges, Test/Import/Delete) | X64 | **OPEN** |
 
 ## Pass 81 overlay (2 December 2026): his Pass 81 prompt — own the Reader end to end
 
