@@ -4734,7 +4734,14 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(tapTab("Settings"))
         XCTAssertTrue(openSettingsGroup("adSkipping"))
         let compare = app.buttons["model.compare"].firstMatch
-        for _ in 0..<12 where !(compare.exists && compare.isHittable) { app.swipeUp(velocity: .slow) }
+        // Pass 82: at the accessibility sizes the Ad Skipping page has grown past what 12 slow swipes reach (the
+        // recording stopped at "Swipe the question away to cancel"), so scroll until the row exists, then lift it
+        // clear of the floating bottom bar, where `isHittable` is true but a tap lands on the bar.
+        for _ in 0..<40 where !(compare.exists && compare.isHittable) { app.swipeUp() }
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<4 where compare.exists && compare.frame.maxY > screen.height * 0.7 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(compare.isHittable, "Compare models can be reached")
+        settle(timeout: 1)
         compare.tap()
         let bar = app.navigationBars["Compare models"]
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
@@ -4799,7 +4806,9 @@ final class ScreenshotTests: XCTestCase {
         // The Reader's fold near the top, middle and bottom of the screen.
         // (Pass 63: it can start below the screen, under the scoreboard.)
         let reader = app.buttons["model.result.reader"].firstMatch
-        for _ in 0..<12 where !reader.exists { app.swipeUp(velocity: .slow) }
+        // Pass 82: at the accessibility sizes the explainers and the stacked Alone/Checked score cards above it take
+        // more than 12 slow swipes; `place` brings it back to each spot afterwards.
+        for _ in 0..<30 where !reader.exists { app.swipeUp() }
         XCTAssertTrue(folds.firstMatch.waitForExistence(timeout: 10), "the demo history gives Compare folds to open")
         for (fraction, label) in [(0.3, "top"), (0.55, "middle"), (0.8, "bottom")] {
             place(reader, at: fraction)
@@ -4810,7 +4819,7 @@ final class ScreenshotTests: XCTestCase {
             ("identifier BEGINSWITH 'model.result.coreai.model:'", "coreai"),
             ("identifier BEGINSWITH 'model.result.' AND NOT (identifier BEGINSWITH 'model.result.coreai') AND identifier != 'model.result.reader' AND identifier != 'model.result.orphans' AND identifier != 'model.result.apple'", "mlx")] {
             let match = app.buttons.matching(NSPredicate(format: predicate)).firstMatch
-            for _ in 0..<16 where !(match.exists && match.isHittable) { app.swipeUp(velocity: .slow) }
+            for _ in 0..<40 where !(match.exists && match.isHittable) { app.swipeUp(velocity: .slow) }
             guard match.exists else { capture(tag + "-" + label + "-missing"); XCTFail("\(label): no fold found"); continue }
             let fold = app.buttons[match.identifier].firstMatch
             place(fold, at: 0.55)

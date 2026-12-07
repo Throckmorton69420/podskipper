@@ -80,7 +80,10 @@ fi
 # tell from the running app which one was on the phone. Now Settings → About
 # says. Written *after* the catalog, because the catalog step deletes Generated.
 SHA=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
-SUBJECT=$(git log -1 --pretty=%s 2>/dev/null | tr -d '"' | cut -c1-60)
+# 60 characters, not bytes: `cut -c` counts bytes, so a subject with "—" at the cut
+# left half a character and the build failed on invalid UTF-8 (Pass 82, 79123d8).
+# Quotes and backslashes would end or escape the Swift string, so they go.
+SUBJECT=$(git log -1 --pretty=%s 2>/dev/null | LC_ALL=C perl -CSD -ne 'chomp; s/["\\]//g; print substr($_, 0, 60)')
 DIRTY=""
 if [ "$LOCAL" = "1" ]; then
   git diff --quiet 2>/dev/null || DIRTY=" +local"
