@@ -21,7 +21,14 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - **P3:** `ModelDeletion` — one Delete for every model kind (owner + staging/part leftovers, free space + revision
   refresh), used by the model rows and Models & Caches; CPU models listed there; Remove All Prepared Copies.
   `StorageCleanupTests` 16/16.
-- Kaggle A `throck/p82-ettin150` (Ettin-150M) still QUEUED at 02:50 7 Dec; not waited on (the shipped student stays).
+- Kaggle A `throck/p82-ettin150` (Ettin-150M, 1.5 epochs, 8.8 h) finished 22:22 7 Dec and **does not ship**: ship rule v7
+  ✓✗✗ (`build/p82/decide-e150.txt`, `decision82-e150.json`, candidate `e150` in `build/p81/evalv2.py`). Against 0dcae74 on
+  detector v69, at the iso point it catches more (Sens 92.50 vs 90.72, +1.78 [0.76, 2.93]) at a lower cost (−3.18 s/h
+  [−5.88, −0.50]), on clean and p67 alike, and the same at b +1.25 (−3.10 [−5.83, −0.45]). It fails rules 2 and 3 at the
+  cross-fitted cost point: the folds pick b 1.0–2.5, so Δcost is −2.01 [−4.50, +0.54] and clean's upper bound +3.61.
+  Rules 4–5 were not run (Basic/Hard through Swift; ~2× the student's phone CPU and 300 MB of weights). Best use: a
+  teacher for the next 68M student. `p82-teacher2` (student/s1b soft labels over the remaining sporc66) was pushed to A
+  by the follower at 22:24 and is RUNNING.
   Account B is retired and was not touched.
 
 **Milestone 2 — code 17a3e07 (pushed alone).** IPA run 47846376886 was cancelled: GitHub gave it no runner ("not acquired
@@ -66,7 +73,7 @@ past its 12-swipe budgets at AX sizes; with room to scroll every fold check pass
   `Pass82LatestLineTests`; screenshots `build/shots-p82-p5a`, `build/shots-p82-m2b`; `testModelDownloadControls` now brings the Core AI toggle clear of the floating bottom bar and opens the list only if closed (it failed depending on where the scroll stopped).
 - **Not verified:** the phone. The MiniCPM5 block reading has not run on an iPhone (memory: one cache copy per block,
   ≈ 123 MB for the 2B at its 3,000-token window, 70 MB for the 1B). Basic/Hard on these two models with the new
-  reading. Kaggle A `p82-ettin150` was not checked again (once in Milestone 1: QUEUED).
+  reading. Kaggle A `p82-ettin150`: see above (does not ship).
 
 ## 1z17. Pass 81 (1–2 Dec; his Pass 81 prompt: own the Reader end to end — full corpus, a principled evaluation, stronger Basic/Hard, on-device integration)
 

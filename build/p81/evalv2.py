@@ -68,12 +68,14 @@ def logits_file(path, e):
 
 
 S1B = "/Volumes/Samsung PSSD T9 Media/PodSkipper/p80/s1b-logp.npz"
+E150 = "/Volumes/Samsung PSSD T9 Media/PodSkipper/p82/e150/e150-logp.npz"
 STUDENT = os.environ.get("STUDENT_LOGP", "/Volumes/Samsung PSSD T9 Media/PodSkipper/p81/student-logp.npz")
 LOGITS = {
     "finalv4": pair_logp,
     "s1b": lambda e: logits_file(S1B, e),
     "w2b": lambda e: 0.5 * logits_file(S1B, e) + 0.5 * pair_logp(e),
     "student": lambda e: logits_file(STUDENT, e),
+    "e150": lambda e: logits_file(E150, e),            # Pass 82: Ettin-150M, Kaggle A p82-ettin150
     "student+v4": lambda e: 0.5 * logits_file(STUDENT, e) + 0.5 * pair_logp(e),
 }
 

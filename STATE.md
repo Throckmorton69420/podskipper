@@ -66,11 +66,13 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   decide82 vs 0dcae74 (`build/p82/decision82.json`): iso +0.70 Sens [0.29, 1.22] PASS v7; cost Δ −2.37 s/h
   [−4.45, −0.72]. Tail 0.5 equal in the lab (−2.40) but trimmed E45's tour plug / E21's spot tail on his phone
   transcripts (`build/p82/phone_cmp.py 12 21 34 41 45`; tags ship / v82 / v82t3).
-- Kaggle A `throck/p82-ettin150` RUNNING since 13:11 7 Dec (9 h budget → done ≈ 22:30–23:30; `build/p82/kaggle/follow.log`,
-  follower pid in follow.log.pid polls every 10 min, then downloads to SSD p82/e150 and pushes `p82-teacher2`). **Account B retired: never touched.**
-- **Milestone 2: code 17a3e07** (P4 + P5). IPA run 47846376886 cancelled (no runner; GitHub Actions outage 7 Dec); docs push 79123d8 got no run and
-  would have failed anyway (half an "—" in BuildInfo, fixed in 48f1891; its IPA run 47907107129 ✓). unit 788/0/3, device build ✓, UI 7/7 Compare set
-  (`build/p82/ui-m2c.log`). Not phone-checked.
+- **Ettin-150M (Kaggle A p82-ettin150, 1.5 ep, 8.8 h) does NOT ship: v7 ✓✗✗** (`build/p82/decide-e150.txt`,
+  `decision82-e150.json`; candidate `e150` in evalv2.py). On v69 iso: Sens 92.50 vs 90.72 (+1.78 [0.76, 2.93]), cost
+  −3.18 [−5.88, −0.50], clean and p67 both better; b +1.25 alike (−3.10). Fails rules 2/3 at the cross-fitted cost
+  point (fold picks b 1.0–2.5: Δcost −2.01 [−4.50, +0.54]; clean upper +3.61). Rules 4–5 (Basic/Hard, phone CPU ~2×) not
+  run. Use it as a teacher. `p82-teacher2` (student/s1b soft labels, all remaining sporc66) RUNNING on A since 22:24.
+- **Milestone 2: code 17a3e07** + 48f1891 (build stamp by characters; AX Compare test). IPA run 47907107129 ✓ (Actions outage
+  cancelled 47846376886). unit 788/0/3, device build ✓, UI 7/7 Compare set (`build/p82/ui-m2c.log`). Not phone-checked.
 - P4 = the listener's block reading (`Profile.blocks`, MLX only): hear ≈20 s blocks one at a time, ask "what was the
   last piece" on a KV-cache copy, read 5-word odds, cut when best skip word − "show" > margin (`BlockScorer.listen`,
   `LocalJudge.listenAnswer`). Line-range answers (lean/guided) and numbered blocks (AUC 0.50–0.53) are dead for small
