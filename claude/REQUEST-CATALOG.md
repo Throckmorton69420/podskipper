@@ -1,12 +1,25 @@
 # PodSkipper — Current Request Catalog
 
-Updated **7 December 2026** (Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **8 December 2026** (Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 83 overlay (8 December 2026): his Pass 83 prompt — first-principles Reader pipeline, the eval's outlier blind spot, a verified breakthrough
+
+Source: his Pass 83 prompt (Parts 1–2). Evidence: HANDOFF §1z19; `build/p83/eval-v8.md` (pre-registration + Amendment A); `build/p83/decision-x.json`.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X83-01 | **Eval v8**: stable threshold pick (1-SE plateau centre), both sides cross-fitted, 941 held-out episodes / 239 shows | X81-03 (eval v2) | **D/L:** `evalv8.py`, `evalx.py`, `xbench.py`; HOLD_MULTIGENRE=1 and val shows held out by construction; pre-registered before the 628 new episodes were scored. Pass 82's e150 cost "win" re-read as −0.27 [−2.78, +2.32]. **P: n/a** |
+| X83-02 | **Span decoder, detector v70** (Reader breaks decoded in one Viterbi pass; τ 10, 5 s floor; operating point 1.00 in code) | X82-01 | **I/T/L:** pre-registered test on 628 new eps: cost −2.51 s/h [−3.84, −1.42] PASS; all 941 18.22 → 16.23; Basic 98 / Hard 97 via the app path; `Pass83DecoderTests` 8/8; unit 793/0/3; device build ✓; UI 4/5 (PodTest run + results, learned Reader, Not an ad: pass; `testSkipEditorTypeAndGrade` fails identically on HEAD 212004e — pre-existing scroll flake, not this change; on a saturated Mac the player and learner tests time out, so run UI tests with lab jobs paused); code **a977da2**; **P: not phone-checked** |
+| X83-03 | **Bigger reader (Ettin-150M) on device** — parity, CPU, memory | X82-06 | **L:** Swift parity 1.08e-6; Mac CPU 1.86× the student, 515 vs 269 MB, bundle 300 vs 137 MB. **EB (e150 + decoder) vs SB (student + decoder), eval v8 941: Δcost +0.34 s/h [−1.49, +2.04], Sens +0.45, show cut +0.52** — no cost gain at 2× CPU and +163 MB; operating point unstable (plateau −0.75…+2.00 vs SB 0.75…1.25). E0 (e150 + v69) vs S0: −0.94 [−3.23, +0.72]. **Not shipped; stays a teacher** (`build/p83/decide-x.txt`). E1 (e150 τ 7) not run (τ 7 fails Hard). **P: n/a** |
+| X83-04 | **Teacher 3** (Kaggle A, e150 soft labels on 16,815 episodes) for the next student | X82-06 | QUEUED on Kaggle A since ~02:00 8 Dec (capacity). Follower `build/p83/kaggle/follow.sh` (PID 32630, log `build/p83/kaggle/follow.log`) downloads to SSD `PodSkipper/p83/t3out` when it completes Account B untouched. |
+
+X82-06 (Ettin-150M) stays **declined**; Pass 83's fair comparison (X83-01) narrows its edge to Sens, not cost.
 
 ## Pass 82 overlay (7 December 2026): his Pass 82 prompt — detector v69, SSD/import, one Delete, per-model prompts, Compare Models
 

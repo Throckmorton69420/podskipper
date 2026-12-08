@@ -1,6 +1,6 @@
-# STATE — PodSkipper (updated 2026-12-07, Pass 82)
+# STATE — PodSkipper (updated 2026-12-08, Pass 83)
 
-Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z18 = Pass 82, §1z17 = Pass 81),
+Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z19 = Pass 83, §1z18 = Pass 82),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X80), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
@@ -9,8 +9,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 1. **Phone pass (his):** PHONE-CHECKLIST on the 726243e IPA, plus Pass 76's four fixes: position after a call / AirPods
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
-2. **Reader quality (D05):** Pass 81 shipped the distilled Ettin-68M student (one model, CPU) + Reader-led detector
-   (version 68): eval v2 90.72 % ad seconds at 4.76 s/h show cut vs finalv4 84.47 / 6.53 (`build/p81/eval-v2.md`).
+2. **Reader quality (D05):** Ettin-68M student (CPU) + **detector v70 (Pass 83): breaks decoded from the Reader in one
+   Viterbi pass** (τ 10, 5 s floor, b 1.00). Eval v8 (941 eps / 239 shows): cost 18.22 → 16.23 s/h, Sens 92.71 → 93.38.
    Open: phone check; iPhone CPU time/thermal for the 68 M reader (Mac: ~15 s per audio hour, 256 MB peak).
 3. **Labels lever:** mid-episode Gemma merged from Account A only (A 2,248 + B-on-A 2,432 = 4,680 of 6,648 windows,
    0 dups) → `build/p79/weak/mid-agree-avail.json`: **2,206 episodes** with agreed labels (merged 1 Dec 08:02). Account B
@@ -22,44 +22,23 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
 ## Verified (command → result)
-- Pass 76 code **726243e** (IPA run 46439914367 success): unit 726/0/3, UI 17/17, device build OK. Pass 77: no app change.
-- Shipped Reader finalv4: folds Sens 89.64 / Spec 99.85 / PPV 97.91 / LR+ 609; clean multi-genre 80.28 / 99.83 / 95.42 / 461.
-- Pass 77 Track 1 (`build/p77/s2_calib.py`, val-only b_show to finalv4's val show cut 1,263.4 s) — **FAILED as
-  pre-registered**: P76 TCN cal clean 81.18 / 651.6 s, p67 87.79 / 1,553.0 (✗✗); P76 GRU cal 81.36 / 853.1, p67 87.83 /
-  1,500.8 (✗✓); **2B TCN (PROMO_W 1 + noisy base) cal 81.45 / 587.1 s (C1 ✗ by 17 s), p67 88.70 / 1,369.9 (✓, beats finalv4
-  on both axes)**. Bars: C1 clean Sens > 80.75 & show ≤ 569.9; C2 p67 Sens > 86.68 & show ≤ 1,542.2.
-- Pass 77 Track 2 Gate L: 3,133 episodes, 0 on 11 checks; smoke: Ettin 68.2 M, 1.35 s/step @2×2048 MPS, 9.2 GiB,
-  fp16 |Δp| 2.8e-7, torch.export OK, ≈ 7.4 h/epoch.
-- Pass 78 (`build/p78/architecture-decision.md`): Pass 77 stall = 14 GB footprint (8.9 MPS + 5.4 heap) → swap. Probe E
-  (packed window cache + exact banded local attention + 1×2 accum, fp32): 1.24–1.31 s/step, 5.2 GiB MPS, 7.0 GB process,
-  swap flat, trend 1.04 (A–F in `build/p78/probe-*.json`). Banded attention within fp32 noise of SDPA (test).
-- Lab tests 30 Nov (Pass 78, fresh): p73 kaggle_auto/max_sessions/weak_over_show, p74 edge2 5, p75 mid_batch 6, p76
-  s2_pilot 4, p77 merge 6/6 + s2_calib 3/3, p78 test_tagger_train 9/9 — all exit 0.
+- Pass 76–80 detail (finalv4, P77 stage 2, P78 probe E, P79 E1/keyword FPs, P80 onset gate): HANDOFF §1z12–§1z16.
+- **Pass 83 eval v8** (`build/p83/eval-v8.md`, `evalv8.py`, `evalx.py`, `decide_x.py` → `decision-x.json`): 1-SE plateau
+  centre of the smoothed cost curve, both sides cross-fitted, 941 held-out eps (313 + mgx 340 + val 288), show-cluster
+  bootstrap. Pass 82's e150 "cost win" on 313 was the asymmetric reference: −3.18 (v7) → −0.27 [−2.78, +2.32] (v8).
+- **Pass 83 span decoder** pre-registered on the 628 new eps vs S0 (student + v69): cost **−2.51 s/h [−3.84, −1.42]**,
+  Sens +0.64 [0.34, 1.15], show cut −0.73 [−1.28, −0.23]; all 941 −1.99 [−2.88, −1.14]; 313 −0.80; mgx −2.97; val −2.05.
+  Amendment A (before confirmatory numbers): τ 7 failed Hard v6 (90–92) → τ 10 + 5 s floor. App path Basic 98 / Hard 97.
 
-- **Pass 79 app code 3ac75fa** (pushed alone, IPA run 46699217478 success): unit **742/0/3** (16 new Pass 79 tests incl. pre-79 JSON fixture
-  `Tests/Fixtures/Pre79Feedback.json` + the pre-76 library copy opening with empty reasons); `./Scripts/device-build.sh`
-  BUILD SUCCEEDED; UI `testPass79NotAnAdAsksWhatItWas` passed; `testSkipEditorTypeAndGrade` passed alone (failed only
-  run second in one build: scroll flake); lab `build-segments`/`detect` binaries compile. No phone check yet.
-- Phone-1029 feedback use: 1 of 366 cuts marked "Not an ad", 29 confirmed, 336 untouched (`build/p79/phone-rejections.json`).
-- **Pass 79 Ettin-68M stage 1** (`build/p79/ettin-stage1-result.json`, P77 scorer, b_show −0.198 val-calibrated): clean
-  Sens 88.91 / show 609.4 s (C1 ✗ +39.5 s), p67 91.37 / 1,586.9 s (C2 ✗ +44.7 s); PPV 95.57 / 94.18, LR+ 477 / 333.
-  Checkpoint `build/p77/ettin/stage1.pt` (260 MB) kept; predict 517 eps in 20 min on MPS (B=16 × 2,048, 5.3 GB).
-- **Pass 79 E1 = Ettin ⊕ finalv4 geometric mean, α 0.5** (pre-registered `build/p79/next-wave.md`): clean 84.64 /
-  574.7 s (**C1 ✗ by 4.8 s**), p67 90.66 / 1,510.4 s (**C2 ✓**, beats finalv4 on both axes; LR+ 481.5 / 347.5).
-- Keyword-FP breakdown (`build/p79/keyword_fp.py`): finalv4's show cut = ~55 % edge spill around real ads, ~38 %
-  false-alarm cuts with selling words, ~7 % keyword-only. Ettin adds spill (clean 308→410 s, p67 812→979 s); its
-  keyword-only FAs fall on clean (41→0 s) but rise on p67 (82→200 s: podcast, sponsors, free, download, store).
-- Lab tests 1 Dec: `build/p79/test_tagger_banded_batch.py` 3/3 (CPU+MPS), `build/p78/test_tagger_train.py` 9/9.
+## Next / in progress (Pass 83, 8 Dec)
+- **Code a977da2: detector v70** = `Tuning.spanDecoder` 10 + `spanMinSeconds` 5 (`SegmentDetector.spanDecoded`) and
+  `SentenceTagger.operatingPoint` 1.00 (code, not the weights file: new bytes = new reader identity = learned heads
+  dropped). unit 793/0/3, device build ✓, UI 4/5 (PodTest run + results, learned Reader, Not an ad: pass; `testSkipEditorTypeAndGrade` fails identically on HEAD 212004e — pre-existing scroll flake, not this change; on a saturated Mac the player and learner tests time out, so run UI tests with lab jobs paused). Not phone-checked.
+- e150 on the decoder: **EB (e150 + decoder) vs SB (student + decoder), eval v8 941: Δcost +0.34 s/h [−1.49, +2.04], Sens +0.45, show cut +0.52** — no cost gain at 2× CPU and +163 MB; operating point unstable (plateau −0.75…+2.00 vs SB 0.75…1.25). E0 (e150 + v69) vs S0: −0.94 [−3.23, +0.72]. **Not shipped; stays a teacher** (`build/p83/decide-x.txt`). E1 (e150 τ 7) not run (τ 7 fails Hard).
+- Kaggle A `p83-teacher3` (e150 soft labels, 16,815 t2 eps; check `tail -1 build/p83/kaggle/follow.log`): QUEUED on Kaggle A since ~02:00 8 Dec (capacity). Follower `build/p83/kaggle/follow.sh` (PID 32630, log `build/p83/kaggle/follow.log`) downloads to SSD `PodSkipper/p83/t3out` when it completes. Next student = distil from teacher2+3 labels, then
+  score on eval v8 with the decoder (SB is the bar: 16.23 s/h on 941).
 
-- **Pass 80 diagnosis** (`build/p80/diag-val.json`, `diag-lead-*.json`): the extra show seconds are cut starts. Lead
-  spill clean finalv4 153.8 → Ettin 268.9 → E1 284.4 s; p67 505.5 → 616.1 → 650.0 s; tails flat; false alarms fall. ~Half
-  of lead sentences have the engine's own P(promo) < 0.5 (detector edge walks). Val shows none of it (Ettin val lead
-  485.7 < finalv4 617.6; val is ~in-sample for finalv4: val Sens 92.25 vs clean 80.28).
-- **Pass 80 W1 G1 onset gate** (pre-registered `build/p80/architecture-decision.md` §3, `w1-result.json`): clean 84.56 /
-  649.4 s (**C1 ✗ +79.5 s**), p67 90.74 / 1,417.8 s (C2 ✓). Val calibration moved b −0.945 → −1.248 → +70 s false alarms
-  on clean; lead −13 s only. Leakcheck 0/11 (`leakcheck-w1.txt`).
-
-## Next / in progress (Pass 82, 6–7 Dec)
+## Pass 82 (6–7 Dec, condensed; HANDOFF §1z18)
 - **Milestone 1 pushed: code aa97257** (detector v69 + P2 models-folder/compiled-only import + P3 one Delete, CPU in
   Models & Caches). unit 769/0/3, device build ✓. Not phone-checked. IPA run 47779452244 success.
 - Detector v69 = v82 tags at `tailFloor` 0.3 (`sureCore` 15 s, `plugTrimReads`, `joinKeepsReads`), same student b +1.25.
@@ -89,6 +68,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.
 
 ## Dead ends (with evidence; don't repeat)
+- Decoder evidence weighted by raw sentence length (P83 τ 7): bridges short banter between reads → Hard 90–92. Keep a 5 s floor.
+- Eval v2 rule v7 / discrete cost argmin on 313 eps: underpowered and outlier-driven (P83). Use eval v8.
 - Probability-space onset gate on E1 (P80 G1): C1 ✗ +79.5 s — val calibration converts its val savings into a lower b.
 - Ettin stage 1 alone at the val-calibrated point (P79): +8.6 / +4.7 Sens but +7 % show cut → C1/C2 ✗. E1 α 0.5
   (P79): C1 ✗ by 4.8 s. Don't re-run either with a new α / target picked after seeing the benchmarks.
