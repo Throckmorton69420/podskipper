@@ -31,7 +31,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   Amendment A (before confirmatory numbers): τ 7 failed Hard v6 (90–92) → τ 10 + 5 s floor. App path Basic 98 / Hard 97.
 
 ## Next / in progress (Pass 83, 8 Dec)
-- **Code a977da2: detector v70** = `Tuning.spanDecoder` 10 + `spanMinSeconds` 5 (`SegmentDetector.spanDecoded`) and
+- **Code a977da2 (IPA run 48027401521 ✓): detector v70** = `Tuning.spanDecoder` 10 + `spanMinSeconds` 5 (`SegmentDetector.spanDecoded`) and
   `SentenceTagger.operatingPoint` 1.00 (code, not the weights file: new bytes = new reader identity = learned heads
   dropped). unit 793/0/3, device build ✓, UI 4/5 (PodTest run + results, learned Reader, Not an ad: pass; `testSkipEditorTypeAndGrade` fails identically on HEAD 212004e — pre-existing scroll flake, not this change; on a saturated Mac the player and learner tests time out, so run UI tests with lab jobs paused). Not phone-checked.
 - e150 on the decoder: **EB (e150 + decoder) vs SB (student + decoder), eval v8 941: Δcost +0.34 s/h [−1.49, +2.04], Sens +0.45, show cut +0.52** — no cost gain at 2× CPU and +163 MB; operating point unstable (plateau −0.75…+2.00 vs SB 0.75…1.25). E0 (e150 + v69) vs S0: −0.94 [−3.23, +0.72]. **Not shipped; stays a teacher** (`build/p83/decide-x.txt`). E1 (e150 τ 7) not run (τ 7 fails Hard).

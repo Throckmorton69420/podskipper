@@ -6,7 +6,7 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 ## 1z19. Pass 83 (7–8 Dec; his Pass 83 prompt: first-principles Reader/model pipeline, fix the eval's outlier blind spot, a verified breakthrough)
 
-**Code a977da2 (pushed alone; IPA run 48027401521 (in progress at docs time)).** unit 793/0/3 (796 run), `device-build.sh` ✓, UI 4/5 (PodTest run + results, learned Reader, Not an ad: pass; `testSkipEditorTypeAndGrade` fails identically on HEAD 212004e — pre-existing scroll flake, not this change; on a saturated Mac the player and learner tests time out, so run UI tests with lab jobs paused); not phone-checked.
+**Code a977da2 (pushed alone; IPA run 48027401521 success).** unit 793/0/3 (796 run), `device-build.sh` ✓, UI 4/5 (PodTest run + results, learned Reader, Not an ad: pass; `testSkipEditorTypeAndGrade` fails identically on HEAD 212004e — pre-existing scroll flake, not this change; on a saturated Mac the player and learner tests time out, so run UI tests with lab jobs paused); not phone-checked.
 - **Diagnosis (first principles).** Error decomposition on eval v2 (`build/p83/errdecomp.py`, `missed.py`): most of
   the remaining cost is edge spill and assembled reads that walk into the show or stop early — the detector's 3.7k
   lines of votes, edge walks and word rules, not the Reader's sentence calls. The highest-leverage change is
