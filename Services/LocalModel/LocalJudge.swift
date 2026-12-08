@@ -690,7 +690,10 @@ actor LocalJudge {
         var result = PartRead(held: grammar != nil)
         var answer = Answer()
         // Pass 82: a block reading hears the stretch piece by piece (`BlockScorer.listen`).
-        let blocks = plan.profile.isBlocks && plan.blockMargin != nil ? JudgePrompt.listenPieces(lines: lines, window: window) : nil
+        // Pass 84: or each block is asked about on its own (`BlockScorer.ask`).
+        let blocks = plan.profile.isBlocks && plan.blockMargin != nil
+            ? (plan.blockStyle == .each ? JudgePrompt.askPieces(lines: lines, window: window)
+                                        : JudgePrompt.listenPieces(lines: lines, window: window)) : nil
         do {
             status("Reading · \(label) of \(total)")
             answer = try await ask(context: context, plan: plan, system: system, user: user,
@@ -902,6 +905,40 @@ actor LocalJudge {
         return answer
     }
 
+    /// Pass 84: each piece asked about on its own (`JudgePrompt.askQuestion`, `BlockScorer.ask`). The question is
+    /// written out twice with a stand-in for the piece; what the two share before is read once (the head), what they
+    /// share after (the rest of the question and the turn's opening) follows every piece.
+    private static func askAnswer(context: ModelContext, plan: ModelPromptPlan, pieces: [String], margin: Float,
+                                  events: AnswerEvents) async throws -> Answer {
+        func render(_ stand: String) async throws -> [Int] {
+            let prepared = try await context.processor.prepare(input: UserInput(
+                chat: [.user(JudgePrompt.askQuestion(stand))], additionalContext: ["enable_thinking": false]))
+            let closed = closingOpenThinkBlock(prepared, plan: plan, tokenizer: context.tokenizer)
+            return closed.text.tokens.reshaped([-1]).asArray(Int.self)
+        }
+        let a = try await render("APPLE ORCHARD"), b = try await render("ZEBRA CROSSING")
+        var head = 0
+        while head < min(a.count, b.count), a[head] == b[head] { head += 1 }
+        var tail = 0
+        while tail < min(a.count, b.count) - head, a[a.count - 1 - tail] == b[b.count - 1 - tail] { tail += 1 }
+        var answer = Answer()
+        let started = Date.now
+        let tokens = pieces.map { context.tokenizer.encode(text: $0, addSpecialTokens: false) }
+        let scored = try BlockScorer.ask(
+            head: Array(a[..<head]), blocks: tokens, tail: Array(a[(a.count - tail)...]),
+            model: context.model, tokenizer: context.tokenizer, step: prefillStep
+        ) { done in
+            events.wrote(done)
+            ThermalPacing.holdWhileCritical()
+        }
+        try Task.checkCancellation()
+        answer.promptTokens = head + tokens.reduce(0) { $0 + $1.count } + tail * pieces.count
+        answer.promptSeconds = Date.now.timeIntervalSince(started)
+        answer.generatedTokens = scored.count
+        answer.text = BlockScorer.answer(scored, margin: margin)
+        return answer
+    }
+
     private func generateAnswer(context: ModelContext, plan: ModelPromptPlan, system: String, user: String,
                                 grammar: GuidedSetup?, events: AnswerEvents, prefix: PrefixPlan? = nil,
                                 blocks: [String]? = nil) async throws -> Answer {
@@ -921,6 +958,9 @@ actor LocalJudge {
                 // short, and a reasoning model would otherwise spend the
                 // budget before answering); closed where it has none.
                 // Pass 82: the listener's block reading, decided from the model's odds (`BlockScorer.listen`).
+                if let blocks, let margin = plan.blockMargin, plan.blockStyle == .each {
+                    return try await Self.askAnswer(context: context, plan: plan, pieces: blocks, margin: margin, events: events)
+                }
                 if let blocks, let margin = plan.blockMargin {
                     return try await Self.listenAnswer(context: context, plan: plan, system: system, user: user,
                                                        pieces: blocks, margin: margin, events: events)

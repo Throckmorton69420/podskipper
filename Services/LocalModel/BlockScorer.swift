@@ -68,6 +68,58 @@ enum BlockScorer {
         return out
     }
 
+    /// Pass 84: the block reading where each block is asked about on its own (`JudgePrompt.askQuestion`): the prompt
+    /// before the excerpt (`head`) is read once; each block's words and the question after them (`tail`) are read on a
+    /// copy of it, and dropped, so no block hears another. Read that way the small models told ads from the show far
+    /// better than as a listener (Mac lab, his labelled episodes: Llama 3.2 3B AUC 0.89 against 0.65).
+    static func ask(head: [Int], blocks: [[Int]], tail: [Int], model: any LanguageModel,
+                    tokenizer: any MLXLMCommon.Tokenizer, step: Int = 256,
+                    progress: (Int) -> Void = { _ in }) throws -> [Block] {
+        let cache = try model.newCache(parameters: nil)
+        func feed(_ tokens: [Int], _ cache: [KVCache]) -> MLXArray? {
+            var last: MLXArray?
+            var start = 0
+            while start < tokens.count {
+                let end = Swift.min(tokens.count, start + step)
+                let chunk = MLXArray(tokens[start..<end].map { Int32($0) })
+                last = model(LMInput.Text(tokens: chunk)[text: .newAxis], cache: cache, state: nil).logits[0, -1]
+                eval(cache.flatMap(\.state))
+                start = end
+            }
+            return last
+        }
+        _ = feed(head, cache)
+        let words = yesNoTokens(tokenizer)
+        var out: [Block] = []
+        for (n, block) in blocks.enumerated() {
+            try Task.checkCancellation()
+            guard let logits = feed(block + tail, cache.map { $0.copy() }) else { break }
+            out.append(yesNo(logits, yes: words.yes, no: words.no))
+            progress(n + 1)
+        }
+        return out
+    }
+
+    /// The first tokens "yes" and "no" can start with, in the usual spellings; a token both could start with counts for neither.
+    static func yesNoTokens(_ tokenizer: any MLXLMCommon.Tokenizer) -> (yes: [Int], no: [Int]) {
+        func firsts(_ words: [String]) -> Set<Int> {
+            Set(words.compactMap { tokenizer.encode(text: $0, addSpecialTokens: false).first })
+        }
+        let yes = firsts(["yes", "Yes", " yes", " Yes", "YES"]), no = firsts(["no", "No", " no", " No", "NO"])
+        return (yes.subtracting(no).sorted(), no.subtracting(yes).sorted())
+    }
+
+    /// A yes/no answer as a block's odds: "show" holds the odds of no, "ad" those of yes, the other words none, so the
+    /// block's `margin` is how much likelier yes is than no (nats).
+    static func yesNo(_ logits: MLXArray, yes: [Int], no: [Int]) -> Block {
+        let scores = logits.asType(.float32)
+        let logProbs = scores - scores.logSumExp(axis: -1, keepDims: true)
+        func total(_ ids: [Int]) -> Float {
+            ids.isEmpty ? -.infinity : logProbs.take(MLXArray(ids.map { Int32($0) }), axis: 0).logSumExp().item(Float.self)
+        }
+        return Block(logProbs: [total(no), total(yes), -.infinity, -.infinity, -.infinity])
+    }
+
     /// The five words' log-probabilities at `logits` (the model's next token).
     static func odds(_ logits: MLXArray, firsts: [Int]) -> Block {
         let scores = logits.asType(.float32)

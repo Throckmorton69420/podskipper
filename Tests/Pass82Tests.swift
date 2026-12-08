@@ -458,6 +458,27 @@ final class Pass82BlockReadingTests: XCTestCase {
         XCTAssertEqual(JudgePrompt.Profile.blocks.system, JudgePrompt.listenRules)
     }
 
+    /// Pass 84: asked about on its own, a block is just its words inside the question, with no time or number.
+    func testEachBlockAskedOnItsOwnIsJustItsWords() {
+        let all = lines(12, text: { " Sentence \($0) here. " })
+        let pieces = JudgePrompt.askPieces(lines: all, window: 0..<12)
+        XCTAssertEqual(pieces.count, JudgePrompt.blocks(lines: all, window: 0..<12).count)
+        XCTAssertEqual(pieces[1], "Sentence 4 here. Sentence 5 here. Sentence 6 here. Sentence 7 here.")
+        let question = JudgePrompt.askQuestion(pieces[1])
+        XCTAssertTrue(question.contains("\"\"\"\n" + pieces[1] + "\n\"\"\""), question)
+        XCTAssertTrue(question.hasSuffix("Answer with one word: yes or no."))
+        XCTAssertFalse(question.contains("[0 min]"))
+    }
+
+    func testAPlanAskingEachBlockIsSavedApartFromTheListenersPlan() {
+        var plan = ModelPromptPlan.plan(for: .miniCPM5_1B, folder: nil)
+        XCTAssertEqual(plan.blockStyle, .listen)
+        let listening = plan.identity
+        plan.blockStyle = .each
+        XCTAssertNotEqual(plan.identity, listening, "an answer read one way is never reused for the other")
+        XCTAssertTrue(plan.summary.contains("on its own"), plan.summary)
+    }
+
     func testTheOddsBecomeWordsAtTheMargin() {
         let show = BlockScorer.Block(logProbs: [-0.1, -3, -5, -6, -7])
         let close = BlockScorer.Block(logProbs: [-1.0, -0.6, -5, -6, -7])   // "ad" by 0.4
@@ -545,19 +566,33 @@ final class Pass82BlockFamilyTests: XCTestCase {
             XCTAssertEqual(plan.profile, .blocks, spec.name)
             XCTAssertEqual(plan.blockMargin, ModelPromptPlan.blockReading(family: plan.family, billions: plan.billions ?? 0)?.margin)
             XCTAssertTrue(plan.identity.contains("|margin "), "a saved answer is reused only at the same margin")
-            XCTAssertTrue(plan.summary.contains("20 seconds at a time"), plan.summary)
+            XCTAssertTrue(plan.summary.contains("20 seconds"), plan.summary)
         }
         XCTAssertEqual(ModelPromptPlan.plan(for: .miniCPM5_1B, folder: nil).blockMargin, -0.5)
-        XCTAssertEqual(ModelPromptPlan.plan(for: .miniCPM5_2B, folder: nil).blockMargin, -1.0)
+        XCTAssertEqual(ModelPromptPlan.plan(for: .miniCPM5_2B, folder: nil).blockMargin, 0.0)
+    }
+
+    /// Pass 84: the four families whose listener odds were no better than chance ask each block on its own.
+    func testTheFamiliesThatCouldNotListenAskEachBlockOnItsOwn() {
+        let expected: [(LocalModelSpec, Float)] = [(.llama32_3B, 0.5), (.qwen35_2B, 1.25), (.granite1B, -1.0), (.ternaryBonsai1_7B, 1.0),
+                                                   (.miniCPM5_2B, 0.0), (.lfm25_350M, 4.0)]
+        for (spec, margin) in expected {
+            let plan = ModelPromptPlan.plan(for: spec, folder: nil)
+            XCTAssertEqual(plan.profile, .blocks, spec.name)
+            XCTAssertEqual(plan.blockStyle, .each, spec.name)
+            XCTAssertEqual(plan.blockMargin, margin, spec.name)
+            XCTAssertTrue(plan.identity.hasSuffix("|each"), plan.identity)
+            XCTAssertTrue(plan.summary.contains("on its own"), plan.summary)
+        }
+        // MiniCPM5 1B keeps listening; the larger and other-runtime siblings are untouched.
+        XCTAssertEqual(ModelPromptPlan.plan(for: .miniCPM5_1B, folder: nil).blockStyle, .listen)
+        for spec in [LocalModelSpec.ternaryBonsai4B, .graniteMicro, .dolphinLlama3B, .qwen35_4B_instruct] {
+            XCTAssertNil(ModelPromptPlan.plan(for: spec, folder: nil).blockMargin, spec.name)
+        }
     }
 
     func testTheOtherFamiliesKeepTheirPlans() {
         XCTAssertEqual(ModelPromptPlan.plan(for: .qwen35_4B, folder: nil).profile, .listener)
-        // Swept in the lab and left on their own plans (no better than chance, or not on the held-out episodes).
-        for spec in [LocalModelSpec.lfm25_350M, .qwen35_2B, .granite1B, .ternaryBonsai1_7B, .llama32_3B] {
-            XCTAssertNotEqual(ModelPromptPlan.plan(for: spec, folder: nil).profile, .blocks, spec.name)
-            XCTAssertNil(ModelPromptPlan.plan(for: spec, folder: nil).blockMargin, spec.name)
-        }
         XCTAssertNotEqual(ModelPromptPlan.plan(for: .qwen35_4B, folder: nil).profile, .blocks)
         // The same families on Core AI keep theirs: no odds to read there.
         XCTAssertNotEqual(ModelPromptPlan.coreAI(id: "minicpm5-1b", name: "MiniCPM5 1B", template: "", context: 2_047).profile, .blocks)

@@ -123,6 +123,27 @@ enum LabJudge {
             while q < Swift.min(a.count, b.count) - p, a[a.count - 1 - q] == b[b.count - 1 - q] { q += 1 }
             listenHead = Array(a[..<p]); listenTail = Array(a[(a.count - q)...])
         }
+        // Pass 84: LAB_EACH=1 — each block asked about on its own (`BlockScorer.ask`), as LocalJudge.askAnswer.
+        let each = env["LAB_EACH"] == "1"
+        var askHead: [Int] = [], askTail: [Int] = []
+        if each {
+            func render(_ stand: String) async throws -> [Int] {
+                let prepared = try await context.processor.prepare(input: UserInput(
+                    chat: [.user(JudgePrompt.askQuestion(stand))], additionalContext: ["enable_thinking": false]))
+                var ids = prepared.text.tokens.reshaped([-1]).asArray(Int.self)
+                let end = context.tokenizer.decode(tokenIds: Array(ids.suffix(6)))
+                if end.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("<think>") {
+                    ids += context.tokenizer.encode(text: "\n</think>\n\n", addSpecialTokens: false)
+                }
+                return ids
+            }
+            let a = try await render("APPLE ORCHARD"), b = try await render("ZEBRA CROSSING")
+            var p = 0
+            while p < Swift.min(a.count, b.count), a[p] == b[p] { p += 1 }
+            var q = 0
+            while q < Swift.min(a.count, b.count) - p, a[a.count - 1 - q] == b[b.count - 1 - q] { q += 1 }
+            askHead = Array(a[..<p]); askTail = Array(a[(a.count - q)...])
+        }
         var dump: [[String: Any]] = []
         var scoredWindows: [String: [BlockScorer.Block]] = [:]
         // LAB_REPLAY: a run's dumped odds (LAB_BLOCKS) read back instead of the model's, to score more margins.
@@ -143,6 +164,15 @@ enum LabJudge {
                 let odds: [BlockScorer.Block]
                 if let known = scoredWindows[key] {
                     odds = known
+                } else if each {
+                    odds = try BlockScorer.ask(
+                        head: askHead,
+                        blocks: JudgePrompt.askPieces(lines: lines, window: w).map { context.tokenizer.encode(text: $0, addSpecialTokens: false) },
+                        tail: askTail, model: context.model, tokenizer: context.tokenizer, step: step)
+                    scoredWindows[key] = odds
+                    dump.append(["first": w.lowerBound, "last": w.upperBound - 1,
+                                  "blocks": blocks.map { [$0.lowerBound, $0.upperBound - 1] },
+                                  "logProbs": odds.map { $0.logProbs.map { $0.isFinite ? Double($0) : -99 } }])
                 } else {
                     odds = try BlockScorer.listen(
                         head: listenHead,

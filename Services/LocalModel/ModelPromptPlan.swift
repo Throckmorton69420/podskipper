@@ -88,6 +88,10 @@ struct ModelPromptPlan: Sendable, Equatable {
     /// Pass 82: a block answer (`.blocks`) on MLX is decided from the model's odds (`BlockScorer`): a block is
     /// something to skip only when the likeliest skip word beats "show" by this many nats. Nil: the answer is written.
     var blockMargin: Float? = nil
+    /// Pass 84: how the blocks are read — heard in turn as a listener (`BlockScorer.listen`), or each asked about on
+    /// its own with a yes/no question (`BlockScorer.ask`).
+    enum BlockStyle: String, Sendable { case listen, each }
+    var blockStyle: BlockStyle = .listen
 
     /// The identity of the plan, for checkpoints: a saved answer is reused
     /// only if it was asked for the same way.
@@ -97,6 +101,7 @@ struct ModelPromptPlan: Sendable, Equatable {
          primeAnswer ? "primed" : "-", maxCutShare.map { String($0) } ?? "-"]
             .joined(separator: "|") + (promptCeiling.map { "|ceiling \($0)" } ?? "")
             + (blockMargin.map { "|margin \($0)" } ?? "")
+            + (blockMargin != nil && blockStyle == .each ? "|each" : "")
     }
 
     /// Pass 46: see `promptCeiling`; Core AI Qwen3 4B.
@@ -145,7 +150,8 @@ struct ModelPromptPlan: Sendable, Equatable {
         case .compact: parts.append("short rules and answer")
         case .compactListener: parts.append("short listener's rules and answer, task repeated")
         case .compactTight: parts.append("short rules, short parts, task repeated")
-        case .blocks: parts.append("hears 20 seconds at a time and says what each piece was")
+        case .blocks: parts.append(blockStyle == .each ? "asked of every 20 seconds on its own whether it is advertising"
+                                                         : "hears 20 seconds at a time and says what each piece was")
         default: parts.append("short answer")
         }
         switch thinking {
@@ -368,9 +374,11 @@ struct ModelPromptPlan: Sendable, Equatable {
         // Pass 82: the listener's block reading where it beat the family's own plan in the Mac lab — MLX only, the
         // one runtime that lets PodSkipper read the model's odds (`BlockScorer.listen`).
         var blockMargin: Float?
+        var blockStyle = BlockStyle.listen
         if runtime == .mlx, let reading = blockReading(family: family, billions: b) {
             profile = .blocks
             blockMargin = reading.margin
+            blockStyle = reading.style
             notes.append(reading.note)
         }
 
@@ -420,7 +428,7 @@ struct ModelPromptPlan: Sendable, Equatable {
                                answerCap: profile.answerTokens, maxWindowTokens: window, promptCeiling: promptCeiling,
                                thinking: thinking, turns: turns, temperature: temperature, topP: topP, topK: topK,
                                repetitionPenalty: penalty, primeAnswer: true, maxCutShare: maxCutShare, notes: notes,
-                               isFallback: fallback, blockMargin: blockMargin)
+                               isFallback: fallback, blockMargin: blockMargin, blockStyle: blockStyle)
     }
 
     /// Pass 82: the families the listener's block reading suits, with the margin chosen for each in the Mac lab on 25
@@ -430,12 +438,32 @@ struct ModelPromptPlan: Sendable, Equatable {
     /// up on the other episodes. Not listed, with the evidence: LFM2.5 350M (dev 283 vs 299 s/h heard, but held-out
     /// 207 vs 209 with more ads missed), Granite 4.0 H 1B, Ternary Bonsai 1.7B, Qwen3.5 2B and Llama 3.2 3B (their
     /// odds told ads from the show no better than chance: the cost-best margin cut nothing at all).
-    static func blockReading(family: String, billions b: Double) -> (margin: Float, note: String)? {
+    /// Pass 84: those four ask each block on its own (`.each`, `BlockScorer.ask`): a yes/no question about 20 seconds
+    /// the model sees whole, with nothing else in the prompt. Asked that way their odds separate ads from the show
+    /// (Mac lab, 700 blocks of his labelled episodes, AUC: Qwen3.5 2B 0.90, Granite 0.89, Llama 0.89, Bonsai 0.88;
+    /// as listeners 0.52–0.73). Margins picked by cost on the same 25 episodes (`build/p84/p4/run-each.sh`,
+    /// `replay.sh`, `pick_margin.py`), checked on the 32 held-out ones. MiniCPM5 1B (0.65 either way) gains nothing and
+    /// keeps its listener reading; LFM2.5 350M (0.67) asks each block at a high margin, better than its own plan but
+    /// on held-out episodes no better than skipping nothing. MiniCPM5 2B (0.92 against 0.79) asks each block too.
+    static func blockReading(family: String, billions b: Double) -> (margin: Float, style: BlockStyle, note: String)? {
         switch family {
         case "MiniCPM5" where b <= 1.2:
-            return (-0.5, "Hears the stretch 20 seconds at a time and says what each piece was; it is read from the model's own odds. On 32 of his labelled episodes it wasn't tuned on, the 1B let through 181 s of ads an hour instead of 212 with the usual answer, and cut 17 s of the show either way.")
+            return (-0.5, .listen, "Hears the stretch 20 seconds at a time and says what each piece was; it is read from the model's own odds. On 32 of his labelled episodes it wasn't tuned on, the 1B let through 181 s of ads an hour instead of 212 with the usual answer, and cut 17 s of the show either way.")
         case "MiniCPM5":
-            return (-1.0, "Hears the stretch 20 seconds at a time and says what each piece was; it is read from the model's own odds. With the usual answer the 2B found no ads; on 32 of his labelled episodes it wasn't tuned on, read this way it let through 147 s of ads an hour instead of 217, and cut 21 s of the show.")
+            // Pass 84: asked about each block on its own instead of listening (held-out cost 119.5 vs 188.7 s/h).
+            return (0.0, .each, "Asked about every 20 seconds on its own, a yes or no read from the model's own odds. With the usual answer the 2B found no ads; on 32 of his labelled episodes it wasn't tuned on, asked this way it let through 88 s of ads an hour (147 when it heard the stretch as a listener, 217 with nothing skipped), and cut 16 s of the show.")
+        case "LFM2.5" where b < 0.5:
+            // Pass 84: dominates its own plan on both sets (dev 287 vs 339 s/h, held-out 220 vs 255) but only matches
+            // skipping nothing on held-out (216): the catalog says so.
+            return (4.0, .each, "Asked about every 20 seconds on its own, a yes or no read from the model's own odds. On 32 of his labelled episodes it wasn't tuned on it let through 184 s of ads an hour instead of 209 with its usual answer, and cut 18 s of the show instead of 23 — still only a little better than skipping nothing.")
+        case "Llama 3.2" where b >= 2.5:
+            return (0.5, .each, "Asked about every 20 seconds on its own, a yes or no read from the model's own odds. On 32 of his labelled episodes it wasn't tuned on it let through 94 s of ads an hour instead of 183 with its usual answer, and cut 15 s of the show instead of 63.")
+        case "Qwen3.5" where b > 1.5 && b < 3:
+            return (1.25, .each, "Asked about every 20 seconds on its own, a yes or no read from the model's own odds. On 32 of his labelled episodes it wasn't tuned on it let through 91 s of ads an hour instead of 221 with its usual answer (which found almost none), and cut 19 s of the show instead of 4.")
+        case "Granite 4.0 H" where b <= 1.5:
+            return (-1.0, .each, "Asked about every 20 seconds on its own, a yes or no read from the model's own odds. On 32 of his labelled episodes it wasn't tuned on it let through 119 s of ads an hour instead of 209 with its usual answer, and cut 12 s of the show instead of 35.")
+        case "Ternary Bonsai" where b < 3:
+            return (1.0, .each, "Asked about every 20 seconds on its own, a yes or no read from the model's own odds. On 32 of his labelled episodes it wasn't tuned on it let through 121 s of ads an hour instead of 154 with its usual answer, and cut 9 s of the show instead of 147.")
         default:
             return nil
         }

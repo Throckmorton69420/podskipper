@@ -160,7 +160,7 @@ struct LocalModelSpec: Identifiable, Hashable, Sendable {
 
     static let qwen35_2B = small("mlx-community/Qwen3.5-2B-MLX-4bit", "Qwen3.5 2B",
         "93760be4f1f69842a46bc13dbdc0f19e291392a3", 1_749_079_691, kv: 40_000,
-        "Not recommended: in the Mac lab (6 Oct) it found 1% of the ad time in his episodes. Alibaba. A 1.7 GB download.")
+        "Mac lab (8 Dec): asked about every 20 seconds on its own, it let through 91 s of ads an hour on test episodes, against 221 with nothing skipped. Alibaba. A 1.7 GB download.")
     static let miniCPM5_1B = small("openbmb/MiniCPM5-1B-MLX", "MiniCPM5 1B",
         "9879b18bf2928355fcdf4287635388a3665a40cb", 617_970_878, kv: 16_000,
         "Not recommended: in the Mac lab (6 Oct) it cut about 38 minutes of show across his test stretches. OpenBMB. A 0.6 GB download.")
@@ -169,7 +169,7 @@ struct LocalModelSpec: Identifiable, Hashable, Sendable {
         "Test candidate. Microsoft. A 2.2 GB download.")
     static let llama32_3B = small("mlx-community/Llama-3.2-3B-Instruct-4bit", "Llama 3.2 3B",
         "7f0dc925e0d0afb0322d96f9255cfddf2ba5636e", 1_824_807_894, kv: 75_000,
-        "Not recommended: in the Mac lab (6 Oct) it found none of the ads in his episodes. Meta. A 1.8 GB download.")
+        "Mac lab (8 Dec): asked about every 20 seconds on its own, it let through 94 s of ads an hour on test episodes, against 217 with nothing skipped. Meta. A 1.8 GB download.")
     static let gemma3_4B = small("mlx-community/gemma-3-4b-it-qat-4bit", "Gemma 3 4B",
         "3d9ef289111449933c22761961f16a5df237ce2a", 3_034_683_375, kv: 90_000,
         "Test candidate. Google. A 3.0 GB download.")
@@ -181,7 +181,7 @@ struct LocalModelSpec: Identifiable, Hashable, Sendable {
         "Test candidate. IBM. A 0.8 GB download.")
     static let lfm25_350M = small("LiquidAI/LFM2.5-350M-MLX-4bit", "LFM2.5 350M",
         "f6cb4e006bb7a2d8a6afa14ec0a53e0586f65a5b", 226_571_069, kv: 10_000,
-        "Test candidate. Liquid AI, tiny. A 0.2 GB download.")
+        "Not recommended: in the Mac lab (8 Dec) it told ads from the show only a little better than chance. Liquid AI, tiny. A 0.2 GB download.")
     static let ternaryBonsai4B = small("prism-ml/Ternary-Bonsai-4B-mlx-2bit", "Ternary Bonsai 4B",
         "e1374ad6bf9b1b56afd743936b8faa33c409a75f", 1_143_060_456, kv: 80_000,
         "Test candidate. PrismML. A 1.1 GB download.")

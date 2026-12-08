@@ -343,9 +343,11 @@ final class Pass43PromptTests: XCTestCase {
         XCTAssertEqual(big.profile, .listener)
         XCTAssertTrue(big.summary.contains("repeated after each stretch"), big.summary)
         // Measured on the 4B only: the smaller ones, and other families, as before.
-        for id in ["mlx-community/Qwen3.5-2B-MLX-4bit", "mlx-community/Qwen3.5-0.8B-MLX-4bit"] {
-            XCTAssertEqual(ModelPromptPlan.plan(id: id, modelType: "qwen3_5", template: template, downloadBytes: 0).profile, .lean, id)
-        }
+        XCTAssertEqual(ModelPromptPlan.plan(id: "mlx-community/Qwen3.5-0.8B-MLX-4bit", modelType: "qwen3_5", template: template,
+                                            downloadBytes: 0).profile, .lean)
+        // Pass 84: the 2B asks each 20 seconds on its own (Pass82BlockFamilyTests).
+        XCTAssertEqual(ModelPromptPlan.plan(id: "mlx-community/Qwen3.5-2B-MLX-4bit", modelType: "qwen3_5", template: template,
+                                            downloadBytes: 0).blockStyle, .each)
         XCTAssertEqual(ModelPromptPlan.coreAI(id: "qwen3-4b", name: "Qwen3 4B", template: "enable_thinking", context: 4_096).profile, .lean)
         // Pass 44: the listener's short rules at that size (Pass44Tests).
         XCTAssertEqual(ModelPromptPlan.coreAI(id: "qwen3-4b", name: "Qwen3 4B", template: "enable_thinking", context: 2_047).profile, .compactListener,

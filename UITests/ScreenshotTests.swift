@@ -2877,10 +2877,25 @@ final class ScreenshotTests: XCTestCase {
         settle(timeout: 2)
         capture("t0b-cut-opened")
         let kind = app.buttons["CutKind"].firstMatch
-        // Then, if its type is still below the edge, drag the list by the
-        // opened cut's own header row.
-        for _ in 0..<6 where !inView(kind) {
-            guard let f = frame(row), f.midY > window.height * 0.2 else { break }
+        // Then, if its type is still below the edge, drag the list up by the
+        // opened cut's own header row. Pass 84: the type sits below the
+        // preview, strip, slider, nudges and the cut's transcript, so the
+        // header leaves the top before the type comes into view (the old loop
+        // stopped there and tapped an off-screen menu on every run). Carry on
+        // by dragging a visible transcript line: plain text, so the drag
+        // scrolls the list (a drag on the right edge lands on the scrub slider).
+        let transcriptLines = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'TranscriptLine'"))
+        func dragSource() -> CGRect? {
+            if let f = frame(row), f.midY > window.height * 0.2 { return f }
+            for i in 0..<min(transcriptLines.count, 40) {
+                if let f = frame(transcriptLines.element(boundBy: i)),
+                   f.midY > window.height * 0.4, f.midY < window.maxY - 100 { return f }
+            }
+            return nil
+        }
+        for _ in 0..<10 where !inView(kind) {
+            guard let f = dragSource() else { break }
             let origin = app.coordinate(withNormalizedOffset: .zero)
             origin.withOffset(CGVector(dx: f.midX, dy: f.midY))
                 .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: f.midX, dy: max(window.height * 0.14, f.midY - 260))))

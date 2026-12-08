@@ -497,6 +497,22 @@ Most pieces are show.
     }
     static let listenTranscript = "\nTranscript:\n"
 
+    /// Pass 84: the question each block is asked on its own (`BlockScorer.ask`), with the block's words where
+    /// `excerpt` stands. No rules, no show name, no other block: a small model answers yes or no about 20 seconds it
+    /// can see whole. Worded as it was measured in the Mac lab (`build/p84/p4/verify_auc.py`).
+    static func askQuestion(_ excerpt: String) -> String {
+        "Below is a short excerpt from a podcast transcript.\n\n\"\"\"\n" + excerpt + "\n\"\"\"\n\n"
+            + "Is this excerpt advertising — a sponsor read, a paid promotion, a promo for another show, or the show's own plug "
+            + "(Patreon, merch, tour dates) — rather than the show's own conversation? Answer with one word: yes or no."
+    }
+
+    /// Pass 84: each block's words as `askQuestion` shows them: its lines, one after another.
+    static func askPieces(lines: [TimedLine], window: Range<Int>) -> [String] {
+        blocks(lines: lines, window: window).map { block in
+            lines[block].map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " ")
+        }
+    }
+
     /// The model's answer as the usual parts answer: a block answer is read back (`blockAnswer`), any other is as written.
     static func answerText(_ answer: String, profile: Profile, lines: [TimedLine], window: Range<Int>) -> String {
         guard profile.isBlocks else { return answer }
