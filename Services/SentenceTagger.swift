@@ -160,14 +160,22 @@ struct SentenceTagger: @unchecked Sendable {
             let head = learned.flatMap { $0.head(for: r, base: readers[r].identity) }
             results.set(r, readers[r].probabilities(sentences, head: head))
         }
-        return combine(results.values, modern: readers.map(\.isModern), configs: readers.map(\.config))
+        return combine(results.values, modern: readers.map(\.isModern), configs: readers.map(\.config),
+                       showBias: operatingPoint)
     }
+
+    /// Pass 83: the operating point the app reads at, in place of the `show_bias` written into the reader's file
+    /// (1.25, chosen for the reads the stages assembled). With the reads decoded in one pass
+    /// (`SegmentDetector.spanDecoded`), eval v8's cross-fitted pick over 941 episodes is 1.00 (a plateau from 0.75 to
+    /// 1.25). Set here rather than in the file: new bytes would be a new reader to `identity(of:)`, and every head
+    /// this iPhone has learned for it (`LearnedReaderHeads`) would be dropped.
+    static let operatingPoint: Double? = 1.0
 
     /// Pass 81: the readers' answers as one. ELECTRA readers are averaged (as since Pass 25); a ModernBERT reader beside
     /// them is blended geometrically — p ∝ p_modern^w · p_electra^(1−w), each clipped at 1e-6 (`blend_weight`, 0.5) —
     /// and the ModernBERT reader's `show_bias` moves the operating point: log p(show) + b, renormalised. Exactly what
     /// `build/p81/evalv2.py` scores (`softmax_b`), so the lab's numbers are the app's.
-    static func combine(_ all: [[[Double]]], modern: [Bool], configs: [Config]) -> [[Double]] {
+    static func combine(_ all: [[[Double]]], modern: [Bool], configs: [Config], showBias: Double? = nil) -> [[Double]] {
         func mean(_ group: [[[Double]]]) -> [[Double]]? {
             guard var sum = group.first else { return nil }
             for p in group.dropFirst() {
@@ -179,7 +187,7 @@ struct SentenceTagger: @unchecked Sendable {
         let classic = mean(zip(all, modern).filter { !$0.1 }.map(\.0))
         let modernMean = mean(zip(all, modern).filter { $0.1 }.map(\.0))
         let modernConfig = zip(configs, modern).first { $0.1 }?.0
-        let bias = modernConfig?.show_bias ?? 0
+        let bias = modernConfig == nil ? 0 : (showBias ?? modernConfig?.show_bias ?? 0)
         guard let modernMean else { return classic ?? [] }
         let w = classic == nil ? 1.0 : (modernConfig?.blend_weight ?? 0.5)
         if classic == nil && bias == 0 { return modernMean }

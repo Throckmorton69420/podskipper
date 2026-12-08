@@ -265,6 +265,15 @@ actor SegmentDetector {
         /// Pass 82: `joinPlugs` never folds a read the Reader calls a paid ad (its sentences' mean ad probability at
         /// least 0.5) into a plug: the joined cut became self-promotion and the plug trim then cut its start.
         var joinKeepsReads = true
+        /// Pass 83: where the paid reads are is decoded from the Reader in one pass over the whole episode (`spanDecoded`):
+        /// a two-state best path (show / promotion) whose evidence is each sentence's promotion log-odds weighted by its
+        /// length, and which pays this much to open a break. It replaces the reads and other shows' promos the stages
+        /// above assembled from votes, edge walks and word rules; ads stitched in at download or heard again keep, and so
+        /// do plugs, intros and credits. Nil: off (the stages' own reads). Needs the own reader. Shipped at 10 (version 70).
+        var spanDecoder: Double? = 10
+        /// …each sentence's evidence counts at least this many seconds' worth: short banter lines between two reads
+        /// (Hard v6: eight 2–3 s lines the Reader holds at 70–89 % show) end a break as surely as long ones.
+        var spanMinSeconds: Double = 5
     }
 
     /// The reader's probabilities (`SentenceTagger.labels` order) for the
@@ -728,6 +737,9 @@ actor SegmentDetector {
         }
         if let tag, Self.tuning.namedIntro {
             findings = Self.introByName(findings, sentences: sentences, tag: tag, showTitle: showTitle, log: &log)
+        }
+        if let tag, let tau = Self.tuning.spanDecoder {
+            findings = Self.spanDecoded(findings, sentences: sentences, tag: tag, tau: tau, log: &log)
         }
         findings = Self.plausible(findings, log: &log)
         findings = Self.vetoFalseAlarms(findings, sentences: sentences, falseAlarms: falseAlarms, inserted: inserted,
@@ -3599,6 +3611,97 @@ actor SegmentDetector {
             out[n].end = gapEnd
         }
         return out
+    }
+
+    // MARK: Pass 83: the reads, decoded from the Reader
+
+    /// Each sentence's promotion log-odds (paid read or another show's promo against everything else), weighted by its
+    /// length in 5 s units: a 10 s line the Reader is sure of counts twice a 5 s one.
+    static func promotionEvidence(_ sentences: [Sentence], tag: [[Double]], minSeconds: Double = 0.2) -> [Double] {
+        zip(sentences, tag).map { s, p in
+            let promo = p.count > 3 ? p[1] + p[3] : 0
+            let odds = log(max(promo, 1e-9)) - log(max(1 - promo, 1e-9))
+            return odds * max(s.end - s.start, minSeconds) / 5
+        }
+    }
+
+    /// The best path through show (0) and promotion (1): maximises the evidence of the sentences called promotion
+    /// minus `tau` for every break opened (the episode starts in the show; a break may run to the end). Returns the
+    /// sentence ranges called promotion. Linear in the sentences.
+    static func decodeBreaks(_ evidence: [Double], tau: Double) -> [ClosedRange<Int>] {
+        let n = evidence.count
+        guard n > 0 else { return [] }
+        var show = 0.0, promo = evidence[0] - tau
+        var from = [(UInt8, UInt8)](repeating: (0, 0), count: n)   // best previous state into (show, promo)
+        for i in 1..<n {
+            let intoShow: (Double, UInt8) = show >= promo ? (show, 0) : (promo, 1)
+            let intoPromo: (Double, UInt8) = show - tau > promo ? (show - tau, 0) : (promo, 1)
+            from[i] = (intoShow.1, intoPromo.1)
+            show = intoShow.0
+            promo = intoPromo.0 + evidence[i]
+        }
+        var state: UInt8 = show >= promo ? 0 : 1
+        var states = [UInt8](repeating: 0, count: n)
+        for i in stride(from: n - 1, through: 0, by: -1) {
+            states[i] = state
+            if i > 0 { state = state == 0 ? from[i].0 : from[i].1 }
+        }
+        var out: [ClosedRange<Int>] = []
+        var i = 0
+        while i < n {
+            guard states[i] == 1 else { i += 1; continue }
+            var j = i
+            while j + 1 < n, states[j + 1] == 1 { j += 1 }
+            out.append(i...j)
+            i = j + 1
+        }
+        return out
+    }
+
+    /// Pass 83 (`Tuning.spanDecoder`): the paid reads and other shows' promos are the decoded breaks. The ones the
+    /// stages assembled go, except those stitched in at download or heard again (exact edges); every other kind keeps,
+    /// and a decoded break gives way to it (the sentences under a kept cut are not decoded into a read too).
+    /// Measured (eval v8, `build/p83/eval-v8.md`): cuts as many ads with much less of the show around them.
+    static func spanDecoded(_ findings: [SegmentFinding], sentences: [Sentence], tag: [[Double]], tau: Double,
+                            log: inout [String]) -> [SegmentFinding] {
+        guard tag.count == sentences.count, !sentences.isEmpty else { return findings }
+        let kept = findings.filter { ![.ad, .crossPromo].contains($0.kind) || $0.insertedAtDownload || $0.repeatedAudio }
+        let dropped = findings.count - kept.count
+        func underKept(_ i: Int) -> Bool {
+            let middle = (sentences[i].start + sentences[i].end) / 2
+            return kept.contains { $0.start <= middle && middle <= $0.end }
+        }
+        func promo(_ i: Int) -> Double { tag[i].count > 3 ? tag[i][1] + tag[i][3] : 0 }
+        var decoded: [SegmentFinding] = []
+        for range in decodeBreaks(promotionEvidence(sentences, tag: tag, minSeconds: tuning.spanMinSeconds), tau: tau) {
+            var pieces: [ClosedRange<Int>] = []
+            var first: Int?
+            for i in range {
+                if underKept(i) {
+                    if let f = first { pieces.append(f...(i - 1)); first = nil }
+                } else if first == nil { first = i }
+            }
+            if let f = first { pieces.append(f...range.upperBound) }
+            for piece in pieces {
+                let ad = piece.reduce(0.0) { $0 + tag[$1][1] }, other = piece.reduce(0.0) { $0 + (tag[$1].count > 3 ? tag[$1][3] : 0) }
+                let mean = piece.reduce(0.0) { $0 + promo($1) } / Double(piece.count)
+                let before = piece.lowerBound > 0 ? 1 - promo(piece.lowerBound - 1) : 1
+                let after = piece.upperBound + 1 < sentences.count ? 1 - promo(piece.upperBound + 1) : 1
+                let text = sentences[piece].map(\.text).joined(separator: " ")
+                var f = SegmentFinding(kind: other > ad ? .crossPromo : .ad,
+                                       start: sentences[piece.lowerBound].start, end: sentences[piece.upperBound].end,
+                                       sponsor: other > ad ? "" : sponsorName(in: text),
+                                       confidence: Int((100 * mean).rounded()),
+                                       startConfidence: Int((100 * min(promo(piece.lowerBound), before)).rounded()),
+                                       endConfidence: Int((100 * min(promo(piece.upperBound), after)).rounded()),
+                                       firstSentence: piece.lowerBound, lastSentence: piece.upperBound)
+                f.labelFirst = piece.lowerBound
+                decoded.append(f)
+            }
+        }
+        log.append("decoded breaks (τ \(tau)): \(decoded.count) in place of \(dropped) assembled; "
+                   + decoded.map { "\($0.kind.rawValue) \(clock($0.start))–\(clock($0.end))" }.joined(separator: ", "))
+        return (kept + decoded).sorted { $0.start < $1.start }
     }
 
     /// The sponsor, from the words an ad names itself with.

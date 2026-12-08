@@ -213,9 +213,9 @@ final class Pass82DetectorTests: XCTestCase {
     /// A quiet ending the Reader half believes is promotion (0.4): over the 0.3 floor, under 0.5.
     private let quiet = [0.6, 0.38, 0.01, 0.01, 0, 0]
 
-    func testTheShippedTuningIsVersion69s() {
+    func testTheShippedTuningKeepsVersion69s() {
         let t = SegmentDetector.Tuning()
-        XCTAssertEqual(AdDetector.version, 69)
+        XCTAssertGreaterThanOrEqual(AdDetector.version, 69)
         XCTAssertEqual(t.tailFloor, 0.3)
         XCTAssertEqual(t.sureCore, 15)
         XCTAssertTrue(t.plugTrimReads)

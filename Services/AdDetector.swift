@@ -248,7 +248,13 @@ actor AdDetector {
     /// calls promotion and never folds a paid read into a plug. Eval v2 against 0dcae74 (`build/p82/decision82.json`,
     /// 313 episodes, show-clustered bootstrap): at equal show cut +0.70 points of ad seconds [0.29, 1.22]; at the
     /// cost point ads heard + 2 × show cut −2.37 s an hour [−4.45, −0.72]. Reader-only episodes are labelled again.
-    static let version = 69
+    /// Pass 83: the same Reader, read at operating point 1.00 (`SentenceTagger.operatingPoint`); where the paid reads
+    /// are is decoded from it in one pass over the episode (`SegmentDetector.spanDecoded`, τ 10, 5 s floor) instead of
+    /// assembled from votes, edge walks and word rules. Eval v8 (`build/p83/eval-v8.md`: both sides cross-fitted, 1-SE
+    /// plateau pick; 941 episodes of 239 shows, 1,016 h), pre-registered test on the 628 episodes not used to design it:
+    /// ads heard + 2 × show cut −2.51 s an hour [−3.84, −1.42]; all 941: 18.22 → 16.23 [−2.88, −1.14], ad seconds cut
+    /// +0.67 points, show cut −0.48 s an hour. Basic 98, Hard (version 6) 97. Reader-only episodes are labelled again.
+    static let version = 70
 
 
     /// See finding 2 above.
