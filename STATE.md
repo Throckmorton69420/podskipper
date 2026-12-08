@@ -1,6 +1,6 @@
-# STATE — PodSkipper (updated 2026-12-08, Pass 83)
+# STATE — PodSkipper (updated 2026-12-08, Pass 84)
 
-Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z19 = Pass 83, §1z18 = Pass 82),
+Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z20 = Pass 84, §1z19 = Pass 83),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X80), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
@@ -30,13 +30,23 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   Sens +0.64 [0.34, 1.15], show cut −0.73 [−1.28, −0.23]; all 941 −1.99 [−2.88, −1.14]; 313 −0.80; mgx −2.97; val −2.05.
   Amendment A (before confirmatory numbers): τ 7 failed Hard v6 (90–92) → τ 10 + 5 s floor. App path Basic 98 / Hard 97.
 
-## Next / in progress (Pass 83, 8 Dec)
-- **Code a977da2 (IPA run 48027401521 ✓): detector v70** = `Tuning.spanDecoder` 10 + `spanMinSeconds` 5 (`SegmentDetector.spanDecoded`) and
-  `SentenceTagger.operatingPoint` 1.00 (code, not the weights file: new bytes = new reader identity = learned heads
-  dropped). unit 793/0/3, device build ✓, UI 4/5 (PodTest run + results, learned Reader, Not an ad: pass; `testSkipEditorTypeAndGrade` fails identically on HEAD 212004e — pre-existing scroll flake, not this change; on a saturated Mac the player and learner tests time out, so run UI tests with lab jobs paused). Not phone-checked.
-- e150 on the decoder: **EB (e150 + decoder) vs SB (student + decoder), eval v8 941: Δcost +0.34 s/h [−1.49, +2.04], Sens +0.45, show cut +0.52** — no cost gain at 2× CPU and +163 MB; operating point unstable (plateau −0.75…+2.00 vs SB 0.75…1.25). E0 (e150 + v69) vs S0: −0.94 [−3.23, +0.72]. **Not shipped; stays a teacher** (`build/p83/decide-x.txt`). E1 (e150 τ 7) not run (τ 7 fails Hard).
-- Kaggle A `p83-teacher3` (e150 soft labels, 16,815 t2 eps; check `tail -1 build/p83/kaggle/follow.log`): QUEUED on Kaggle A since ~02:00 8 Dec (capacity). Follower `build/p83/kaggle/follow.sh` (PID 32630, log `build/p83/kaggle/follow.log`) downloads to SSD `PodSkipper/p83/t3out` when it completes. Next student = distil from teacher2+3 labels, then
-  score on eval v8 with the decoder (SB is the bar: 16.23 s/h on 941).
+## Pass 84 (8 Dec) — done / in progress
+- **Eval v9** (`build/p84/eval-v9.md`): leakcheck on v8's 941 eps (student/e150 as trained + 16.8k t2): no leak
+  (1 title collision, distinct). 925 disagreement regions (5.0 h) adjudicated blind: ~⅓ of "show cut" seconds are
+  unmarked real ads, ~⅓ of "missed ad" seconds aren't ads. v9 cross-fitted cost: S0 12.42, **SB (shipped) 10.30**,
+  E0 10.96, EB 9.15; E0−S0 −1.47 [−3.48, −0.17] (e150's edge was hidden by noise); EB−SB −1.15 [−3.17, +0.19].
+  New candidates need their regions pooled+judged first (`pool_v9.py build <cut files>`, `adj/`, `evalv9.py`).
+- **P4 code 7fde895 (pushed; IPA run unchecked): ask each 20 s block on its own** (`BlockStyle.each`,
+  `BlockScorer.ask`, `LocalJudge.askAnswer`, mlx-lab `LAB_EACH`). Held-out (32 eps) cost vs current plan: Llama 3B
+  124.7 vs 308.4, Qwen3.5 2B 128.5 vs 228.1, Granite 1B 143.5 vs 278.4, Bonsai 1.7B 137.5 vs 448.0, MiniCPM5 2B
+  119.5 vs listen 188.7, LFM2.5 350M 220.5 vs 255.1 (≈ nothing cut 216; catalog: not recommended). MiniCPM5 1B
+  keeps listen. `build/p84/p4/README.md`. Speed not cleanly measured (1.4–2.5× listen wall time under load).
+- `testSkipEditorTypeAndGrade` fixed (drag a header/transcript row, not the slider edge). unit 799/0/3, device ✓.
+- **S2 (full-data student) RUNNING on Kaggle A+B** `p84-s2` (since 15:21; watcher PID in
+  `build/p84/kaggle/watch-s2.log.pid`, log `watch-s2.log`; downloads to SSD `p84/s2out/<owner>`). Student INIT, one
+  pass over 75,041 student windows + 96,489 t2 windows (16,815 sporc66 eps, soft = ⅔ e150 + ⅓ student; **s1b's t2
+  outputs are broken** — 76 % of student-show sentences called ads — dropped). Next: `build/p84/s2-eval.sh <owner>`,
+  then decide_x/evalv9 (`EXTRA_SYS=S2B,S20`) after pooling+judging S2's regions; ship only if it beats SB.
 
 ## Pass 82 (6–7 Dec, condensed; HANDOFF §1z18)
 - **Milestone 1 pushed: code aa97257** (detector v69 + P2 models-folder/compiled-only import + P3 one Delete, CPU in

@@ -1,12 +1,26 @@
 # PodSkipper — Current Request Catalog
 
-Updated **8 December 2026** (Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **8 December 2026** (Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 84 overlay (8 December 2026): his Pass 84 prompt — research first, audit eval v8, train on the idle data, fix P4 and the skip-editor test
+
+Source: his Pass 84 prompt. Evidence: HANDOFF §1z20; `build/p84/research.md`, `eval-v9.md`, `p4/README.md`.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X84-01 | **First-principles research** (production systems, segmentation literature, ANE) before code | X83 | **D:** `build/p84/research.md`; ANE port and acoustics deferred with reasons. **P: n/a** |
+| X84-02 | **Eval v8 audit → eval v9** (leakcheck; disputed labels adjudicated) | X83-01 | **D/L:** no leak in 941 eps; 925 regions judged blind by Claude subagents (not a person); v9 SB 10.30 vs S0 12.42 s/h; E0−S0 −1.47 [−3.48, −0.17]. **P: n/a** |
+| X84-03 | **Small local models ask each 20 s block on its own** (5 failing families + MiniCPM5 2B) | X82-04 | **I/T/L:** held-out cost Llama 3B 124.7 vs 308.4, Qwen3.5 2B 128.5 vs 228.1, Granite 1B 143.5 vs 278.4, Bonsai 1.7B 137.5 vs 448.0, MiniCPM5 2B 119.5 vs 188.7; LFM2.5 350M ≈ nothing cut (not recommended); MiniCPM5 1B unchanged; `Pass82Tests` new 3; unit 799/0/3; device ✓; code 7fde895; **P: not phone-checked** |
+| X84-04 | **`testSkipEditorTypeAndGrade`** | X83-02 | **S:** passes (88 s, lab paused); code 7fde895 |
+| X84-05 | **Full-data student S2** (16.8k idle sporc66 eps, e150-led soft targets) | X83-03, X83-04 | **RUNNING** on Kaggle A+B (`p84-s2`); s1b teacher outputs found broken and dropped. Decision pending (v9 vs SB, v8, Basic/Hard, parity). |
+
+X83-04 (teacher 3) superseded: its role is filled by Pass 82's e150 t2 outputs used in X84-05.
 
 ## Pass 83 overlay (8 December 2026): his Pass 83 prompt — first-principles Reader pipeline, the eval's outlier blind spot, a verified breakthrough
 
