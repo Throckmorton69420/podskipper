@@ -54,3 +54,11 @@ Ship **S2 at b −0.75** (detector version 71). S3a and soup23 separate as well 
 the rule was fixed before they were seen, so they are not shipped. The ceiling is the 68M student's capacity at the
 same 171k windows: three ways of distilling the same data land within ±0.3 s/h. Next lever (running): S3b, the same
 68M distilled from the base on 2.2× the episodes (35,968 new leak-checked SPoRC eps labelled by e150).
+
+## Amendment B check (grid −2.00…+4.00; 302 more low-b regions judged, `adj/out9–11.json`)
+v9 re-scored with the new judgments (labels change for every system): SB 10.76 (plateau −1.25…+1.25), S2B 9.65
+(plateau −2.00…−0.50, centre −1.25), S2B − SB **−1.10 [−2.24, −0.13]** ✓; SOUP23B −1.07 [−2.15, −0.08]; S3B −0.77
+[−1.94, +0.23]; EB − SB −1.42 [−3.66, −0.05]. S2 at fixed b (all data): −1.5 9.74, −1.25 9.42, −1.0 9.60, **−0.75
+9.32**, −0.5 9.41 s/h — the plateau is flat and −0.75 is its lowest point. His 11 episodes: −1.25 heard 15.2 / cut 3.4,
+−1.0 15.3 / 2.4, −0.75 15.5 / 1.6, −0.5 17.2 / 1.1. The move does not clear §2 and doubles show cut on his shows:
+**−0.75 stays.** (With the wider grid the soup also clears §2, but it was not better than S2: −1.07 vs −1.10.)

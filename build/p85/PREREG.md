@@ -44,3 +44,9 @@ and its resumed read do not predict what happens on his episodes. Per his Pass 8
   Δshow cut upper 95 % ≤ +2.0 s/h vs the shipped reader at 1.00.
 - **Hard v6:** reported every time with what it cuts/misses; catastrophic floor lowered from 85 to 75 (Basic floor 90
   unchanged). The unit-test floor that pins Hard is updated to match, with this file as the reason.
+
+## Amendment B (9 Dec 10:40, after S2 shipped, before any S3b/S3c result) — grid below −1.00
+S2B's and SOUP23B's cross-fitted plateaus touch the grid's lower edge (−1.00). For S3b/S3c and a robustness check of
+the shipped point, the v9 grid is extended to −2.00…+4.00 (step 0.25) for every B system (SB, EB, S2B, S3B, SOUP23B and
+new candidates): `EVAL_GRID_MIN=-2 evalv9.py report`. The shipped point is revised only if S2B's plateau centre moves
+and the move itself clears §2 (cross-fitted, CI upper < 0) — otherwise −0.75 stays.
