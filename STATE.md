@@ -42,11 +42,13 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   119.5 vs listen 188.7, LFM2.5 350M 220.5 vs 255.1 (≈ nothing cut 216; catalog: not recommended). MiniCPM5 1B
   keeps listen. `build/p84/p4/README.md`. Speed not cleanly measured (1.4–2.5× listen wall time under load).
 - `testSkipEditorTypeAndGrade` fixed (drag a header/transcript row, not the slider edge). unit 799/0/3, device ✓.
-- **S2 (full-data student) RUNNING on Kaggle A+B** `p84-s2` (since 15:21; watcher PID in
-  `build/p84/kaggle/watch-s2.log.pid`, log `watch-s2.log`; downloads to SSD `p84/s2out/<owner>`). Student INIT, one
-  pass over 75,041 student windows + 96,489 t2 windows (16,815 sporc66 eps, soft = ⅔ e150 + ⅓ student; **s1b's t2
-  outputs are broken** — 76 % of student-show sentences called ads — dropped). Next: `build/p84/s2-eval.sh <owner>`,
-  then decide_x/evalv9 (`EXTRA_SYS=S2B,S20`) after pooling+judging S2's regions; ship only if it beats SB.
+- **S2 (full-data student) — not shipped** (`build/p84/eval-v9.md` §4): one epoch, 171,530 windows (16,815 sporc66
+  eps, soft ⅔ e150 + ⅓ student; s1b's t2 outputs broken → dropped). Parity 6.1e-6, CPU/memory = shipped. v9 S2B 9.50
+  vs SB 10.31, Δ −0.81 [−1.63, −0.07] at b −0.75; v8 tie +0.17 [−0.44, +0.87]; Hard 91 at b 1.0, 81 at −0.75 (misses
+  the resumed Hushwell read at every b). Weights: SSD `p84/export-s2`, `p84/s2out/throck`. Lab bench with
+  `LAB_OPPOINT`: `build/p84/lab/lab-bench-op`. IPA run 48172267207 (7fde895) success.
+- **Next Reader pass:** v9 puts every reader's best point below 1.0, Hard v6 (1 episode) disagrees — build a larger
+  Hard-style set (interrupted reads, traps) before tuning; try single-teacher (e150) targets, not averaged ones.
 
 ## Pass 82 (6–7 Dec, condensed; HANDOFF §1z18)
 - **Milestone 1 pushed: code aa97257** (detector v69 + P2 models-folder/compiled-only import + P3 one Delete, CPU in

@@ -16,9 +16,9 @@ Source: his Pass 84 prompt. Evidence: HANDOFF §1z20; `build/p84/research.md`, `
 |---|---|---|---|
 | X84-01 | **First-principles research** (production systems, segmentation literature, ANE) before code | X83 | **D:** `build/p84/research.md`; ANE port and acoustics deferred with reasons. **P: n/a** |
 | X84-02 | **Eval v8 audit → eval v9** (leakcheck; disputed labels adjudicated) | X83-01 | **D/L:** no leak in 941 eps; 925 regions judged blind by Claude subagents (not a person); v9 SB 10.30 vs S0 12.42 s/h; E0−S0 −1.47 [−3.48, −0.17]. **P: n/a** |
-| X84-03 | **Small local models ask each 20 s block on its own** (5 failing families + MiniCPM5 2B) | X82-04 | **I/T/L:** held-out cost Llama 3B 124.7 vs 308.4, Qwen3.5 2B 128.5 vs 228.1, Granite 1B 143.5 vs 278.4, Bonsai 1.7B 137.5 vs 448.0, MiniCPM5 2B 119.5 vs 188.7; LFM2.5 350M ≈ nothing cut (not recommended); MiniCPM5 1B unchanged; `Pass82Tests` new 3; unit 799/0/3; device ✓; code 7fde895; **P: not phone-checked** |
+| X84-03 | **Small local models ask each 20 s block on its own** (5 failing families + MiniCPM5 2B) | X82-04 | **I/T/L/B:** IPA run 48172267207 ✓; held-out cost Llama 3B 124.7 vs 308.4, Qwen3.5 2B 128.5 vs 228.1, Granite 1B 143.5 vs 278.4, Bonsai 1.7B 137.5 vs 448.0, MiniCPM5 2B 119.5 vs 188.7; LFM2.5 350M ≈ nothing cut (not recommended); MiniCPM5 1B unchanged; `Pass82Tests` new 3; unit 799/0/3; device ✓; code 7fde895; **P: not phone-checked** |
 | X84-04 | **`testSkipEditorTypeAndGrade`** | X83-02 | **S:** passes (88 s, lab paused); code 7fde895 |
-| X84-05 | **Full-data student S2** (16.8k idle sporc66 eps, e150-led soft targets) | X83-03, X83-04 | **RUNNING** on Kaggle A+B (`p84-s2`); s1b teacher outputs found broken and dropped. Decision pending (v9 vs SB, v8, Basic/Hard, parity). |
+| X84-05 | **Full-data student S2** (16.8k idle sporc66 eps, e150-led soft targets) | X83-03, X83-04 | **L:** v9 −0.81 s/h [−1.63, −0.07] vs shipped at b −0.75; v8 tie +0.17 [−0.44, +0.87]; Hard 91 at b 1.0 / 81 at −0.75 (misses an interrupted read at every b); parity 6.1e-6; CPU/memory equal. **Not shipped** (no operating point clears v8 + Hard). s1b teacher outputs broken, dropped. **P: n/a** |
 
 X83-04 (teacher 3) superseded: its role is filled by Pass 82's e150 t2 outputs used in X84-05.
 
