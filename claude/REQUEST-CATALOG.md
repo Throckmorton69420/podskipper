@@ -15,9 +15,9 @@ Source: his Pass 85 prompt. Evidence: HANDOFF §1z21; `build/p85/PREREG.md`, `RE
 | ID | Item | Extends | Status (D · I · T · L · S · P) |
 |---|---|---|---|
 | X85-01 | **Diagnostic eval: separation vs operating point** (ROC/PR-AUC, Sens/Spec, PPV/NPV, show-cluster CIs) | X84-02 | **L:** `diag.py`; separation near-saturated (student 99.897 / e150 99.928 ROC); errors are whole misses 3.3, edges 2.6, holes 2.1 s/h. **P: n/a** |
-| X85-02 | **Override the S2 rejection; ship a better Reader** | X84-05 | **I/T/L/S:** S2 shipped at b −0.75 (detector v71, code 946dac7): v9 −0.81 s/h [−1.63, −0.07], his 11 eps heard 25.4 → 15.5 s/h (cut 0.8 → 1.6); parity 8.9e-6; CPU/memory equal; Basic 98 / Hard 81; unit 799/0/3; device ✓; UI 2 ✓. **P: OPEN** (phone) |
+| X85-02 | **Override the S2 rejection; ship a better Reader** | X84-05 | **I/T/L/S:** S2 shipped at b −0.75 (detector v71, code 946dac7): v9 −0.81 s/h [−1.63, −0.07], his 11 eps heard 25.4 → 15.5 s/h (cut 0.8 → 1.6); parity 8.9e-6; CPU/memory equal; Basic 98 / Hard 81; unit 799/0/3; device ✓; UI 2 ✓; IPA 48334921908 ✓; Amendment B grid to −2 keeps −0.75. **P: OPEN** (phone) |
 | X85-03 | **Hard v6 revised where it conflicts with real shows** | X81 Hard v6 | **D/T:** Amendment A (pre-registered): Hard floor 75, reported not gating; Pass 63/66 tests follow; Basic unchanged |
-| X85-04 | **Scale: all data, both Kaggle accounts** | X84-05 | **L (partial):** S3a (A, 2×T4 data-parallel) and soup23 not better on v9 (−0.52, −0.58, CIs cross 0); 35,968 new SPoRC eps labelled by e150 on B (half relabelling after an OOM); S3b (from base, ~377k windows) + S3c next. **OPEN** |
+| X85-04 | **Scale: all data, both Kaggle accounts** | X84-05 | **L (partial):** S3a (A, 2×T4 data-parallel) and soup23 not better on v9 (−0.52, −0.58, CIs cross 0); 35,968 new SPoRC eps labelled by e150 on B (half relabelling after an OOM); S3b (from base, ~377k windows) and S3c running on B since 13:32/14:52 9 Dec. **OPEN** |
 | X85-05 | **CoreML / ANE path** | X84-01 | **L:** converts (plain-ops forward); M1 CPU+NE 0.259 s/window vs CPU 0.316 — not worth the switch now. **P: n/a** |
 
 ## Pass 84 overlay (8 December 2026): his Pass 84 prompt — research first, audit eval v8, train on the idle data, fix P4 and the skip-editor test

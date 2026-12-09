@@ -26,6 +26,12 @@ checks, §4 engineering; Amendment A: his 11 test episodes gate, Hard v6 floor 8
   streaming. `t4_split.py` streams the 3.8 GB episode file (a 16 GB Mac can't json.load it); `s3b-half.sh` builds
   caches (have half: 102,570 windows). Next: S3b (`kaggle/s3b-ionisger`, Ettin-68M from the base, ~377k windows, 1
   epoch) and S3c (from S3a + new windows) on B; evaluate with `cand-eval.sh`, judge regions, `evalv9.py`, his-11.
+  Relabel done 12:55; dataset `ionisger/p85-s3b-data` (6 t4 caches ≈205k windows + student soft from e150, 10.9% of
+  rows changed) ready 13:22; S3c RUNNING 13:32 (≤5.5 h), S3b RUNNING by 14:52 (≤10.8 h); watchers
+  `build/p85/logs/watch-s3{b,c}.log` download to SSD `p85/s3{b,c}out`.
+- **Amendment B** (grid to −2; 302 more low-b regions judged, `adj/out9–11.json`): S2 −1.10 [−2.24, −0.13]; plateau
+  −2…−0.5 but fixed-b cost lowest at −0.75 (9.32 vs 9.42 at −1.25) and his-11 show cut 1.6 → 3.4 at −1.25: −0.75 stays.
+  IPA run 48334921908 (946dac7) success.
 - **Core ML probe** (`build/p85/ane/`): a plain-ops ModernBERT forward converts; M1 s/window CPU 0.316, GPU 0.137,
   CPU+NE 0.259 (cos 0.99997), torch 1.35. Not shipped (the CPU path is already 5 s per audio hour).
 - Eval regions for S3a judged by Claude in this session (`adj/out8.json`, 34 regions, shuffled, no candidate names).
