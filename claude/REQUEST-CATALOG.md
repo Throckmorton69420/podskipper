@@ -1,12 +1,24 @@
 # PodSkipper — Current Request Catalog
 
-Updated **8 December 2026** (Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **9 December 2026** (Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 85 overlay (9 December 2026): his Pass 85 prompt — a real Reader breakthrough, verified and shipped
+
+Source: his Pass 85 prompt. Evidence: HANDOFF §1z21; `build/p85/PREREG.md`, `RESULTS.md`.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X85-01 | **Diagnostic eval: separation vs operating point** (ROC/PR-AUC, Sens/Spec, PPV/NPV, show-cluster CIs) | X84-02 | **L:** `diag.py`; separation near-saturated (student 99.897 / e150 99.928 ROC); errors are whole misses 3.3, edges 2.6, holes 2.1 s/h. **P: n/a** |
+| X85-02 | **Override the S2 rejection; ship a better Reader** | X84-05 | **I/T/L/S:** S2 shipped at b −0.75 (detector v71, code 946dac7): v9 −0.81 s/h [−1.63, −0.07], his 11 eps heard 25.4 → 15.5 s/h (cut 0.8 → 1.6); parity 8.9e-6; CPU/memory equal; Basic 98 / Hard 81; unit 799/0/3; device ✓; UI 2 ✓. **P: OPEN** (phone) |
+| X85-03 | **Hard v6 revised where it conflicts with real shows** | X81 Hard v6 | **D/T:** Amendment A (pre-registered): Hard floor 75, reported not gating; Pass 63/66 tests follow; Basic unchanged |
+| X85-04 | **Scale: all data, both Kaggle accounts** | X84-05 | **L (partial):** S3a (A, 2×T4 data-parallel) and soup23 not better on v9 (−0.52, −0.58, CIs cross 0); 35,968 new SPoRC eps labelled by e150 on B (half relabelling after an OOM); S3b (from base, ~377k windows) + S3c next. **OPEN** |
+| X85-05 | **CoreML / ANE path** | X84-01 | **L:** converts (plain-ops forward); M1 CPU+NE 0.259 s/window vs CPU 0.316 — not worth the switch now. **P: n/a** |
 
 ## Pass 84 overlay (8 December 2026): his Pass 84 prompt — research first, audit eval v8, train on the idle data, fix P4 and the skip-editor test
 

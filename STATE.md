@@ -1,7 +1,7 @@
-# STATE — PodSkipper (updated 2026-12-08, Pass 84)
+# STATE — PodSkipper (updated 2026-12-09, Pass 85: Reader S2 shipped in 946dac7; S3b data-scale run in progress)
 
-Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z20 = Pass 84, §1z19 = Pass 83),
-[TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X80), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
+Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
+[TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
 ## North star and open objectives (never drop silently)
@@ -9,9 +9,9 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 1. **Phone pass (his):** PHONE-CHECKLIST on the 726243e IPA, plus Pass 76's four fixes: position after a call / AirPods
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
-2. **Reader quality (D05):** Ettin-68M student (CPU) + **detector v70 (Pass 83): breaks decoded from the Reader in one
-   Viterbi pass** (τ 10, 5 s floor, b 1.00). Eval v8 (941 eps / 239 shows): cost 18.22 → 16.23 s/h, Sens 92.71 → 93.38.
-   Open: phone check; iPhone CPU time/thermal for the 68 M reader (Mac: ~15 s per audio hour, 256 MB peak).
+2. **Reader quality (D05):** Ettin-68M **S2** (Pass 85, code 946dac7) at operating point **−0.75**, detector v71 (span
+   decoder τ 10, 5 s floor). v9: 10.32 → 9.51 s/h [Δ −1.63, −0.07]; his 11 eps heard 25.4 → 15.5, cut 0.8 → 1.6.
+   Open: phone check; iPhone CPU/thermal (Mac 5.0 s per audio hour, 313 MB peak); S3b data-scale run (below).
 3. **Labels lever:** mid-episode Gemma merged from Account A only (A 2,248 + B-on-A 2,432 = 4,680 of 6,648 windows,
    0 dups) → `build/p79/weak/mid-agree-avail.json`: **2,206 episodes** with agreed labels (merged 1 Dec 08:02). Account B
    ignored; the B share's other 1,968 windows were never answered. Positive-only (no agreed show). Pass 80 trains on
@@ -29,6 +29,25 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Pass 83 span decoder** pre-registered on the 628 new eps vs S0 (student + v69): cost **−2.51 s/h [−3.84, −1.42]**,
   Sens +0.64 [0.34, 1.15], show cut −0.73 [−1.28, −0.23]; all 941 −1.99 [−2.88, −1.14]; 313 −0.80; mgx −2.97; val −2.05.
   Amendment A (before confirmatory numbers): τ 7 failed Hard v6 (90–92) → τ 10 + 5 s floor. App path Basic 98 / Hard 97.
+
+## Pass 85 (9 Dec) — Reader upgrade in progress (`build/p85/`, pre-registered rule `build/p85/PREREG.md`)
+- **Diagnosis** (`diag.py`, `errpos.py`, `heard.py`, `missed_p.py`; score = logit p(ad)+p(network promo), v9 labels):
+  ROC-AUC student 99.897 / e150 99.928 / S2 99.912; PR-AUC 99.217 / 99.365 / 99.277 (S2 Δ +0.06 [−0.04, +0.20]:
+  its v9 gain was mostly operating point). Shipped cost 10.3 s/h = whole missed reads 3.3 + edges 2.6 + holes 2.1 +
+  2×show cut 1.0; whole misses are reader misses (22 of 36 ≥20 s runs: reader blind), not detector drops.
+- **His 11 test episodes** (`build/p85/test11/`, `bin/lab-segments-op` = HEAD detector + `LAB_OPPOINT`): shipped@1.0
+  86.0 / heard 25.4 / cut 0.8; S2@−0.75 89.4, Δheard −9.9 [−19.7, −3.9], Δcut +0.7; e150@0 89.6. Hard v6 (81/73)
+  contradicts his shows → Amendment A: his-11 gate replaces the Hard floor (Hard reported, floor 75).
+- **Shipped S2 @ −0.75 (946dac7, pushed alone; IPA run unchecked).** §1–§4 + Amendment A pass (`build/p85/RESULTS.md`).
+  unit 799/0/3, device ✓, UI testModelSelfTestButton + testPass63LearnedReader ✓. Pass 63/66 Hard checks → floor 75.
+- **Not shipped:** S3a (pure e150 targets) v9 −0.52 [−1.40, +0.32]; soup23 (S2+S3a weight mean, best separation PR
+  99.296) −0.58 [−1.45, +0.24]. Same 171k windows ⇒ same place: data is the limit.
+- **Running:** Kaggle B `ionisger/p85-e150lab0` (relabel of the half lost to rank-0 OOM; watcher
+  `build/p85/logs/watch-label0.log` → SSD `p85/labout/ionisger/t4-e150-0*`). Then: `t4_split.py` again (rest half),
+  `s3b-half.sh rest`, soft-81 + student cache with e150 soft (`s3b-prep.sh` steps 1b/3) → dataset
+  `ionisger/p85-s3b-data` (staged in SSD `p85/s3bdata`) → push `build/p85/kaggle/s3b-ionisger` (from base, ~377k
+  windows, 1 ep, ≤10.8 h) and `s3c-ionisger` (from S3a). Evaluate: `cand-eval.sh s3b ionisger`, judge, evalv9, his-11.
+- Kaggle quota: A ~2 h left; B ~21.6 h at 09:35 minus relabel (~3.5 h). Reset 2026-12-12 00:00 UTC.
 
 ## Pass 84 (8 Dec) — done / in progress
 - **Eval v9** (`build/p84/eval-v9.md`): leakcheck on v8's 941 eps (student/e150 as trained + 16.8k t2): no leak
@@ -50,31 +69,10 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Next Reader pass:** v9 puts every reader's best point below 1.0, Hard v6 (1 episode) disagrees — build a larger
   Hard-style set (interrupted reads, traps) before tuning; try single-teacher (e150) targets, not averaged ones.
 
-## Pass 82 (6–7 Dec, condensed; HANDOFF §1z18)
-- **Milestone 1 pushed: code aa97257** (detector v69 + P2 models-folder/compiled-only import + P3 one Delete, CPU in
-  Models & Caches). unit 769/0/3, device build ✓. Not phone-checked. IPA run 47779452244 success.
-- Detector v69 = v82 tags at `tailFloor` 0.3 (`sureCore` 15 s, `plugTrimReads`, `joinKeepsReads`), same student b +1.25.
-  decide82 vs 0dcae74 (`build/p82/decision82.json`): iso +0.70 Sens [0.29, 1.22] PASS v7; cost Δ −2.37 s/h
-  [−4.45, −0.72]. Tail 0.5 equal in the lab (−2.40) but trimmed E45's tour plug / E21's spot tail on his phone
-  transcripts (`build/p82/phone_cmp.py 12 21 34 41 45`; tags ship / v82 / v82t3).
-- **Ettin-150M (Kaggle A p82-ettin150, 1.5 ep, 8.8 h) does NOT ship: v7 ✓✗✗** (`build/p82/decide-e150.txt`,
-  `decision82-e150.json`; candidate `e150` in evalv2.py). On v69 iso: Sens 92.50 vs 90.72 (+1.78 [0.76, 2.93]), cost
-  −3.18 [−5.88, −0.50], clean and p67 both better; b +1.25 alike (−3.10). Fails rules 2/3 at the cross-fitted cost
-  point (fold picks b 1.0–2.5: Δcost −2.01 [−4.50, +0.54]; clean upper +3.61). Rules 4–5 (Basic/Hard, phone CPU ~2×) not
-  run. Use it as a teacher. `p82-teacher2` (student/s1b soft labels, all remaining sporc66) RUNNING on A since 22:24.
-- **Milestone 2: code 17a3e07** + 48f1891 (build stamp by characters; AX Compare test). IPA run 47907107129 ✓ (Actions outage
-  cancelled 47846376886). unit 788/0/3, device build ✓, UI 7/7 Compare set (`build/p82/ui-m2c.log`). Not phone-checked.
-- P4 = the listener's block reading (`Profile.blocks`, MLX only): hear ≈20 s blocks one at a time, ask "what was the
-  last piece" on a KV-cache copy, read 5-word odds, cut when best skip word − "show" > margin (`BlockScorer.listen`,
-  `LocalJudge.listenAnswer`). Line-range answers (lean/guided) and numbered blocks (AUC 0.50–0.53) are dead for small
-  models. Ships for **MiniCPM5 1B @−0.5** (held-out 32 eps: heard 181 vs 212 s/h, show 17.2 vs 16.7) and **MiniCPM5 2B
-  @−1.0** (fixed before held-out; 147 vs 217, show 20.7 vs 0 — its plan found no ads). Not shipped: LFM2.5 350M (dev
-  gain gone on held-out), Granite 1B, Bonsai 1.7B, Qwen3.5 2B, Llama 3.2 3B (cost-best margin ≈ cut nothing). Lab:
-  `build/p82/models{,-listen,-heldout}`, `sweep.sh`, `pick_margin.py` (PICK + COST PICK), `run-heldout.sh`.
-- Every catalog model maps to a non-fallback plan (`Pass82PromptPlanTests`). P5 Compare: `ModelBadge` strip, Alone +
-  Checked tiles, compact latest lines (`Pass82CompareTests`, `Pass82LatestLineTests`).
-- UI: `testModelDownloadControls` made robust (toggle could stop under the bottom bar; open state persists).
-  `testAccessibleCompareFoldsStayPut` fixed (48f1891): the pages outgrew its 12-swipe budgets at AX sizes; folds pass.
+## Pass 82 (6–7 Dec; HANDOFF §1z18)
+- Code aa97257 (detector v69, P2 models folder, P3 one Delete) and 17a3e07/48f1891 (build stamp, Compare); IPA runs
+  47779452244, 47907107129 ✓; not phone-checked. Ettin-150M (e150) stays a teacher. P4 listener block reading ships
+  for MiniCPM5 1B @−0.5 and 2B @−1.0 (`build/p82/models*`, `pick_margin.py`).
 
 ## Blocked / waiting on him
 - Phone checks (above). Cancelling B's queued run is his call (web UI only; CLI can't cancel). Gemma banned on this Mac.
