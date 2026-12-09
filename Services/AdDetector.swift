@@ -254,7 +254,14 @@ actor AdDetector {
     /// plateau pick; 941 episodes of 239 shows, 1,016 h), pre-registered test on the 628 episodes not used to design it:
     /// ads heard + 2 × show cut −2.51 s an hour [−3.84, −1.42]; all 941: 18.22 → 16.23 [−2.88, −1.14], ad seconds cut
     /// +0.67 points, show cut −0.48 s an hour. Basic 98, Hard (version 6) 97. Reader-only episodes are labelled again.
-    static let version = 70
+    /// Pass 85: a new Reader (the same Ettin-68M, distilled again on 171,530 windows incl. 16,815 more SPoRC episodes),
+    /// read at operating point −0.75 (`SentenceTagger.operatingPoint`, eval v9's cross-fitted plateau centre). Eval v9
+    /// (`build/p84/eval-v9.md`: 941 held-out episodes, disputed regions judged blind), pre-registered rule
+    /// `build/p85/PREREG.md`: ads heard + 2 × show cut 10.32 → 9.51 s an hour [Δ −1.63, −0.07], ad seconds cut +0.78
+    /// points; ROC-AUC 99.897 → 99.912, PR-AUC 99.22 → 99.28. His 11 test episodes: ads heard 25.4 → 15.5 s an hour,
+    /// show cut 0.8 → 1.6. Basic 98, Hard (version 6) 81: Hard's trap scenes don't predict his shows (Amendment A).
+    /// Reader-only episodes are labelled again.
+    static let version = 71
 
 
     /// See finding 2 above.

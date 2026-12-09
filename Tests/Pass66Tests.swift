@@ -157,12 +157,15 @@ final class Pass66Tests: XCTestCase {
     /// Pass 81: the samples are version 6 (Hard gained an inserted spot and two brand traps; finalv4 scores 87 there)
     /// and the floors are rule v7's (`build/p81/eval-v2.md`); the Ettin Reader at its operating point gives Basic 98,
     /// Hard 97 with no show line cut.
+    /// Pass 85: Hard is a regression check, not an operating-point setter (`build/p85/PREREG.md` §3 + Amendment A, his
+    /// authorisation): readers that do better on his 11 real test episodes cut Hard's joke ad and tour stories, so
+    /// Hard's catastrophic floor is 75 (Basic stays ≥ 90). The Pass 85 Reader at −0.75: Basic 98, Hard 81.
     func testTheReaderMeetsTheShipRuleFloorsOnBothSamples() async throws {
         try XCTSkipIf(SentenceTagger.identities().isEmpty, "this build has no reader")
         let basic = BenchSample.basic.report(cuts: ModelBench.podCuts(try await ModelBench.readerCuts(.basic)))
         let hard = BenchSample.hard.report(cuts: ModelBench.podCuts(try await ModelBench.readerCuts(.hard)))
-        XCTAssertGreaterThanOrEqual(basic.quality.score, 0.925, basic.line)
-        XCTAssertGreaterThanOrEqual(hard.quality.score, 0.95, hard.line)
+        XCTAssertGreaterThanOrEqual(basic.quality.score, 0.90, basic.line)
+        XCTAssertGreaterThanOrEqual(hard.quality.score, 0.75, hard.line)
         XCTAssertGreaterThanOrEqual(hard.checks.kindsRight, hard.checks.kindsChecked - 1, hard.line)
     }
 

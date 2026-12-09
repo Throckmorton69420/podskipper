@@ -114,6 +114,12 @@ LOG_EVERY = int(E("LOG_EVERY", "200"))
 CKPT = E("CKPT", "")
 CKPT_EVERY = int(E("CKPT_EVERY", "0"))
 PROBE = int(E("PROBE", "0"))
+# Pass 85: data-parallel training over WORLD processes (one GPU each; torch.distributed already initialised by the
+# caller). Every rank builds the same shuffled plan from the same seed and takes every WORLD-th batch; gradients are
+# summed across ranks before the scaler unscales them (so an inf on one rank skips the step on all). Rank 0 alone logs
+# and checkpoints. WORLD=1 (default) is the old single-process loop, unchanged.
+WORLD = int(E("WORLD", "1"))
+RANK = int(E("RANK", "0"))
 # LEAN=1: after the windows are built, train_model drops each training episode's "_ids", "sents" and "_edges" (the
 # caller must not need them afterwards; build/p77/ettin_train.py saves the model and exits).
 LEAN = E("LEAN", "0") == "1"
@@ -700,6 +706,16 @@ def batch_loss(model, batch, pad, dev):
         loss = loss + SOFT_W * (kl * sw).sum() / sw.sum().clamp(min=1e-6)
     return loss
 
+def _sync_grads(model):
+    """Pass 85 (WORLD > 1): sum every gradient across ranks, then divide by WORLD — one flat all-reduce."""
+    import torch, torch.distributed as dist
+    gs = [p.grad for p in model.parameters() if p.grad is not None]
+    flat = torch.cat([g.reshape(-1) for g in gs])
+    dist.all_reduce(flat); flat /= WORLD
+    o = 0
+    for g in gs:
+        n = g.numel(); g.copy_(flat[o:o + n].view_as(g)); o += n
+
 def train_model(train_eps, tok, log=print):
     import torch
     torch.manual_seed(SEED); random.seed(SEED); np.random.seed(SEED)
@@ -720,7 +736,7 @@ def train_model(train_eps, tok, log=print):
             for k in ("_ids", "sents", "_edges", "_lead"):
                 ep.pop(k, None)
         gc.collect()
-    micro_per_epoch = math.ceil(len(items) / BATCH)
+    micro_per_epoch = math.ceil(len(items) / BATCH / WORLD)
     steps_per_epoch = math.ceil(micro_per_epoch / ACCUM)
     total = int(steps_per_epoch * EPOCHS)
     enc_params = list(model.enc.parameters())
@@ -778,10 +794,14 @@ def train_model(train_eps, tok, log=print):
             if plan is None or pos >= len(plan):
                 if n_micro: break          # an epoch's last partial step
                 random.shuffle(order); plan, pos = batch_plan(order, items), 0
+                if WORLD > 1:
+                    plan = plan[:len(plan) // WORLD * WORLD][RANK::WORLD]
             batch = [items[j] for j in plan[pos]]; pos += 1
             loss = batch_loss(model, batch, pad, dev) / ACCUM
             (scaler.scale(loss) if scaler is not None else loss).backward()
             step_loss += loss.item(); n_micro += 1
+        if WORLD > 1:
+            _sync_grads(model)
         if scaler is not None:
             scaler.unscale_(opt)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -801,7 +821,7 @@ def train_model(train_eps, tok, log=print):
         run = 0.98 * run + 0.02 * step_loss if step > 1 else step_loss
         if EMPTY_CACHE > 0 and step % EMPTY_CACHE == 0 and dev.type == "mps":
             torch.mps.empty_cache()
-        if step % LOG_EVERY == 0:
+        if step % LOG_EVERY == 0 and RANK == 0:
             now = time.time()
             line = "   step %d/%d loss %.4f (%.0f s)" % (step, total, run, spent + now - t0)
             if (AMP, TPAD, ROWPAD, BUCKET, GRAD_CKPT, ACCUM, CKPT) != ("0", 0, 0, 0, False, 1, ""):
@@ -809,7 +829,7 @@ def train_model(train_eps, tok, log=print):
                 rate = (now - t_last) / max(1, step - s_last)
                 line += " · %.2f s/step · eta %.1f h · mps %.2f/%.2f GiB" % (rate, rate * (total - step) / 3600, a, d)
             log(line); t_last, s_last = now, step
-        if CKPT and CKPT_EVERY > 0 and step % CKPT_EVERY == 0 and step < total:
+        if CKPT and CKPT_EVERY > 0 and step % CKPT_EVERY == 0 and step < total and RANK == 0:
             save_checkpoint()
             log("   checkpoint at step %d → %s" % (step, CKPT))
     log("   trained in %.0f s" % (spent + time.time() - t0))
@@ -817,7 +837,7 @@ def train_model(train_eps, tok, log=print):
         sd = model.state_dict()
         for k, v in swa.items(): sd[k].copy_(v.to(sd[k].dtype))
         log("   averaged the last %d of %d steps (%d snapshots)" % (total - swa_from, total, swa_n))
-    if CKPT and step >= total and os.path.exists(CKPT):
+    if CKPT and step >= total and os.path.exists(CKPT) and RANK == 0:
         os.remove(CKPT)
     model.eval()
     return model

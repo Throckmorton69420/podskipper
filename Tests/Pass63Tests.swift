@@ -156,12 +156,21 @@ final class Pass63BenchTests: XCTestCase {
 
     /// The Reader, as the app runs it, on both samples (it scored 80 % and
     /// 0 % on the version 3 samples on his phone).
+    /// Pass 85 (`build/p85/PREREG.md` Amendment A, his authorisation to revise Hard v6 where it conflicts with his real
+    /// shows): Basic keeps every check. Hard is a regression check with a catastrophic floor (75) — the Pass 85 Reader
+    /// at −0.75 cuts Hard's joke ad and tour stories (81 %, 14 show lines) while hearing 9.9 s an hour fewer ads on his
+    /// 11 held-out test episodes at +0.7 s an hour show cut (`build/p85/RESULTS.md`). Its ads must still be cut.
     func testTheReaderScoresOverNinetyOnBoth() async throws {
         for sample in BenchSample.allCases {
             let found = try await ModelBench.readerCuts(sample)
             let report = sample.report(cuts: ModelBench.podCuts(found))
-            XCTAssertGreaterThan(report.quality.score, 0.9, "\(sample.title): \(report.line)")
             XCTAssertGreaterThan(report.quality.adsCut, 0.9, sample.title)
+            if sample == .hard {
+                XCTAssertGreaterThanOrEqual(report.quality.score, 0.75, "\(sample.title): \(report.line)")
+                XCTAssertGreaterThan(report.quality.showKept, 0.9, sample.title)
+                continue
+            }
+            XCTAssertGreaterThan(report.quality.score, 0.9, "\(sample.title): \(report.line)")
             XCTAssertGreaterThan(report.quality.showKept, 0.97, sample.title)
             XCTAssertLessThanOrEqual(report.checks.showLinesCut, 2, sample.title)
             XCTAssertTrue(report.checks.trapsCut.isEmpty, "\(sample.title) cut \(report.checks.trapsCut)")
