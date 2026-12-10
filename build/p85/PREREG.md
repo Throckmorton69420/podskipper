@@ -50,3 +50,16 @@ S2B's and SOUP23B's cross-fitted plateaus touch the grid's lower edge (−1.00).
 the shipped point, the v9 grid is extended to −2.00…+4.00 (step 0.25) for every B system (SB, EB, S2B, S3B, SOUP23B and
 new candidates): `EVAL_GRID_MIN=-2 evalv9.py report`. The shipped point is revised only if S2B's plateau centre moves
 and the move itself clears §2 (cross-fitted, CI upper < 0) — otherwise −0.75 stays.
+
+## Amendment C (9 Dec 21:40, after S2/S3a/soup23/S3c results, before any S3b result) — his challenge to the gates
+His Pass 85 follow-up: the 11-episode check is a small, biased sample (7 of his shows) and must not gate; a cost gate
+that demands significance discards real gains; separation comes first, the cutoff second. Evidence today:
+candidate-vs-S2 cost CIs are ±0.6–1.1 s/h (S3a +0.34 [−0.43, +1.20], soup23 +0.04 [−0.54, +0.71], S3c +0.51
+[−0.67, +1.65]) — the cost metric cannot resolve differences this size, while sentence-level separation (1.17 M
+sentences) is the stabler statistic. Rule for every candidate from here (reference = shipped S2, `EXTRA_REF=S2B`):
+- **§1 (primary, superiority):** ΔPR-AUC > 0 and ΔSens@Spec 99.8 > 0 (point); ROC/PR CI lower bounds ≥ −0.05.
+- **§2 (non-inferiority, not superiority):** v9 cross-fitted cost Δ vs S2B point ≤ +0.25 s/h and 95 % CI upper ≤
+  +1.0 s/h (the measured noise floor). b = the candidate's v9 all-data plateau centre, nothing else.
+- **His 11 episodes: reported only, never gating** (Amendment A's gate is withdrawn). Hard v6: reported, floor 75.
+- If several pass, ship the one with the highest PR-AUC. soup23's numbers were seen before this rule was written:
+  if it is the only one passing, that is said plainly.

@@ -47,6 +47,11 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   `s3b-half.sh new`, soft-81 + student cache with e150 soft → dataset
   `ionisger/p85-s3b-data` (staged in SSD `p85/s3bdata`) → push `build/p85/kaggle/s3b-ionisger` (from base, ~377k
   windows, 1 ep, ≤10.8 h) and `s3c-ionisger` (from S3a). Evaluate: `cand-eval.sh s3b ionisger`, judge, evalv9, his-11.
+- **Amendment C (9 Dec 21:40, his challenge):** his-11 never gates; §1 separation superiority (ΔPR, ΔSens@99.8 > 0) +
+  §2 cost non-inferiority vs S2 (point ≤ +0.25, CI upper ≤ +1.0). soup23 passes (PR +0.017, Sens@99.8 +0.33, cost
+  +0.04 [−0.54, +0.71]; seen before the rule). Root cause of "more data didn't help": only ~2,600 human-labelled
+  training eps; the rest are e150 pseudo-labels, so students converge to e150. Untapped: SponsorBlock 37.6k English
+  30 min–4 h videos with human sponsor labels (YouTube rate-limits caption fetches: 429 after 2 requests).
 - **S3c not shipped** (v9 −0.59 [−2.12, +0.70]; Hard 97 but no v9 gain). S3b ETA ~01:30 10 Dec; `build/p85/s3b-after.sh`
   (PID 66107) then runs `cand-eval.sh s3b` + his-11 → judge `adj/batch13+`, `EXTRA_SYS=S2B,S3BB,... evalv9.py report`.
 - Kaggle quota: A ~2 h left; B ~18 h at 13:00. Reset 2026-12-12 00:00 UTC.
