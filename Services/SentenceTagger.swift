@@ -172,7 +172,9 @@ struct SentenceTagger: @unchecked Sendable {
     /// Pass 85: the new Reader (new bytes, so learned heads start again) reads at −0.75: eval v9's cross-fitted 1-SE
     /// plateau runs from −1.00 to −0.50 (`build/p85/PREREG.md`; v9's judged labels put every reader's best point below
     /// 1.0 — the old point left ~⅓ of the disputed seconds, which were real ads, unskipped).
-    static let operatingPoint: Double? = -0.75
+    /// Pass 86: the S3b Reader (trained from the base model on 376,447 windows) reads at 0.00, its own eval v9
+    /// cross-fitted plateau centre (plateau −0.50 to +0.25).
+    static let operatingPoint: Double? = 0.0
 
     /// Pass 81: the readers' answers as one. ELECTRA readers are averaged (as since Pass 25); a ModernBERT reader beside
     /// them is blended geometrically — p ∝ p_modern^w · p_electra^(1−w), each clipped at 1e-6 (`blend_weight`, 0.5) —

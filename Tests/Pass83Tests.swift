@@ -118,12 +118,13 @@ final class Pass83DecoderTests: XCTestCase {
 
     /// Shipped on (version 70: τ 10, 5 s floor, the Reader at 1.00); nothing changes for a Reader that isn't loaded.
     /// Pass 85: version 71 keeps the decoder; the new Reader reads at −0.75 (`build/p85/PREREG.md`).
+    /// Pass 86: version 72, the S3b Reader at 0.00 (PREREG Amendment C).
     func testShippedSettingsAndSafeOnMismatchedInput() {
         let t = SegmentDetector.Tuning()
         XCTAssertEqual(t.spanDecoder, 10)
         XCTAssertEqual(t.spanMinSeconds, 5)
-        XCTAssertEqual(AdDetector.version, 71)
-        XCTAssertEqual(SentenceTagger.operatingPoint, -0.75)
+        XCTAssertEqual(AdDetector.version, 72)
+        XCTAssertEqual(SentenceTagger.operatingPoint, 0.0)
         let s = sentences(3)
         var log: [String] = []
         let a = SegmentFinding(kind: .ad, start: 0, end: 5, sponsor: "", confidence: 80, startConfidence: 80, endConfidence: 80,

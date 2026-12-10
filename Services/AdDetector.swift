@@ -261,7 +261,12 @@ actor AdDetector {
     /// points; ROC-AUC 99.897 → 99.912, PR-AUC 99.22 → 99.28. His 11 test episodes: ads heard 25.4 → 15.5 s an hour,
     /// show cut 0.8 → 1.6. Basic 98, Hard (version 6) 81: Hard's trap scenes don't predict his shows (Amendment A).
     /// Reader-only episodes are labelled again.
-    static let version = 71
+    /// Pass 86: a new Reader, S3b — the same Ettin-68M trained from the base model on 376,447 windows (incl. 35,968 more
+    /// SPoRC episodes), read at 0.00. Eval v9 against the Pass 85 Reader: ROC-AUC 99.912 → 99.942 [Δ +0.004, +0.061],
+    /// PR-AUC 99.28 → 99.43 [Δ +0.04, +0.26], sensitivity at 99.8 % specificity 97.1 → 97.6 % (the gain holds with the
+    /// most influential show left out); ads heard + 2 × show cut 9.67 → 8.83 s an hour [Δ −3.7, +1.0] (most of the
+    /// gain from one show's long conversational reads). Basic 98, Hard (version 6) 93. Reader-only episodes are labelled again.
+    static let version = 72
 
 
     /// See finding 2 above.

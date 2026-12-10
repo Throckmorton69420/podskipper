@@ -111,6 +111,9 @@ GRAD_CKPT = E("GRAD_CKPT", "0") == "1"
 ACCUM = max(1, int(E("ACCUM", "1")))
 EMPTY_CACHE = int(E("EMPTY_CACHE", "0"))
 LOG_EVERY = int(E("LOG_EVERY", "200"))
+# Pass 86: DEADLINE=<unix seconds> stops training at the first 50-step boundary past it (all ranks agree), writes the
+#   resumable CKPT and returns the model with .incomplete = True, so one run can span several time-limited sessions.
+DEADLINE = float(E("DEADLINE", "0"))
 CKPT = E("CKPT", "")
 CKPT_EVERY = int(E("CKPT_EVERY", "0"))
 PROBE = int(E("PROBE", "0"))
@@ -832,6 +835,17 @@ def train_model(train_eps, tok, log=print):
         if CKPT and CKPT_EVERY > 0 and step % CKPT_EVERY == 0 and step < total and RANK == 0:
             save_checkpoint()
             log("   checkpoint at step %d → %s" % (step, CKPT))
+        if DEADLINE and CKPT and step % 50 == 0 and step < stop_at:
+            late = torch.tensor([1.0 if time.time() > DEADLINE else 0.0], device=dev)
+            if WORLD > 1:
+                import torch.distributed as _dist
+                _dist.all_reduce(late, op=_dist.ReduceOp.MAX)
+            if late.item() > 0:
+                if RANK == 0:
+                    save_checkpoint()
+                log("   deadline: stopped at step %d/%d, checkpoint → %s (resume in the next session)" % (step, total, CKPT))
+                model.eval(); model.incomplete = True
+                return model
     log("   trained in %.0f s" % (spent + time.time() - t0))
     if swa is not None:
         sd = model.state_dict()
