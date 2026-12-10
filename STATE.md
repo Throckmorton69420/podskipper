@@ -47,6 +47,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   `s3b-half.sh new`, soft-81 + student cache with e150 soft → dataset
   `ionisger/p85-s3b-data` (staged in SSD `p85/s3bdata`) → push `build/p85/kaggle/s3b-ionisger` (from base, ~377k
   windows, 1 ep, ≤10.8 h) and `s3c-ionisger` (from S3a). Evaluate: `cand-eval.sh s3b ionisger`, judge, evalv9, his-11.
+- **S3c not shipped** (v9 −0.59 [−2.12, +0.70]; Hard 97 but no v9 gain). S3b ETA ~01:30 10 Dec; `build/p85/s3b-after.sh`
+  (PID 66107) then runs `cand-eval.sh s3b` + his-11 → judge `adj/batch13+`, `EXTRA_SYS=S2B,S3BB,... evalv9.py report`.
 - Kaggle quota: A ~2 h left; B ~18 h at 13:00. Reset 2026-12-12 00:00 UTC.
 
 ## Pass 84 (8 Dec) — done / in progress

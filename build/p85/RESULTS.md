@@ -62,3 +62,12 @@ v9 re-scored with the new judgments (labels change for every system): SB 10.76 (
 9.32**, −0.5 9.41 s/h — the plateau is flat and −0.75 is its lowest point. His 11 episodes: −1.25 heard 15.2 / cut 3.4,
 −1.0 15.3 / 2.4, −0.75 15.5 / 1.6, −0.5 17.2 / 1.1. The move does not clear §2 and doubles show cut on his shows:
 **−0.75 stays.** (With the wider grid the soup also clears §2, but it was not better than S2: −1.07 vs −1.10.)
+
+## S3c (S3a + new data, Kaggle B, lr 3e-5, budget 5.5 h → 0.43 epoch of 376,447 windows)
+Separation: ROC 99.905, PR 99.257 (Δ vs S2 −0.018 [−0.078, +0.041]); Sens@Spec99.8 97.25. Parity 1.84e-6; CPU 4.9 s,
+~312 MB (= shipped). Basic 98 at every b; Hard 97 at b −0.5 (0 show lines), 91–92 at 0…1. 18 new regions judged
+(`adj/out12.json`). v9: S3CB 10.16 s/h, plateau −2…+2.25 (flat), Δ vs SB **−0.59 [−2.12, +0.70]** — fails §2, and worse
+than S2 (−1.10). His 11: −0.5 heard 17.0 / cut 0.9, −1.0 15.5 / 1.8 (S2@−0.75 15.5 / 1.6). **Not shipped.**
+Missed-run check (S2 @ −0.75): 21 wholly missed ≥20 s runs, 1.72 s/h; 15 reader-blind. The biggest are a 4.5-min
+conversational Magellan TV segment bracketed by an intro (p 0.96) and a URL close (p 0.72), a filmed sponsored clinic
+visit, and garbled non-English transcript — not cases more of the same windows fix.
