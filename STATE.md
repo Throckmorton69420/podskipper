@@ -52,7 +52,9 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Next (S4, `build/p86/`):** selection-4 = 47,902 new leak-checked SPoRC eps (`select5.py`, SSD `p86/kdata`); datasets
   `throck/p86-lab5a` (shards 0–3) + `ionisger/p86-lab5b` (4–7) uploaded; push `build/p86/kaggle/lab5{a,b}` after the
   reset (e150 + S3b labels, ~7 h each) → caches t5 → `kaggle/s4/s4.py` (from base, all ~650k windows, EPOCHS 1.0,
-  DEADLINE checkpoint across two sessions) → cand-eval, judge, Amendment C vs S3b.
+  DEADLINE checkpoint across two sessions) → cand-eval, judge, Amendment C vs S3b. Armed: `build/p86/after-reset.sh`
+  (PID 32234, log `build/p86/logs/after-reset.log`) pushes lab5a/b at 12 Dec 00:10 UTC, builds t5 caches, uploads
+  `ionisger/p86-s4-data`, pushes S4 session 1 (watch `logs/watch-s4-1.log`). Session 2: attach s4.ckpt + plan as a dataset.
 - Kaggle quota: A ~2 h, B ~0 until the reset 2026-12-12 00:00 UTC (11 Dec 19:00 EST).
 
 ## Pass 84 (8 Dec) — done / in progress
