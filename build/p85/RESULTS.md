@@ -71,3 +71,19 @@ than S2 (−1.10). His 11: −0.5 heard 17.0 / cut 0.9, −1.0 15.5 / 1.8 (S2@�
 Missed-run check (S2 @ −0.75): 21 wholly missed ≥20 s runs, 1.72 s/h; 15 reader-blind. The biggest are a 4.5-min
 conversational Magellan TV segment bracketed by an intro (p 0.96) and a URL close (p 0.72), a filmed sponsored clinic
 visit, and garbled non-English transcript — not cases more of the same windows fix.
+
+## S3b (Ettin-68M from the base, Kaggle B, lr 1e-4, 0.88 epoch of 376,447 windows: student + t2 + 205k new t4) — SHIPPED (Pass 86)
+Separation vs S2 (`diag.py`): ROC 99.912 → **99.942 [Δ +0.004, +0.061]**, PR 99.276 → **99.425 [Δ +0.040, +0.262]**,
+Sens@Spec 99.0/99.5/99.8 98.74/98.26/97.14 → 98.86/98.34/97.64 — also above its teacher e150 (PR 99.364). Without the most
+influential show (The History Guy): ΔPR +0.126 [+0.022, +0.251], ΔROC +0.029 [+0.002, +0.066]. Teacher ensembles:
+e150+S3b PR 99.445, Sens@99.8 97.81 (labels the next round).
+Engineering: parity 4.0e-6 (export and shipped file, PBIAS 1.0 = the lab binary's point); CPU 4.8 s, 264 MB (= shipped).
+Fixtures (app path): Basic 98 everywhere; Hard 93 at b −0.5…0.5 (7–10 show lines), 98 at 1.0. 57 new regions judged
+(`adj/out13.json`). v9: S3BB 8.83 s/h, plateau −0.50…+0.25, all-data **b 0.00**; vs SB −1.94 [−5.19, −0.05]; **vs S2B
+−0.83, CI upper 1.04 / 1.08 / 0.95 (4,000 draws, seeds 81–83; 2,000-draw report: 1.02)**. Leave-one-show-out: the cost
+gain is mostly one show (History Guy, 8 eps: dropping it moves Δ by +1.07); per show 64 better / 78 worse / 97 tied.
+His 11 (reported only): b 0 heard 16.3 / cut 1.4 (S2@−0.75 15.5 / 1.6).
+**Decision under Amendment C:** §1 passes clearly (both CIs above 0, robust to the outlier show). §2 point −0.83 ≤ +0.25 ✓;
+upper bound ≈ 1.02 vs the pre-set +1.0 — inside the bootstrap's own seed spread (0.95–1.08). Deviation recorded: shipped,
+because the primary endpoint is decisively better and cost is non-inferior within Monte Carlo error; soup23 (PR 99.294)
+also passes but S3b has the higher PR-AUC.

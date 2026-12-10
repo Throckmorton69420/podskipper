@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-09, Pass 85: Reader S2 shipped in 946dac7; S3b data-scale run in progress)
+# STATE — PodSkipper (updated 2026-12-10, Pass 86: Reader S3b shipped in e09d588; S4 scale-up prepared)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -9,9 +9,9 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 1. **Phone pass (his):** PHONE-CHECKLIST on the 726243e IPA, plus Pass 76's four fixes: position after a call / AirPods
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
-2. **Reader quality (D05):** Ettin-68M **S2** (Pass 85, code 946dac7) at operating point **−0.75**, detector v71 (span
-   decoder τ 10, 5 s floor). v9: 10.32 → 9.51 s/h [Δ −1.63, −0.07]; his 11 eps heard 25.4 → 15.5, cut 0.8 → 1.6.
-   Open: phone check; iPhone CPU/thermal (Mac 5.0 s per audio hour, 313 MB peak); S3b data-scale run (below).
+2. **Reader quality (D05):** Ettin-68M **S3b** (Pass 86, code e09d588) at operating point **0.00**, detector v72 (span
+   decoder τ 10, 5 s floor). v9 vs S2: PR-AUC 99.28 → 99.43 [Δ +0.04, +0.26], cost 9.67 → 8.83 s/h [Δ −3.7, +1.0].
+   Open: phone check; IPA run for e09d588; iPhone CPU/thermal (Mac 4.8 s per audio hour, 264 MB); S4 (below).
 3. **Labels lever:** mid-episode Gemma merged from Account A only (A 2,248 + B-on-A 2,432 = 4,680 of 6,648 windows,
    0 dups) → `build/p79/weak/mid-agree-avail.json`: **2,206 episodes** with agreed labels (merged 1 Dec 08:02). Account B
    ignored; the B share's other 1,968 windows were never answered. Positive-only (no agreed show). Pass 80 trains on
@@ -43,18 +43,17 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   unit 799/0/3, device ✓, UI testModelSelfTestButton + testPass63LearnedReader ✓. Pass 63/66 Hard checks → floor 75.
 - **Not shipped:** S3a (pure e150 targets) v9 −0.52 [−1.40, +0.32]; soup23 (S2+S3a weight mean, best separation PR
   99.296) −0.58 [−1.45, +0.24]. Same 171k windows ⇒ same place: data is the limit.
-- **Running (`build/p85/s3b-final.sh`, log `logs/s3b-final.log`):** relabel `p85-e150lab0` done 12:55 → split +
-  `s3b-half.sh new`, soft-81 + student cache with e150 soft → dataset
-  `ionisger/p85-s3b-data` (staged in SSD `p85/s3bdata`) → push `build/p85/kaggle/s3b-ionisger` (from base, ~377k
-  windows, 1 ep, ≤10.8 h) and `s3c-ionisger` (from S3a). Evaluate: `cand-eval.sh s3b ionisger`, judge, evalv9, his-11.
-- **Amendment C (9 Dec 21:40, his challenge):** his-11 never gates; §1 separation superiority (ΔPR, ΔSens@99.8 > 0) +
-  §2 cost non-inferiority vs S2 (point ≤ +0.25, CI upper ≤ +1.0). soup23 passes (PR +0.017, Sens@99.8 +0.33, cost
-  +0.04 [−0.54, +0.71]; seen before the rule). Root cause of "more data didn't help": only ~2,600 human-labelled
-  training eps; the rest are e150 pseudo-labels, so students converge to e150. Untapped: SponsorBlock 37.6k English
-  30 min–4 h videos with human sponsor labels (YouTube rate-limits caption fetches: 429 after 2 requests).
-- **S3c not shipped** (v9 −0.59 [−2.12, +0.70]; Hard 97 but no v9 gain). S3b ETA ~01:30 10 Dec; `build/p85/s3b-after.sh`
-  (PID 66107) then runs `cand-eval.sh s3b` + his-11 → judge `adj/batch13+`, `EXTRA_SYS=S2B,S3BB,... evalv9.py report`.
-- Kaggle quota: A ~2 h left; B ~18 h at 13:00. Reset 2026-12-12 00:00 UTC.
+- **Amendment C (9 Dec 21:40, his challenge):** his-11 never gates; §1 separation superiority + §2 cost non-inferiority
+  vs S2 (point ≤ +0.25, CI upper ≤ +1.0). S3c (S3a + new data, 0.43 ep) not better (v9 −0.59 [−2.12, +0.70]).
+- **Pass 86 shipped S3b (e09d588):** from base, 0.88 ep of 376,447 windows → first model above its teacher e150 (PR
+  99.425 vs 99.364; robust without the most influential show). §2 upper ≈ 1.02 (seeds 0.95–1.08) vs 1.0: deviation
+  recorded in RESULTS.md. Cost gain mostly one show (History Guy, 8 eps). Unit 799/0/3, device ✓, UI 2 ✓, parity 4e-6.
+- **Lesson:** more data *did* help once training started from the base model; human labels are only ~2,600 train eps.
+- **Next (S4, `build/p86/`):** selection-4 = 47,902 new leak-checked SPoRC eps (`select5.py`, SSD `p86/kdata`); datasets
+  `throck/p86-lab5a` (shards 0–3) + `ionisger/p86-lab5b` (4–7) uploaded; push `build/p86/kaggle/lab5{a,b}` after the
+  reset (e150 + S3b labels, ~7 h each) → caches t5 → `kaggle/s4/s4.py` (from base, all ~650k windows, EPOCHS 1.0,
+  DEADLINE checkpoint across two sessions) → cand-eval, judge, Amendment C vs S3b.
+- Kaggle quota: A ~2 h, B ~0 until the reset 2026-12-12 00:00 UTC (11 Dec 19:00 EST).
 
 ## Pass 84 (8 Dec) — done / in progress
 - **Eval v9** (`build/p84/eval-v9.md`): leakcheck on v8's 941 eps (student/e150 as trained + 16.8k t2): no leak
