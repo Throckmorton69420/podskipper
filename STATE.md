@@ -11,7 +11,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
 2. **Reader quality (D05):** Ettin-68M **S3b** (Pass 86, code e09d588) at operating point **0.00**, detector v72 (span
    decoder τ 10, 5 s floor). v9 vs S2: PR-AUC 99.28 → 99.43 [Δ +0.04, +0.26], cost 9.67 → 8.83 s/h [Δ −3.7, +1.0].
-   Open: phone check; IPA run for e09d588; iPhone CPU/thermal (Mac 4.8 s per audio hour, 264 MB); S4 (below).
+   Open: phone check (IPA run 48485324318 ✓); iPhone CPU/thermal (Mac 4.8 s per audio hour, 264 MB); S4 (below).
 3. **Labels lever:** mid-episode Gemma merged from Account A only (A 2,248 + B-on-A 2,432 = 4,680 of 6,648 windows,
    0 dups) → `build/p79/weak/mid-agree-avail.json`: **2,206 episodes** with agreed labels (merged 1 Dec 08:02). Account B
    ignored; the B share's other 1,968 windows were never answered. Positive-only (no agreed show). Pass 80 trains on

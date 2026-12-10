@@ -15,7 +15,7 @@ Source: his Pass 86 message. Evidence: HANDOFF §1z22; `build/p85/PREREG.md` Ame
 | ID | Item | Extends | Status (D · I · T · L · S · P) |
 |---|---|---|---|
 | X86-01 | **Stop gating on his 11 episodes; separation first, cost non-inferiority** | X85-03 | **D:** Amendment C; his-11 reported only; memory saved |
-| X86-02 | **Ship the better-separating, data-scaled Reader** | X85-02, X85-04 | **I/T/L/S:** S3b at b 0.00 (detector v72, code e09d588): PR 99.28 → 99.43 [+0.04, +0.26], ROC +0.030; cost Δ −0.83 [−3.7, +1.0]; parity 4e-6; unit 799/0/3; device ✓; UI 2 ✓. **P: OPEN** (phone; IPA run) |
+| X86-02 | **Ship the better-separating, data-scaled Reader** | X85-02, X85-04 | **I/T/L/S:** S3b at b 0.00 (detector v72, code e09d588): PR 99.28 → 99.43 [+0.04, +0.26], ROC +0.030; cost Δ −0.83 [−3.7, +1.0]; parity 4e-6; unit 799/0/3; device ✓; UI 2 ✓; IPA 48485324318 ✓. **P: OPEN** (phone) |
 | X86-03 | **Use all the data / challenge the method** | X85-04 | **L (in progress):** 47,902 more SPoRC eps selected + leak-checked; e150+S3b labelling and S4 (from base, ~650k windows, multi-session) ready for the 12 Dec quota reset; SponsorBlock 37.6k human-labelled videos need his go-ahead for the YouTube fetch. **OPEN** |
 
 ## Pass 85 overlay (9 December 2026): his Pass 85 prompt — a real Reader breakthrough, verified and shipped
