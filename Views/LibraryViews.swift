@@ -1131,7 +1131,8 @@ struct EpisodeCollectionView: View {
     private func reload() {
         let started = Date()
         let found = (try? context.fetch(kind.descriptor())) ?? []
-        episodes = kind == .downloaded ? found.filter(\.isDownloaded) : found
+        // Pass 87: same rows, same array (see `ListIdentity`).
+        ListIdentity.replace(&episodes, with: kind == .downloaded ? found.filter(\.isDownloaded) : found)
         selection.formIntersection(Set(episodes.map(\.persistentModelID)))
         hasLoaded = true
         SlowWork.note("\(title): read \(episodes.count) episodes", since: started)
@@ -2608,10 +2609,15 @@ struct EpisodeRow: View {
             if isProcessing {
                 InlineProcessingRow(pipeline: pipeline)
                     .padding(.top, 1)
+                    .transition(.opacity)
             }
             errorLine
         }
-        .animation(.snappy(duration: 0.25), value: isProcessing)
+        // Pass 87: no implicit animation on the whole row. `.animation(_:value:)`
+        // here animated every layout change in the row whenever a job started
+        // or finished — which, with an episode playing, is while the list is
+        // also moving rows in and out under a swipe. Only the progress line
+        // fades; the List animates the row's height itself.
         // Touch and hold anywhere on the row for the same menu as ⋯.
         .contextMenu {
             EpisodeMenuItems(episode: episode, onSelect: onSelect, onPublish: onPublish)

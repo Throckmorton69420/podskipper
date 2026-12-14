@@ -449,8 +449,10 @@ actor CPUJudge {
 
         func step(_ phase: LlamaEngine.Phase) throws {
             if isCancelled { throw CancellationError() }
-            let rest = CPUJudge.blockingBudget(budget).rest(cpu: CPUBudget.processCPUSeconds() - lastCPU,
-                                                            wall: Date().timeIntervalSince(lastWall))
+            let now = CPUJudge.blockingBudget(budget)
+            if now.mode == .yield { throw CPUBudget.YieldedToListening() }
+            let rest = now.rest(cpu: CPUBudget.processCPUSeconds() - lastCPU,
+                                wall: Date().timeIntervalSince(lastWall))
             var left = rest
             while left > 0 {
                 if isCancelled { throw CancellationError() }

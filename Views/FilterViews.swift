@@ -459,7 +459,7 @@ struct FilterResultsView: View {
 
     private func reload() {
         let matched = filter.episodes(in: context)
-        episodes = matched
+        ListIdentity.replace(&episodes, with: matched)
         totalTime = matched.reduce(0) { $0 + $1.remainingSeconds }
     }
 

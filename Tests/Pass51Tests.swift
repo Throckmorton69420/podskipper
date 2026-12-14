@@ -70,6 +70,26 @@ final class Pass51FoundCutsSyncTests: XCTestCase {
         XCTAssertNil(outcome2.sent[.found])
     }
 
+    /// Pass 87 (his 5–13 Dec export: the same 56 and 23 found ads "received"
+    /// 420 times): found ads are applied once; later syncs neither apply them
+    /// again nor replace the cuts, and send nothing back.
+    func testFoundAdsApplyOnceNotEverySync() async throws {
+        let phone = try device(processed: true), pad = try device(processed: false)
+        await sync(phone, at: 0)
+        let first = await sync(pad, at: 1)
+        XCTAssertEqual(first.applied[.found], 1)
+        let ids = Set(episode(pad.0).adSegments.map(\.persistentModelID))
+        for second in 2...5 {
+            let later = await sync(pad, at: TimeInterval(second))
+            XCTAssertNil(later.applied[.found], "sync \(second) applied the same found ads again")
+            XCTAssertNil(later.sent[.found])
+        }
+        XCTAssertEqual(Set(episode(pad.0).adSegments.map(\.persistentModelID)), ids, "cuts were deleted and re-inserted")
+        // The phone, syncing again, sees nothing new either.
+        let back = await sync(phone, at: 6)
+        XCTAssertNil(back.applied[.found])
+    }
+
     func testNotIntoAnEpisodeSearchedHereOrADifferentCopy() async throws {
         let phone = try device(processed: true)
         await sync(phone, at: 0)

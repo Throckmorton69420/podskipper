@@ -289,7 +289,10 @@ enum CPUReading {
 /// MLX on the CPU), so a short busy step followed by a proportionate rest
 /// stays under it whatever else the app is doing — the rest counts that too.
 struct CPUBudget: Sendable, Equatable {
-    enum Mode: String, Sendable { case paced, full }
+    /// Pass 87: `yield` stops the read at its next step — PodSkipper is
+    /// playing off screen, where a 4B model beside the audio is what iOS
+    /// ended (31 background memory exits, peaks of 4.1 and 4.85 GB, 3–12 Dec).
+    enum Mode: String, Sendable { case paced, full, yield }
 
     var mode: Mode
     /// CPU-seconds per wall second while paced (0.45 = 45 % of one core).
@@ -301,7 +304,20 @@ struct CPUBudget: Sendable, Equatable {
     /// the app as a whole used `cpu` CPU-seconds.
     func rest(cpu: Double, wall: Double) -> Double {
         guard mode == .paced, share > 0, cpu > 0 else { return 0 }
+        // (`yield` never rests: the read ends instead.)
         return min(maxRest, max(0, cpu / share - wall))
+    }
+
+    /// Pass 87: the read stopped because PodSkipper started playing off screen.
+    struct YieldedToListening: LocalizedError {
+        var errorDescription: String? { "stopped so the episode you're listening to keeps playing; it reads again later" }
+    }
+
+    /// Pass 87: whether a large model may run now. Not while PodSkipper plays
+    /// off screen — on battery or overnight on a charger — because iOS ends
+    /// the biggest background app first, and the episode stops with it.
+    @MainActor static var heavyModelsAllowed: Bool {
+        UIApplication.shared.applicationState == .active || !SystemAudioPolicy.wantsSound(PlayerEngine.shared.phase)
     }
 
     /// The app's CPU time so far, every thread counted.

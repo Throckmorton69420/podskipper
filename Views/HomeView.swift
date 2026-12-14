@@ -132,10 +132,17 @@ struct HomeView: View {
         }
     }
 
+    /// Pass 87: a save during playback (position, the pipeline, sync) used
+    /// to hand every shelf a new array 600 ms later, even when the same
+    /// episodes came back in the same order. The list then re-ran its
+    /// diff under a row being swiped — the stranded artwork and clipped
+    /// title he reported. A shelf is replaced only when what it holds
+    /// changed; edits to the episodes themselves still show, because the
+    /// rows observe the models directly.
     private func reload() {
-        inProgress = (try? context.fetch(HomeShelves.inProgressDescriptor())) ?? []
-        latest = (try? context.fetch(HomeShelves.latestDescriptor())) ?? []
-        queue = (try? context.fetch(HomeShelves.queueDescriptor())) ?? []
+        ListIdentity.replace(&inProgress, with: (try? context.fetch(HomeShelves.inProgressDescriptor())) ?? [])
+        ListIdentity.replace(&latest, with: (try? context.fetch(HomeShelves.latestDescriptor())) ?? [])
+        ListIdentity.replace(&queue, with: (try? context.fetch(HomeShelves.queueDescriptor())) ?? [])
         loaded = true
     }
 }
@@ -350,5 +357,24 @@ final class HomeShelves {
         descriptor.propertiesToFetch = EpisodeRowFetch.properties
         descriptor.relationshipKeyPathsForPrefetching = [\.podcast]
         return descriptor
+    }
+}
+
+/// Pass 87: lists that re-read the store after a save replace their rows
+/// only when the identities or their order changed. Handing `List` a fresh
+/// array of the same episodes still re-ran its diff and re-laid out the
+/// cells, and a cell mid-swipe came apart (artwork stranded in the middle,
+/// title clipped off the left, ⋯ detached). The rows observe the models
+/// themselves, so their contents stay current either way.
+enum ListIdentity {
+    @discardableResult
+    static func replace<Model: PersistentModel>(_ rows: inout [Model], with fresh: [Model]) -> Bool {
+        guard !same(rows, fresh) else { return false }
+        rows = fresh
+        return true
+    }
+
+    static func same<Model: PersistentModel>(_ a: [Model], _ b: [Model]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { $0.persistentModelID == $1.persistentModelID }
     }
 }

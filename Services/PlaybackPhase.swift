@@ -100,3 +100,75 @@ enum PlaybackPhase: Equatable {
         }
     }
 }
+
+/// Pass 87: what the player does when iOS, not the listener, changes the sound.
+///
+/// His 5–13 Dec traces (export 1797212589): AirPods out, the car's Bluetooth,
+/// the Bose and the speaker trading places produced three notices in any
+/// order — the route change, a "route disconnected" interruption and the
+/// engine's format change. Two orders went wrong:
+///
+///   * The interruption first, while playing: the phase became
+///     `.interrupted(resumeWhenPossible: true)`, so the route change's "output
+///     gone, pause" saw no `.playing` and did nothing, and the format change
+///     that followed restarted the episode — out of the phone's speaker.
+///   * Anything while paused: a route-disconnected interruption turned
+///     `.paused` into `.interrupted(resumeWhenPossible: false)`, which iOS
+///     never ends; it stayed that way across every later route (his 12 Dec
+///     21:11 → 22:36 stretch) until he pressed Play.
+///
+/// A lost route is the listener's headphones coming out: always a pause, and
+/// never something that resumes by itself. A call or another app is the only
+/// interruption worth waiting out, and only when the episode was playing.
+enum SystemAudioPolicy {
+
+    enum Event: Equatable {
+        /// `willEnd` is false for `.routeDisconnected`, which iOS never ends.
+        case interruptionBegan(willEnd: Bool)
+        /// The previous output went away; `wasPrivate` when only he could hear it.
+        case outputLost(wasPrivate: Bool)
+        /// The engine stopped itself because the output's format changed.
+        case formatChanged(interruptionActive: Bool)
+    }
+
+    enum Action: Equatable {
+        /// Leave the phase as it is (the engine is still stopped if iOS stopped it).
+        case none
+        /// A pause, exactly as if he had pressed it.
+        case pause
+        /// Hold for the interruption's end, resuming then.
+        case hold
+        /// Start the sound again where it was heard to.
+        case restart
+    }
+
+    /// Whether the listener wants sound now: playing, about to, or held only
+    /// by something that will give the sound back.
+    static func wantsSound(_ phase: PlaybackPhase) -> Bool {
+        switch phase {
+        case .playing, .buffering: true
+        case .interrupted(let resume): resume
+        default: false
+        }
+    }
+
+    static func decide(_ phase: PlaybackPhase, _ event: Event) -> Action {
+        let wanted = wantsSound(phase)
+        switch event {
+        case .interruptionBegan(let willEnd):
+            guard wanted else { return .none }
+            return willEnd ? .hold : .pause
+        case .outputLost(let wasPrivate):
+            return wasPrivate && wanted ? .pause : .none
+        case .formatChanged(let active):
+            return !active && wanted ? .restart : .none
+        }
+    }
+
+    /// Pass 87 (his 9 Dec 04:05 trace): right after a call ends the session
+    /// can refuse to start (avfaudio 2003, then 5605 after the rebuild) and
+    /// the episode sat at "failed" until he pressed Play two seconds later.
+    /// A resume iOS asked for is tried again after these waits before it is
+    /// called a failure.
+    static let resumeRetryDelays: [Double] = [0.4, 1.2, 3.0]
+}

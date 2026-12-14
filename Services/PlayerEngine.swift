@@ -1223,6 +1223,8 @@ final class PlayerEngine {
 
     func pause() {
         trace("pause requested")
+        resumeRetry?.cancel()
+        resumeRetry = nil
         engine.pause()
         phase = .paused
         videoSync.soundStateChanged()
@@ -1924,11 +1926,23 @@ final class PlayerEngine {
         // line with it. `engine.pause()` matters as much as the phase does,
         // because the engine's own `isRunning` was the stale flag that made
         // the later play a no-op.
-        let wasPlaying = phase == .playing
+        // Pass 87: a route that went away is headphones coming out — a
+        // pause, never a hold that a later format change would resume on
+        // the speaker; and nothing changes for an episode that wasn't
+        // playing (it used to become "interrupted" for good, as iOS never
+        // ends a route-disconnected interruption).
         engine.pause()
         ticker?.cancel()
-        if wasPlaying { persistProgress(force: true) }
-        phase = .interrupted(resumeWhenPossible: wasPlaying)
+        switch SystemAudioPolicy.decide(phase, .interruptionBegan(willEnd: systemInterruptionActive)) {
+        case .pause:
+            pause()
+            return
+        case .hold:
+            if phase != .interrupted(resumeWhenPossible: true) { persistProgress(force: true) }
+            phase = .interrupted(resumeWhenPossible: true)
+        case .none, .restart:
+            break
+        }
         updateNowPlaying()
     }
 
@@ -1949,8 +1963,33 @@ final class PlayerEngine {
             updateNowPlaying()
             return
         }
-        play(from: currentTime)
+        resumeAfterSystemStop("after the interruption")
     }
+
+    /// Pass 87: a resume iOS made possible (an interruption's end, a format
+    /// change) that the session refuses at first is tried again after short
+    /// waits instead of leaving the episode "failed" (his 9 Dec 04:05 trace).
+    /// Any choice of his in between — Play, Pause, another episode — wins.
+    private func resumeAfterSystemStop(_ why: String, attempt: Int = 0) {
+        resumeRetry?.cancel()
+        resumeRetry = nil
+        silentTicks = 0
+        play(from: currentTime)
+        guard case .failed = phase, engine === audio,
+              attempt < SystemAudioPolicy.resumeRetryDelays.count else { return }
+        let delay = SystemAudioPolicy.resumeRetryDelays[attempt]
+        phase = .interrupted(resumeWhenPossible: true)
+        updateNowPlaying()
+        trace("sound not ready \(why); trying again in \(delay) s")
+        resumeRetry = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard let self, !Task.isCancelled, !self.systemInterruptionActive,
+                  self.phase == .interrupted(resumeWhenPossible: true) else { return }
+            self.resumeAfterSystemStop(why, attempt: attempt + 1)
+        }
+    }
+
+    private var resumeRetry: Task<Void, Never>?
 
     /// An interruption iOS announced and hasn't yet ended (a call, another
     /// app's audio). While it lasts nothing restarts the engine on its own.
@@ -1970,18 +2009,14 @@ final class PlayerEngine {
     /// silence watchdog, not a call, had marked us interrupted.
     private func handleEngineConfigurationChange() {
         trace("engine stopped by iOS: output format changed")
-        guard engine === audio, currentEpisode != nil, !systemInterruptionActive else { return }
-        let wanted: Bool = switch phase {
-        case .playing: true
-        case .interrupted(let resumeWhenPossible): resumeWhenPossible
-        default: false
-        }
-        guard wanted else { return }
-        silentTicks = 0
-        play(from: currentTime)
-        let restarted = phase == .playing
-        trace(restarted ? "restarted after format change" : "could not restart after format change")
-        BackgroundLog.shared.note("Sound output format changed; playback " + (restarted ? "restarted" : "could not restart"))
+        guard engine === audio, currentEpisode != nil,
+              SystemAudioPolicy.decide(phase, .formatChanged(interruptionActive: systemInterruptionActive)) == .restart
+        else { return }
+        resumeAfterSystemStop("after the format change")
+        let outcome = phase == .playing ? "restarted"
+            : phase == .interrupted(resumeWhenPossible: true) ? "waiting to restart" : "could not restart"
+        trace(outcome + " after format change")
+        BackgroundLog.shared.note("Sound output format changed; playback " + outcome)
     }
 
     private var soundRecoveries = SoundRecoveryBudget()
@@ -2081,7 +2116,10 @@ final class PlayerEngine {
     /// always stop one. Someone who pulls their headphones out has not asked to
     /// broadcast their podcast to the room.
     private func handleOutputDisappeared(wasPrivate: Bool) {
-        guard wasPrivate, phase == .playing else { return }
+        // Pass 87: also when an interruption got here first and holds the
+        // episode for resuming — otherwise the next format change played it
+        // on the speaker.
+        guard SystemAudioPolicy.decide(phase, .outputLost(wasPrivate: wasPrivate)) == .pause else { return }
         pause()
     }
 

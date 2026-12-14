@@ -549,8 +549,8 @@ struct PlayingNextView: View {
     }
 
     private func reload() {
-        comingUp = NextUpProvider.continuation(in: context, after: player.currentEpisode, limit: 3)
-            .filter { candidate in !queue.contains { $0.guid == candidate.guid } }
+        ListIdentity.replace(&comingUp, with: NextUpProvider.continuation(in: context, after: player.currentEpisode, limit: 3)
+            .filter { candidate in !queue.contains { $0.guid == candidate.guid } })
     }
 
     private func move(from offsets: IndexSet, to destination: Int) {

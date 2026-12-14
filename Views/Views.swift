@@ -38,6 +38,7 @@ struct PodSkipperApp: App {
         // Pass 55: a screen that stops responding, with which screen it was.
         MainThreadWatch.noteEarlierStall()
         MainThreadWatch.shared.start()
+        ReaderPacing.start()
         // Pass 38: what the reader learned on this iPhone, back in use.
         Task.detached(priority: .utility) { await OnDeviceReaderLearner.shared.restore() }
         // Pass 63: work folders a Core AI preparation left behind when an

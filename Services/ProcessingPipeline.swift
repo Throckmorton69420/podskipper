@@ -2133,6 +2133,10 @@ final class ProcessingPipeline {
         // The background switch decides only whether it stands in for another
         // finder off screen; as the chosen finder it always reads.
         guard asChosenFinder ? CPUReading.isReady : CPUReading.isAvailable else { return nil }
+        guard CPUBudget.heavyModelsAllowed else {
+            BackgroundLog.shared.note("\(CPUReading.displayName) waits: an episode is playing while PodSkipper isn't on screen — \(episode.title)")
+            return nil
+        }
         var run = ModelFinder.Run(finder: "reader")
         let started = Date()
         let lines = segments.map { TimedLine(text: $0.text, start: $0.start, end: $0.end) }
@@ -2170,6 +2174,7 @@ final class ProcessingPipeline {
                         // Full speed on screen or overnight on a charger —
                         // paced again whenever the iPhone runs hot.
                         let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+                        guard CPUBudget.heavyModelsAllowed else { return CPUBudget(mode: .yield) }
                         return CPUBudget(mode: !hot && (UIApplication.shared.applicationState == .active || OvernightWindow.allowsFullSpeed)
                                          ? .full : .paced)
                     }
@@ -2505,7 +2510,7 @@ final class ProcessingPipeline {
         // charger, on the CPU copy (never on battery off screen: work the app
         // starts by itself waits for a charger — his rule, 23 Sep).
         let onScreen = UIApplication.shared.applicationState == .active
-        guard onScreen || (CPUReading.isAvailable && OvernightWindow.allowsFullSpeed) else { return }
+        guard onScreen || (CPUReading.isAvailable && OvernightWindow.allowsFullSpeed && CPUBudget.heavyModelsAllowed) else { return }
         applyKeptReaderCuts(context)
         // The downloaded model, or (pass 27b) Apple Intelligence re-reading
         // what the reader did while the phone was locked on battery.
@@ -4083,13 +4088,16 @@ final class ProcessingPipeline {
             // Pass 58: inside a task that waited for a charger, iOS lifts its
             // background CPU limit — the CPU copy of the model reads flat out.
             OvernightWindow.began()
+            Task { @MainActor in ReaderPacing.refresh() }
             let work = Task {
                 await handler()
                 OvernightWindow.ended()
+                await MainActor.run { ReaderPacing.refresh() }
                 task.setTaskCompleted(success: true)
             }
             task.expirationHandler = {
                 OvernightWindow.ended()
+                Task { @MainActor in ReaderPacing.refresh() }
                 work.cancel()
                 task.setTaskCompleted(success: false)
             }

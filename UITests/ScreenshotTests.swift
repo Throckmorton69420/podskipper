@@ -200,6 +200,184 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(mini.exists, "still playing")
     }
 
+    /// Pass 87 (his 13 Dec report): a swiped row came apart — the cover left in
+    /// the middle, the title and notes cut off on the left, the ⋯ on its own.
+    /// Opens the swipe on episode rows on Home, a show page and Up Next, with
+    /// a steady stream of saves going on (an episode playing), photographs
+    /// each, and checks that the title, the cover and the ⋯ keep their places
+    /// relative to one another while the row is open.
+    func testPass87SwipeKeepsRowTogether() throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        dismissOnboarding()
+        // Something playing, so saves (position, progress) arrive throughout.
+        guard tapTab("Up Next") else { XCTFail("No Up Next page."); return }
+        settle(timeout: 3)
+        let playAll = app.buttons["Play All"].firstMatch
+        if playAll.waitForExistence(timeout: 5) { if playAll.isHittable { playAll.tap() } else { _ = tapCentre(of: playAll) } }
+        sleep(2)
+        var checked = 0
+        // isHittable throws for a swipe button whose activation point is off its frame;
+        // a frame on screen is enough here.
+        let screen = app.windows.firstMatch.frame
+        func swipeButton(_ labels: [String]) -> XCUIElement? {
+            labels.lazy.map { self.app.buttons[$0].firstMatch }
+                .first { $0.exists && !$0.frame.isEmpty && screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+        }
+        func parts(_ cell: XCUIElement) -> (title: CGRect, more: CGRect, art: CGRect)? {
+            guard let snap = try? cell.snapshot() else { return nil }
+            var title: CGRect?, more: CGRect?, art: CGRect?
+            func walk(_ n: XCUIElementSnapshot) {
+                if n.identifier == "EpisodeTitle", title == nil { title = n.frame }
+                if n.elementType == .button, n.label == "More", more == nil { more = n.frame }
+                if n.elementType == .image, n.frame.width >= 60, abs(n.frame.width - n.frame.height) < 2, art == nil { art = n.frame }
+                n.children.forEach(walk)
+            }
+            walk(snap)
+            guard let title, let more, let art else { return nil }
+            return (title, more, art)
+        }
+        func check(_ page: String) {
+            let list = app.collectionViews.firstMatch
+            let rows = episodeCells(in: list)
+            guard let row = rows.first(where: { $0.frame.minY > 150 && $0.frame.maxY < app.frame.height - 160 }) ?? rows.first,
+                  let closed = parts(row.cell) else { capture("p87-\(page)-0-no-row"); XCTFail("\(page): no episode row"); return }
+            capture("p87-\(page)-1-closed")
+            // One slow drag that opens the actions without reaching a full
+            // swipe (a full swipe runs the first action — Remove, on Up Next).
+            let start = row.cell.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.25))
+            start.press(forDuration: 0.05, thenDragTo: row.cell.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.25)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            capture("p87-\(page)-2-opened")
+            sleep(2)    // saves keep arriving while it's open
+            capture("p87-\(page)-3-open")
+            // Look the row up again by its title: a removal would move another row under the old element.
+            let same = episodeCells(in: list).first(where: { $0.title == row.title })
+            guard let same, let open = parts(same.cell) else {
+                XCTFail("\(page): \"\(row.title)\" left the list while only opening its actions"); return
+            }
+            let shift = open.title.minX - closed.title.minX
+            let note = XCTAttachment(string: "\(page) \(row.title) closed \(closed) open \(open) shift \(shift)")
+            note.name = "p87-\(page)-frames"; note.lifetime = .keepAlways; add(note)
+            XCTAssertLessThan(shift, -20, "\(page): the swipe didn't open")
+            XCTAssertEqual(open.art.minX - open.title.minX, closed.art.minX - closed.title.minX, accuracy: 2,
+                           "\(page): the cover moved apart from the title while swiped")
+            XCTAssertEqual(open.more.maxX - open.art.maxX, closed.more.maxX - closed.art.maxX, accuracy: 2,
+                           "\(page): the ⋯ moved apart from the cover while swiped")
+            XCTAssertEqual(open.title.width, closed.title.width, accuracy: 2, "\(page): the title was squeezed while swiped")
+            checked += 1
+            func settledBack(_ step: String) {
+                let again = episodeCells(in: list).first(where: { $0.title == row.title }).flatMap { parts($0.cell) }
+                capture("p87-\(page)-\(step)")
+                guard let again else { XCTFail("\(page) \(step): \"\(row.title)\" is gone"); return }
+                let note = XCTAttachment(string: "\(page) \(step) \(again)")
+                note.name = "p87-\(page)-\(step)-frames"; note.lifetime = .keepAlways; add(note)
+                XCTAssertEqual(again.title.minX, closed.title.minX, accuracy: 2, "\(page) \(step): the title didn't come back")
+                XCTAssertEqual(again.art.minX, closed.art.minX, accuracy: 2, "\(page) \(step): the cover didn't come back")
+                XCTAssertEqual(again.more.maxX, closed.more.maxX, accuracy: 2, "\(page) \(step): the ⋯ didn't come back")
+            }
+            func reopen() {
+                guard let cell = episodeCells(in: list).first(where: { $0.title == row.title })?.cell else { return }
+                cell.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.25))
+                    .press(forDuration: 0.05, thenDragTo: cell.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.25)),
+                           withVelocity: .slow, thenHoldForDuration: 0.3)
+                sleep(1)
+            }
+            // A tap on the open row closes it (UIKit's rule), saves arriving all the while.
+            if let cell = episodeCells(in: list).first(where: { $0.title == row.title })?.cell {
+                cell.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+            }
+            sleep(2)
+            settledBack("4-after-tap")
+            // An action that keeps the row (Save / Unsave): it closes and stays whole
+            // past Home's 600 ms re-read.
+            reopen()
+            let save = swipeButton(["Save", "Unsave", "Saved", "star.slash"])
+            if let save {
+                save.tap()
+                sleep(2)
+                settledBack("5-after-save")
+                // Put it back (its label has flipped), and close the row if no button showed.
+                reopen()
+                if let undo = swipeButton(["Save", "Unsave", "Saved", "star.slash", "star"]) {
+                    undo.tap()
+                } else if let cell = episodeCells(in: list).first(where: { $0.title == row.title })?.cell {
+                    cell.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+                }
+                sleep(2)
+            } else {
+                capture("p87-\(page)-5-no-save")
+            }
+            // A drag held mid-way for 6 s: playback saves every 5 s and each
+            // save re-reads Home 600 ms later, so the list updates under the
+            // finger. On release the row is either open, with its buttons, or
+            // closed — never shifted without them.
+            if let cell = episodeCells(in: list).first(where: { $0.title == row.title })?.cell {
+                cell.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.25))
+                    .press(forDuration: 0.05, thenDragTo: cell.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.25)),
+                           withVelocity: .slow, thenHoldForDuration: 6)
+                sleep(1)
+                capture("p87-\(page)-7-after-held-drag")
+                if let held = episodeCells(in: list).first(where: { $0.title == row.title }).flatMap({ parts($0.cell) }) {
+                    let shift = held.title.minX - closed.title.minX
+                    let heldNote = XCTAttachment(string: "\(page) held \(held) shift \(shift)")
+                    heldNote.name = "p87-\(page)-held-frames"; heldNote.lifetime = .keepAlways; add(heldNote)
+                    XCTAssertEqual(held.art.minX - held.title.minX, closed.art.minX - closed.title.minX, accuracy: 2,
+                                   "\(page): held drag pulled the cover away from the title")
+                    XCTAssertEqual(held.more.maxX - held.art.maxX, closed.more.maxX - closed.art.maxX, accuracy: 2,
+                                   "\(page): held drag pulled the ⋯ away from the cover")
+                    if abs(shift) > 2 {
+                        XCTAssertNotNil(swipeButton(["Remove", "Save", "Unsave", "Saved", "star.slash", "star"]),
+                                        "\(page): the row stayed shifted \(shift) pt with no buttons — stranded")
+                        episodeCells(in: list).first(where: { $0.title == row.title })?.cell
+                            .coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+                        sleep(2)
+                    }
+                }
+            }
+            // A row taken off the list while others are on screen: every row
+            // left must be back in its closed place, none stranded mid-swipe.
+            if page != "show" {
+                let remove = app.buttons["Remove"].firstMatch
+                reopen()
+                if remove.waitForExistence(timeout: 2), swipeButton(["Remove"]) != nil {
+                    remove.tap()
+                    sleep(2)
+                    capture("p87-\(page)-6-after-remove")
+                }
+            }
+            var inPlace = 0
+            for other in episodeCells(in: list) {
+                guard let p = parts(other.cell), p.title.minY > 60 else { continue }
+                inPlace += 1
+                XCTAssertEqual(p.title.minX, closed.title.minX, accuracy: 2, "\(page): \"\(other.title)\" left stranded (title)")
+                XCTAssertEqual(p.art.minX, closed.art.minX, accuracy: 2, "\(page): \"\(other.title)\" left stranded (cover)")
+                XCTAssertEqual(p.more.maxX, closed.more.maxX, accuracy: 2, "\(page): \"\(other.title)\" left stranded (⋯)")
+            }
+            let endNote = XCTAttachment(string: "\(page): \(inPlace) rows checked in place at the end")
+            endNote.name = "p87-\(page)-end"; endNote.lifetime = .keepAlways; add(endNote)
+        }
+        check("upnext")
+        back(); settle(timeout: 2)
+        XCTAssertTrue(app.navigationBars["Home"].firstMatch.waitForExistence(timeout: 4), "back on Home")
+        let upNextHeader = app.descendants(matching: .any)["home.upNext"].firstMatch
+        for _ in 0..<8 where !(upNextHeader.exists && upNextHeader.isHittable) { app.swipeUp(velocity: .slow); sleep(1) }
+        check("home")
+        var onShow = false
+        for _ in 0..<3 where !onShow {
+            expandTabBar(for: "Library")
+            onShow = tapTab("Library") && { settle(timeout: 2); return openSeededShow() }()
+            if !onShow { capture("p87-show-0-missed"); back(); settle(timeout: 1) }
+        }
+        if onShow {
+            settle(timeout: 2)
+            app.swipeUp(velocity: .slow); sleep(1)
+            check("show")
+        } else {
+            XCTFail("No show page.")
+        }
+        XCTAssertGreaterThanOrEqual(checked, 3, "rows measured while swiped")
+    }
+
     /// Visible episode rows (a title and at least two more lines), top to bottom.
     private func episodeCells(in list: XCUIElement) -> [(cell: XCUIElement, title: String, frame: CGRect)] {
         var out: [(XCUIElement, String, CGRect)] = []

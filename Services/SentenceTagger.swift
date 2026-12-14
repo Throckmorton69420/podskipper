@@ -515,7 +515,9 @@ struct SentenceTagger: @unchecked Sendable {
                 tokens += ids[i]
             }
             tokens.append(Int32(config.sep_id))
+            let cpuStart = ReaderPacing.cpuSeconds(), wallStart = Date.now
             let hidden = encode(tokens)
+            ReaderPacing.rest(after: cpuStart, wallStart: wallStart)
             for i in wanted {
                 guard let span = spans[i] else { continue }
                 out[i] = pool(hidden, span: span) + side[i]
@@ -1147,5 +1149,68 @@ enum LearnedReaderHeads {
     static var current: Heads? {
         get { lock.withLock { stored } }
         set { lock.withLock { stored = newValue } }
+    }
+}
+
+
+/// Pass 87: the Reader read flat out whenever it ran — every head of every
+/// layer on its own core — and off screen that is what iOS stopped: his
+/// 3–11 Dec MetricKit reports show 90 s of CPU in 98–179 s, every stack in
+/// the Reader's matrix products (`cpuExceptionDiagnostics` ×14), and two of
+/// those runs ended the app (`cumulativeCPUResourceLimitExitCount` 2, 8 Dec),
+/// taking playback with it. While PodSkipper isn't the app on screen each
+/// 2,048-token window is followed by a rest long enough to keep the whole
+/// app at `share` of one core — the CPU models' `CPUBudget` rule, which has
+/// kept them under the limit since Pass 27. On screen, and in the overnight
+/// task on a charger (where iOS lifts the limit), it reads at full speed.
+enum ReaderPacing {
+    /// CPU-seconds per wall second, the whole app counted, while paced.
+    static let share = 0.4
+    /// The longest single rest, so one slow window can't park the read.
+    static let maxRest: Double = 30
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var pacedNow = false
+
+    static var paced: Bool {
+        get { lock.withLock { pacedNow } }
+        set { lock.withLock { pacedNow = newValue } }
+    }
+
+    /// The app's CPU time so far, every thread counted.
+    static func cpuSeconds() -> Double {
+        var spec = timespec()
+        guard clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &spec) == 0 else { return 0 }
+        return Double(spec.tv_sec) + Double(spec.tv_nsec) / 1e9
+    }
+
+    /// How long to rest after a step that took `wall` seconds while the app
+    /// used `cpu` CPU-seconds.
+    static func restSeconds(cpu: Double, wall: Double, paced: Bool) -> Double {
+        guard paced, cpu > 0 else { return 0 }
+        return min(maxRest, max(0, cpu / share - wall))
+    }
+
+    static func rest(after cpuStart: Double, wallStart: Date) {
+        let seconds = restSeconds(cpu: cpuSeconds() - cpuStart, wall: Date.now.timeIntervalSince(wallStart), paced: paced)
+        if seconds > 0 { Thread.sleep(forTimeInterval: seconds) }
+    }
+
+    /// Follows the app on and off screen. Called once at launch.
+    @MainActor static func start() {
+        let center = NotificationCenter.default
+        for name in [UIApplication.didBecomeActiveNotification, UIApplication.willResignActiveNotification,
+                     UIApplication.didEnterBackgroundNotification, UIApplication.willEnterForegroundNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { refresh() }
+            }
+        }
+        refresh()
+    }
+
+    /// Paced unless PodSkipper is the active app or the overnight task on a
+    /// charger is running.
+    @MainActor static func refresh() {
+        paced = UIApplication.shared.applicationState != .active && !OvernightWindow.allowsFullSpeed
     }
 }

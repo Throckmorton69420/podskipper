@@ -535,6 +535,12 @@ enum CloudRecords {
                 guard let value else { return .applied }
                 guard let target = CloudRecords.episode(item.id, context) else { return .waiting }
                 guard CloudRecords.takesFound(value, into: target) else { return .applied }
+                // Pass 87: the same cuts already here are left alone (no
+                // delete, insert, save or redraw for nothing).
+                let have = target.adSegments.map { [$0.start, $0.end] }.sorted { $0[0] < $1[0] }
+                let want = value.cuts.map { [$0.s, $0.e] }.sorted { $0[0] < $1[0] }
+                if have == want, target.audioFileLength == value.length,
+                   Set(target.adSegments.map(\.kindRaw)) == Set(value.cuts.map(\.k)) { return .applied }
                 for old in target.adSegments { context.delete(old) }   // only earlier synced ones
                 for cut in value.cuts {
                     let segment = AdSegment(start: cut.s, end: cut.e)
@@ -597,7 +603,16 @@ enum CloudRecords {
                 }
             }
             guard changedHere else { continue }
-            if current == nil && !tombstones { ledger.remove(kind, id); continue }
+            // Pass 87 (his 5–13 Dec export: "received 56 … received 23", the
+            // same found ads, 420 times in eight days): a kind without
+            // tombstones has nothing to send for a record missing here — and
+            // a record applied from another device is often missing from
+            // this device's own snapshot (found ads go only into episodes not
+            // searched here, which the snapshot leaves out). Dropping its
+            // ledger entry made the next sync apply it again, deleting and
+            // re-inserting every cut, saving and redrawing the library each
+            // time. The entry stays; only a real change here is sent.
+            if current == nil && !tombstones { continue }
             remote[id] = Stamped(at: now, deleted: current == nil, value: current)
             ledger.set(kind, id, digest: digest, at: now)
             remoteChanged = true
