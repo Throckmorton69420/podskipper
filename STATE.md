@@ -59,9 +59,8 @@ Evidence: phone export 2026-12-14T01:43Z (build e09d588, iOS 27.2.1, `build/p87/
   21:2x. **Running:** `build/p87/after-label.sh` (PID 22764; log `build/p87/logs/after-label.log`; watchers
   `logs/watch-lab5{a,b}.log`) → t5 caches → `ionisger/p86-s4-data` → S4 session 1 (`logs/watch-s4-1.log`).
   Check: `tail -2 build/p87/logs/watch-lab5*.log build/p87/logs/after-label.log`.
-- **Waiting on him:** a new GitHub token (the token `gitauth.sh` reads from the Claude desktop config, and git's stored
-  credential, both refused 13 Dec). Then: `~/Developer/pk-tools/gitauth.sh push ORIGIN beb82eb:refs/heads/main` (code tip →
-  IPA), then `… push ORIGIN "$(git rev-parse HEAD):refs/heads/main"` (the docs commits on top). Note: the script swaps the token in only for `ORIGIN`. **Waiting on Kaggle:** lab5a RUNNING (A, since 21:23), lab5b RUNNING (B, since 23:03), ~7 h each; then the chain
+- **Pushed 14 Dec:** code beb82eb (incl. acea500) → IPA run 49221873288 ✓ (05:45–06:01 UTC); docs 897efa6 on top.
+  Phone not yet checked. **Waiting on Kaggle:** lab5a RUNNING (A, since 21:23), lab5b RUNNING (B, since 23:03), ~7 h each; then the chain
   (PID 22764) builds t5 caches and pushes S4 session 1 on B. Next pass: S4 → cand-eval → judge → Amendment C vs S3b, Hard.
 
 ## Open-items reconciliation (13 Dec; STATE + TASKS + REQUEST-CATALOG + FINISH-PLAN)

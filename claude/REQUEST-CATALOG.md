@@ -14,8 +14,8 @@ Source: his Pass 87 message and his 13 Dec diagnostics export. Evidence: HANDOFF
 
 | ID | Item | Extends | Status (D · I · T · L · S · P) |
 |---|---|---|---|
-| X87-01 | **No background kills / CPU / disk exceptions while listening** | — | **I/T:** ReaderPacing, CPUBudget.yield, sync ledger fix (acea500); unit 807/0/3; device ✓. **S: BLOCKED** (GitHub token refused). **P: OPEN** (next export) |
-| X87-02 | **Playback survives route and sample-rate changes** | X76 | **I/T:** SystemAudioPolicy + resume retries (acea500); `Pass87SystemAudioTests`. **S: BLOCKED. P: OPEN** |
+| X87-01 | **No background kills / CPU / disk exceptions while listening** | — | **I/T:** ReaderPacing, CPUBudget.yield, sync ledger fix (acea500); unit 807/0/3; device ✓. **S:** beb82eb, IPA run 49221873288 ✓. **P: OPEN** (next export) |
+| X87-02 | **Playback survives route and sample-rate changes** | X76 | **I/T:** SystemAudioPolicy + resume retries (acea500); `Pass87SystemAudioTests`. **S:** beb82eb, IPA ✓. **P: OPEN** |
 | X87-03 | **Swiped rows stay whole (Home, Up Next, show pages)** | X76 | **T:** UI test passes on old and new code (not reproduced); hardening shipped (ListIdentity, no row-wide animation). **P: OPEN** (his recording if it recurs) |
 | X87-04 | **Fix the Kaggle push bug; run bounded jobs on both accounts** | X86-03 | **I/L:** 409 = slug clash, kernels renamed; lab5a/b running → S4 chain armed |
 | X87-05 | **Beyond Ettin-68M: separation first, Hard v6 back above 97** | X86-02/03 | **L (in progress):** Hard 93 diagnosed (bridged Tucson Q&A, 7 show lines); S4 + decoder gap guard to be judged on eval v9 (Amendment C). **OPEN** |
