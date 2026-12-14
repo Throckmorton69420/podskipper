@@ -84,6 +84,8 @@ struct DiscoverView: View {
     }
 
     @State private var search = ""
+    /// Pass 89: Find (⌘F) puts the cursor in the search field.
+    @FocusState private var searchFieldFocused: Bool
     /// Pass 45: Apple's two sources while searching (27.2 b2
     /// `SEARCH_SOURCE_STORE`, `SEARCH_SOURCE_LIBRARY`).
     @State private var searchScope: SearchScope = .store
@@ -211,6 +213,17 @@ struct DiscoverView: View {
                 // tab opened on categories with no field to type in.
                 .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
                             prompt: Text(searchScope == .store ? "Apple Podcasts" : "Library"))
+                .searchFocused($searchFieldFocused)
+                // Pass 89: Find from the menu bar or ⌘F, also when it opened
+                // this page — after the tab switch has drawn the field.
+                .onChange(of: AppRouter.shared.focusSearchPending, initial: true) { _, pending in
+                    guard pending else { return }
+                    AppRouter.shared.focusSearchPending = false
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(350))
+                        searchFieldFocused = true
+                    }
+                }
                 .searchScopes($searchScope, activation: .onSearchPresentation) {
                     Text("Apple Podcasts").tag(SearchScope.store)
                     Text("Library").tag(SearchScope.library)

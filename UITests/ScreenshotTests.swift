@@ -6571,6 +6571,90 @@ final class ScreenshotTests: XCTestCase {
     /// episode (his iPad, 14 Dec: the whole shelf lifted). On iPad the
     /// sidebar has a Library section of its own pages (Apple Podcasts on
     /// iPad). Screens in the attachments.
+    /// Pass 89: the iPad menu bar's shortcuts from a hardware keyboard, as
+    /// Apple Podcasts on iPad has them — Space plays and pauses, ⌘L opens Now
+    /// Playing, ⌘2 / ⌘1 switch tabs, ⌘F puts the cursor in Search, and a
+    /// space typed there stays in the field instead of pausing.
+    func testPass89KeyboardCommands() throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        dismissOnboarding()
+        settle(timeout: 2)
+        app.open(URL(string: "podskipper://play/demo-0-2")!)
+        let playNow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play now'")).firstMatch
+        if playNow.waitForExistence(timeout: 5), playNow.isHittable {
+            playNow.tap()
+            _ = playNow.waitForNonExistence(timeout: 5)
+            settle(timeout: 1)
+        }
+        let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
+        XCTAssertTrue(mini.waitForExistence(timeout: 8))
+        let pause = mini.buttons["Pause"].firstMatch
+        let play = mini.buttons["Play"].firstMatch
+        // From whichever state it is in (the short demo can have stopped).
+        XCTAssertTrue(pause.waitForExistence(timeout: 8) || play.exists, "The mini player has no play button.")
+        let wasPlaying = pause.exists
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue((wasPlaying ? play : pause).waitForExistence(timeout: 5), "Space didn't play or pause.")
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue((wasPlaying ? pause : play).waitForExistence(timeout: 5), "Space didn't toggle back.")
+        // Playing for the Search check below.
+        if !pause.exists { app.typeKey(" ", modifierFlags: []); _ = pause.waitForExistence(timeout: 5) }
+
+        app.typeKey("l", modifierFlags: .command)
+        let findAds = app.buttons["player.findAds"].firstMatch
+        XCTAssertTrue(findAds.waitForExistence(timeout: 8), "⌘L didn't open Now Playing.")
+        settle(timeout: 1)
+        capture("p89-keys-nowplaying")
+        // ⇧⌘← then ⇧⌘→ (Apple's Podcasts skip shortcuts) move the position.
+        let seek = app.descendants(matching: .any)["SeekBar"].firstMatch
+        func position() -> Int? {
+            guard let value = seek.value as? String,
+                  let time = value.components(separatedBy: " of ").first else { return nil }
+            return time.split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 }
+        }
+        if seek.waitForExistence(timeout: 5), let start = position() {
+            app.typeKey(.leftArrow, modifierFlags: [.command, .shift])
+            settle(timeout: 1)
+            let back = position() ?? start
+            if start > 3 { XCTAssertLessThan(back, start, "⇧⌘← didn't skip back (\(start) → \(back)).") }
+            app.typeKey(.rightArrow, modifierFlags: [.command, .shift])
+            settle(timeout: 1)
+            let ahead = position() ?? back
+            XCTAssertGreaterThanOrEqual(ahead - back, 20, "⇧⌘→ didn't skip forward (\(back) → \(ahead)).")
+        } else {
+            XCTFail("Now Playing has no readable position.")
+        }
+
+        app.typeKey("2", modifierFlags: .command)
+        XCTAssertTrue(findAds.waitForNonExistence(timeout: 8), "⌘2 left Now Playing open.")
+        XCTAssertTrue(app.navigationBars["New"].waitForExistence(timeout: 8), "⌘2 didn't open New.")
+
+        app.typeKey("f", modifierFlags: .command)
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 8), "⌘F didn't open Search.")
+        capture("p89-keys-find-open")
+        let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        wait(for: [focused], timeout: 8)
+        // The space as a hardware key press (what Space-to-pause listens
+        // for), between letters typed into the field.
+        let playingBefore = pause.exists
+        app.typeText("ab")
+        app.typeKey(" ", modifierFlags: [])
+        app.typeText("cd")
+        XCTAssertEqual(field.value as? String, "ab cd", "A keyboard space typed in Search didn't reach the field.")
+        XCTAssertEqual(pause.exists, playingBefore, "A keyboard space typed in Search played or paused.")
+        capture("p89-keys-find")
+
+        app.typeKey("1", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 8), "⌘1 didn't open Home.")
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8), "⌘, didn't open Settings.")
+        app.typeKey("3", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier IN {'Library', 'Shows'}")).firstMatch
+                        .waitForExistence(timeout: 8), "⌘3 didn't open the Library.")
+        capture("p89-keys-library")
+    }
+
     func testPass89CardMenuAndSidebar() throws {
         app.launch()
         dismissOnboarding()

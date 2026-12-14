@@ -32,6 +32,21 @@ final class AppRouter {
     func open(_ route: ShowRoute) { pendingRoute = .show(route) }
     func open(_ route: EpisodeRoute) { pendingRoute = .episode(route) }
 
+    /// Pass 89: the iPad menu bar's and a hardware keyboard's Go to items
+    /// (Home, New, Library, Search, Settings). RootView selects the tab and
+    /// clears this.
+    var requestedTab: String?
+    /// Counts up for each Show Now Playing (⌘L); RootView opens the player.
+    var nowPlayingRequests = 0
+    /// Find (⌘F): the Search page puts the cursor in its field and clears it.
+    var focusSearchPending = false
+
+    /// Find, as Apple Podcasts on iPad has it: to Search, cursor in the field.
+    func find() {
+        requestedTab = "discover"
+        focusSearchPending = true
+    }
+
     /// A job the system stopped in the background, so the next time the app
     /// comes to the front it opens on that episode. This is the only way to
     /// answer a tap on the system's own "failed" notification — iOS draws that

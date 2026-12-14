@@ -226,6 +226,9 @@ struct PodSkipperApp: App {
                 }
             }
         }
+        // Pass 89: the iPad's menu bar and keyboard shortcuts (Apple Podcasts
+        // on iPad has a Controls menu, Find and Refresh).
+        .commands { PodSkipperCommands(settings: settings) }
         .onChange(of: scenePhase) { _, phase in
             guard let container = startup.container else { return }
             switch phase {
@@ -682,6 +685,18 @@ struct RootView: View {
         // page: those tabs go with the sidebar, so land on the Library tab.
         .onChange(of: sizeClass) { _, size in
             if size != .regular, selectedTab.hasPrefix("library.") { selectedTab = "library" }
+        }
+        // Pass 89: the menu bar's and keyboard's Go to items (⌘1–⌘4, Find,
+        // Settings) and Show Now Playing (⌘L). With the sidebar, Library is
+        // its Shows page.
+        .onChange(of: router.requestedTab) { _, tab in
+            guard let tab else { return }
+            router.requestedTab = nil
+            if activeSheet == .player { activeSheet = nil }
+            selectedTab = tab == "library" && sizeClass == .regular ? "library.shows" : tab
+        }
+        .onChange(of: router.nowPlayingRequests) { _, _ in
+            if activeSheet == nil, player.currentEpisode != nil { activeSheet = .player }
         }
         // A notification about one episode was tapped.
         .onChange(of: router.statusEpisodeGUID) { _, guid in openStatus(guid) }
