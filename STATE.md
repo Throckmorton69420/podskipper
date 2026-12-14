@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-14, Pass 88: Kaggle unblocked, Core ML headroom, whole-SPoRC stage 1, separation table)
+# STATE — PodSkipper (updated 2026-12-14, Pass 89: his iPad — Continue Playing, long-press lift, iPad sidebar/player; supervisor)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -20,6 +20,62 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
    detector reads it (`FalseAlarmGuard` + reason-aware memory/learner/prompts). Code **3ac75fa** pushed; IPA run 46699217478 success (latest release 1 Dec 17:29 UTC); not phone-checked.
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
+
+## Pass 89 (14 Dec) — his iPad report + background supervision (in progress)
+- **Supervision (his "no background monitoring" complaint):** `build/p88/supervisor.sh` (detached; PID in
+  `build/p88/logs/supervisor.log.pid`; log `build/p88/logs/supervisor.log`): every 5 min restarts dead unfinished
+  label-loop/build-all (≤3×, ALERT + macOS notification), reports after-t400 / t400-eval; Kaggle status every 15 min
+  (`build/p88/supervisor-kernels.txt`, CHANGE lines); disk (SSD < 50 GB, internal < 10 GB) and swap (> 7 GB) ALERTs;
+  STATUS every 30 min. Check: `tail -5 build/p88/logs/supervisor.log`. In-session: Monitor on that log
+  (ALERT|CHANGE|DONE|STATUS). Local stop guard `.claude/hooks/keep-working.sh` + marker `.claude/keep-working`
+  (gitignored; blocks a turn end while the marker lists open work).
+- **Continue Playing kept finished episodes ("0m left")**: `remainingSeconds` took off every ad, incl. ones already
+  played past; and an episode stopped in its closing ads / trimmed outro never counted as played. Fix:
+  `remainingSeconds` = ads ahead only; `Episode.isEssentiallyFinished` (left ≤ max(10, min(60, 10 %)) after outro and
+  ads ahead); the shelf skips such episodes; switching episodes marks the previous one played if essentially finished
+  (`PlayerEngine.markFinished`, also used at the natural end). Tests `Pass89ContinuePlayingTests` 8/8 + Pass58Home +
+  Pass70: 21/0 (iPhone 16 Pro sim).
+- **Long press lifted the whole Continue Playing shelf** (List lifts the row a menu opens in): the card and New's
+  category tiles now have their own `contextMenu(…preview:)`. UI test `testPass89CardMenuAndSidebar`.
+- **iPad (Apple Podcasts 27.3 on iPad):** sidebar Library section (Shows + the Library's pages in his order, hidden ones
+  left out; `.defaultVisibility(.hidden, for: .tabBar)`; tab bar keeps the single Library tab); Shows page without the
+  menu (`libraryShowsOnly`); bigger Continue Playing cards on regular width; two-column player in wide windows
+  (`player.wide`). Inspected on the iPad Pro 11-inch (M4) simulator (access granted 15:20): tab-root titles were
+  hidden under the floating tab bar (`.inlineLarge`) → `.tabRootTitle()` (`.large` on regular width); the 56-pt iPad
+  gutter sat a third of an inch inside the system's 20-pt title margin → 20; the player was a page-sized card over the
+  sidebar → `WholeWindowSizing` (whole window, cover left / controls right in landscape); the Shows grid sized from the
+  window (ignoring the sidebar) and capped at 760 → measured on the list, fills the column on iPad.
+- **Reader:** `build/p88/after-t400-eval.sh` (detached; log `build/p88/logs/after-t400-eval.log`) runs the
+  pre-registered T400 comparison (PREREG-t400.md; `diag.py e150 t400 s3b e150+s3b t400+s3b t400+e150+s3b`, NBOOT 2000 →
+  `build/p88/diag-t400.json`) as soon as the watcher downloads `t400-logp.npz` (~00:00 15 Dec).
+
+- **17:30 restart (macOS 27.3 upgrade) killed every detached job; restarted 17:33** (same logs, appended):
+  T400 watcher (`build/p87/logs/watch-t400.log`), B's S4 session-1 watcher (`build/p87/logs/after-label2.log`, read by
+  `build/p87/s4-next.sh` → `s4-next.log`), TPU watcher (`logs/watch-tpu1.log`), `kaggle/after-t400.sh`,
+  `after-t400-eval.sh` (its glob no longer errors before the output exists) and the supervisor, which resumed the
+  Mac labeller on shard 0 (label_cm skips episodes already saved). B's S4 started RUNNING 16:09. All 75 shards built.
+  Check everything: `for f in build/p8{7,8}/logs/*.log.pid; do kill -0 $(cat $f) 2>/dev/null && echo up $f; done`.
+- UI tests: iPad `testPass89CardMenuAndSidebar` passed (sidebar, one-tap show). iPhone `testPass58Home` passed (no
+  More tab); iPhone card menu failed once under load avg > 300 (the press played the episode), passed on rerun
+  (`build/shots-p89d-iphone`). After the upgrade the Mac sits at load ~300–570 from WindowServer/replayd/Dropbox/
+  AdGuard and crashing simulator daemons — not the lab (labeller < 9 % CPU); UI tests run slowly but pass.
+- Unit (`zsh build/p88/unit-focus.sh`, 17:50): 21 tests, 0 failures (Pass89ContinuePlayingTests 8/8).
+- Full unit suite on the final code (`zsh build/p89/unit-full.sh`, 18:32): 818 tests, 3 skipped, 0 failures
+  (`build/p89/unit-full.log`). UI `testUnprocessedAudioPlayerGeometry` (iPhone) passed with the title tap (p89-player6, 30 s).
+- Code commit **d43c4e3** (local; not pushed — needs his OK).
+  `testUnprocessedAudioPlayerGeometry` (iPhone) failed: the tap on the mini player went out at 94 s, but under this
+  load a 3-s wait took 37 s, and the test's 5-s wait for the player ran out → checked by hand.
+- iPad rows now fill the column (`AdaptiveRow` cap only on compact width): portrait rows ended 54 pt short.
+  iPad `testPass89CardMenuAndSidebar` passed again on that build (84 s; `build/shots-p89e-ipad`).
+- `testUnprocessedAudioPlayerGeometry` (iPhone) failed 3× the same way (player never opens after Play now → mini
+  player tap), also with the phone back on `.page` sizing. By hand (demo library, `-UITestScreenshots 1`): a tap
+  right after Play now falls through to the page behind while the prompt sheet animates away; a settled tap opens
+  the player every time. The test still failed after waiting for the prompt (2 centre taps, 5 s apart), and
+  passed when it tapped the title (left third): a synthesized centre tap — where the scrolling title meets Skip
+  Back — doesn't open the player in UI tests (5/5), by hand it does. Last pass of this test: 23 Oct (Pass 46); the
+  mini player is untouched by Pass 89. Test now taps the title. (Baseline 120d2ee worktree's app hung at launch on
+  the shared sim container → removed, no comparison.)
+  Player sheet: whole-window sizing on iPad only; iPhone keeps `.page` (`PlayerSheetSizing`).
 
 ## Pass 88 (14 Dec) — compute unblocked, on-device headroom, whole-SPoRC stage 1 (`build/p88/README.md`)
 - **Kaggle:** T400 + S4 sat QUEUED 8 h (the 09:26 "kernels.get denied" = CLI OAuth refresh, not the queue; quota fine: `kaggle quota`). Deleted +

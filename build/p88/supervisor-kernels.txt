@@ -1,0 +1,4 @@
+# <owner/slug> <HOME for that account's kaggle CLI>
+throck/p87-t400 /Users/shashankpandya
+throck/p88-tpu1 /Users/shashankpandya
+ionisger/p86-s4 /Users/shashankpandya/.kaggle-b

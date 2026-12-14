@@ -1,12 +1,24 @@
 # PodSkipper — Current Request Catalog
 
-Updated **14 December 2026** (Pass 88; Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **14 December 2026** (Pass 89; Pass 88; Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 89 overlay (14 December 2026): his iPad report — Continue Playing, long press, iPad parity; no premature stops
+
+Source: his 14 Dec message (iPad screenshot + diagnostics export, build beb82eb, iPad16,3, iOS 27.2.1). Evidence: HANDOFF
+§1z25; STATE.md "Pass 89".
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X89-01 | **Background monitoring of long jobs; never stop while work remains** | X88-01 | **I:** detached `build/p88/supervisor.sh` (restart ≤3×, Kaggle CHANGE, disk/swap ALERT, STATUS), in-session Monitor, local Stop-hook guard + marker. **DONE** (process) |
+| X89-02 | **Finished episodes leave Continue Playing** (iPad and iPhone) | X58 Home | **I/T:** time left counts only ads ahead; `isEssentiallyFinished` (closing ads / trimmed outro / last ≤ 10 %…60 s); shelf skips them; switching episodes marks the previous one played. `Pass89ContinuePlayingTests` 8/8; full suite 818 / 0 failures (3 skipped) on d43c4e3. **P: OPEN** |
+| X89-03 | **Long press lifts only the pressed episode** | — | **I:** card + category tiles get their own menu preview. **T:** `testPass89CardMenuAndSidebar` passed on iPhone 16 Pro (menu over the card alone, no More tab) and iPad Pro 11-inch (M4); one iPhone run failed at load avg > 300 (the press registered as a tap) and passed on rerun. **P: OPEN** |
+| X89-04 | **iPad parity with Apple Podcasts 27.3 on iPad** | X58 | **I:** sidebar Library section (Shows + his ordered pages), Shows page without the menu, larger shelf cards, two-column wide player, visible large titles (`.tabRootTitle()`), title-aligned 20-pt gutter, whole-window player, Shows grid filling the column, row separators ending with their rows, the top tab bar's Library opening the whole Library (section pages open as Library › page), Library menu tiles as buttons (no stray chevrons). **T:** `testPass89CardMenuAndSidebar` on iPad passed (sidebar pages, one tap on a cover opens the show). **S:** iPad Pro 11-inch (M4) simulator, portrait + landscape (Home, sidebar, Shows, show page, Downloaded, New, Search, Settings, player). **P: OPEN** |
 
 ## Pass 88 overlay (14 December 2026): his Pass 88 brief — unblock Kaggle, on-device headroom, whole SPoRC, separation vs cutoff
 
