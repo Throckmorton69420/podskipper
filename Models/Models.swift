@@ -845,9 +845,39 @@ final class Episode {
     }
 
     /// How much of the episode is left, ads already discounted.
+    ///
+    /// Pass 89: only the ads still AHEAD of the playhead are discounted. It
+    /// used to take off every ad in the episode, including the ones already
+    /// played past, so an hour-long show with eight minutes of ads read
+    /// "0m left" at 52 minutes (his iPad's Continue Playing, 14 Dec).
     var remainingSeconds: Double {
         let total = duration > 0 ? duration : publishedDuration
-        return max(0, total - playbackPosition - adSecondsRemoved)
+        let at = playbackPosition
+        let adsAhead = adSegments.reduce(0.0) { sum, ad in
+            guard ad.userVerdict != .notAnAd, ad.canApplyAutomatically else { return sum }
+            return sum + max(0, min(ad.end, total) - max(ad.start, at))
+        }
+        return max(0, total - at - adsAhead)
+    }
+
+    /// Pass 89: nothing worth coming back for is left — less than a minute
+    /// (a tenth of a short episode) once the ads ahead and the show's trimmed
+    /// outro are taken off. Apple keeps finished episodes off Continue
+    /// Playing; this is the same for an episode that stopped in its closing
+    /// ads or credits (the app closed, another episode started) without the
+    /// end ever being reached.
+    static func finishedWithin(total: Double) -> Double { min(60, max(10, total * 0.1)) }
+
+    var isEssentiallyFinished: Bool {
+        let total = duration > 0 ? duration : publishedDuration
+        guard !isPlayed, total > 0, playbackPosition > 0 else { return false }
+        let outro = max(0, podcast?.skipOutroSeconds ?? 0)
+        let limit = Self.finishedWithin(total: total)
+        if total - playbackPosition - outro < limit { return true }
+        // Only an episode whose ads were found has any to take off; reading
+        // `adSegments` of the others would load them for nothing.
+        guard processingState == .ready else { return false }
+        return remainingSeconds - outro < limit
     }
 
     /// `remainingSeconds` for a list row.

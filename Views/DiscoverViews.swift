@@ -174,7 +174,7 @@ struct DiscoverView: View {
                 .navigationTitle("New")
                 .watchName("New")
                 // Pass 48: tab roots take Apple's inline large title.
-                .toolbarTitleDisplayMode(.inlineLarge)
+                .tabRootTitle()
                 .task {
                     // The directory's charts only feed the fallback page.
                     await loadApplePage(force: false)
@@ -203,7 +203,7 @@ struct DiscoverView: View {
                 // line, the field always under it. (A pinned field held a
                 // plain large title collapsed to a small one; the automatic
                 // drawer hid the field until a pull.)
-                .toolbarTitleDisplayMode(.inlineLarge)
+                .tabRootTitle()
                 // Pass 48: the field always shown under the title, named for
                 // where it searches (Apple's iOS 27 Search tab: "Apple
                 // Podcasts"; 27.2 `SEARCH_SOURCE_STORE`/`SEARCH_LIBRARY_PLACEHOLDER`).
@@ -405,11 +405,16 @@ struct DiscoverView: View {
                 .buttonStyle(.plain)
                 // Pin a category and its chart becomes a shelf at the top of
                 // New — Apple's "favourite categories", kept on this phone.
+                // Pass 89: with a preview of its own, so touch and hold lifts
+                // this tile rather than the list row holding the whole grid.
                 .contextMenu {
                     Button(favorites.contains(item) ? "Remove from Favourites" : "Add to Favourites",
                            systemImage: favorites.contains(item) ? "star.slash" : "star") {
                         toggleFavorite(item)
                     }
+                } preview: {
+                    CategoryTile(category: item, index: index, isFavorite: favorites.contains(item))
+                        .frame(width: UIScale.pt(220), height: UIScale.pt(110))
                 }
             }
         }

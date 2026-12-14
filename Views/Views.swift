@@ -491,6 +491,7 @@ private struct LibraryRecoveryView: View {
 
 struct RootView: View {
     @Environment(\.dynamicTypeSize) private var systemTypeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var player = PlayerEngine.shared
     @State private var playbackRequest = PlaybackRequest.shared
     @State private var showOnboarding = !OnboardingView.hasBeenSeen
@@ -506,6 +507,32 @@ struct RootView: View {
 
     private func path(_ tab: String) -> Binding<NavigationPath> {
         Binding(get: { paths[tab] ?? NavigationPath() }, set: { paths[tab] = $0 })
+    }
+
+    /// The Library's order and hidden pages (its Edit), for the sidebar.
+    @AppStorage("libraryCollectionOrder") private var libraryOrder = ""
+    @AppStorage("libraryCollectionHidden") private var libraryHidden = ""
+
+    /// A sidebar Library page shown under the iPad's top tab bar (its
+    /// "Library" stands for the whole section and reopens the last page): show
+    /// it as Library › page instead, with the way back to the Library's menu
+    /// the phone has.
+    private func openFromTabBar(_ tab: String, _ route: LibraryRoute) {
+        guard selectedTab == tab else { return }
+        var path = NavigationPath()
+        path.append(route)
+        paths["library.shows"] = path
+        selectedTab = "library.shows"
+    }
+
+    /// The Library's root (its menu and shows) on the given tab's own path.
+    private func libraryStack(_ tab: String) -> some View {
+        NavigationStack(path: path(tab)) { LibraryView().episodeDestinations() }
+            .environment(\.pushLibraryRoute) { route in
+                var path = paths[tab] ?? NavigationPath()
+                path.append(route)
+                paths[tab] = path
+            }
     }
 
     var body: some View {
@@ -566,12 +593,33 @@ struct RootView: View {
                 NavigationStack(path: path("new")) { DiscoverView(mode: .new, active: selectedTab == "new").episodeDestinations() }
             }
             Tab("Library", systemImage: "square.stack", value: "library") {
-                NavigationStack(path: path("library")) { LibraryView().episodeDestinations() }
-                    .environment(\.pushLibraryRoute) { route in
-                        var path = paths["library"] ?? NavigationPath()
-                        path.append(route)
-                        paths["library"] = path
+                libraryStack("library")
+            }
+            // Pass 89 (Apple Podcasts on iPad): with the sidebar showing, the
+            // Library is a section of its own pages — Shows, then the pages
+            // from the Library's menu in the order he chose, without the ones
+            // he hid. Each is a tab with its own path, so the sidebar keeps
+            // where you were in each. The tab bar (iPhone, or the iPad's top
+            // bar) keeps the single Library tab.
+            .defaultVisibility(.hidden, for: .sidebar)
+            // Built only with an iPad's width. Hidden from the tab bar is not
+            // enough on iPhone: the tabs still counted, and past five the
+            // bar grew a More tab that took Settings (Pass 89 screenshot).
+            if sizeClass == .regular {
+            TabSection("Library") {
+                Tab("Shows", systemImage: "square.stack", value: "library.shows") {
+                    libraryStack("library.shows")
+                        .environment(\.libraryShowsOnly, true)
+                }
+                ForEach(LibraryRoute.visibleCollections(order: libraryOrder, hidden: libraryHidden), id: \.self) { route in
+                    let tab = "library." + (route.key ?? "")
+                    Tab(route.title, systemImage: route.symbol, value: tab) {
+                        NavigationStack(path: path(tab)) { LibraryPage(route: route).episodeDestinations() }
+                            .modifier(SidebarOnlyPage { openFromTabBar(tab, route) })
                     }
+                }
+            }
+            .defaultVisibility(.hidden, for: .tabBar)
             }
             Tab("Settings", systemImage: "gearshape", value: "settings") {
                 NavigationStack(path: path("settings")) { SettingsView().episodeDestinations() }
@@ -629,6 +677,11 @@ struct RootView: View {
             case .episodeStatus(let guid):
                 EpisodeStatusView(guid: guid)
             }
+        }
+        // Narrowed to compact (Split View, Slide Over) on a sidebar Library
+        // page: those tabs go with the sidebar, so land on the Library tab.
+        .onChange(of: sizeClass) { _, size in
+            if size != .regular, selectedTab.hasPrefix("library.") { selectedTab = "library" }
         }
         // A notification about one episode was tapped.
         .onChange(of: router.statusEpisodeGUID) { _, guid in openStatus(guid) }
@@ -989,5 +1042,20 @@ enum LaunchTiming {
 
     static func milliseconds(since start: Date) -> Int {
         Int((Date.now.timeIntervalSince(start) * 1000).rounded())
+    }
+}
+
+/// Pass 89: runs `onTabBar` when a sidebar-only page is on screen without the
+/// sidebar (the iPad's top tab bar), on arrival and when the sidebar closes.
+private struct SidebarOnlyPage: ViewModifier {
+    @Environment(\.tabBarPlacement) private var placement
+    let onTabBar: () -> Void
+
+    private var inTabBar: Bool { placement != nil && placement != .sidebar }
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { if inTabBar { onTabBar() } }
+            .onChange(of: placement) { _, _ in if inTabBar { onTabBar() } }
     }
 }

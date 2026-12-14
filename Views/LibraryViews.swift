@@ -60,6 +60,15 @@ enum LibraryRoute: Hashable {
     static let collections: [LibraryRoute] = [.playlists, .latest, .recent, .downloaded, .starred,
                                               .bookmarks, .activity, .feeds, .stats]
 
+    /// The Library's pages in the order he chose, without the ones he hid
+    /// (the Library's Edit). Read by the Library's menu and, on iPad, by the
+    /// sidebar's Library section, so the two always agree.
+    static func visibleCollections(order: String, hidden: String) -> [LibraryRoute] {
+        let saved = order.split(separator: ",").compactMap { key in collections.first { $0.key == String(key) } }
+        let hiddenKeys = Set(hidden.split(separator: ",").map(String.init))
+        return (saved + collections.filter { !saved.contains($0) }).filter { !hiddenKeys.contains($0.key ?? "") }
+    }
+
     var tint: Color {
         switch self {
         case .playlists:  return Theme.accentHot
@@ -72,6 +81,34 @@ enum LibraryRoute: Hashable {
         case .feeds:      return .green
         case .activity:   return .orange
         case .show:       return .gray
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The Library opened as the iPad sidebar's Shows: the shows alone,
+    /// since the sidebar lists the Library's other pages itself.
+    @Entry var libraryShowsOnly = false
+}
+
+/// One of the Library's own pages, wherever it is opened from: the
+/// Library's menu, or (Pass 89, Apple Podcasts on iPad) the sidebar's
+/// Library section.
+struct LibraryPage: View {
+    let route: LibraryRoute
+
+    var body: some View {
+        switch route {
+        case .playlists:  FiltersView()
+        case .bookmarks:  BookmarksView()
+        case .stats:      StatsView()
+        case .downloaded: EpisodeCollectionView(title: "Downloaded", kind: .downloaded)
+        case .starred:    EpisodeCollectionView(title: "Saved", kind: .starred)
+        case .latest:     EpisodeCollectionView(title: "Latest Episodes", kind: .latest)
+        case .recent:     EpisodeCollectionView(title: "Recently Played", kind: .recent)
+        case .feeds:      PublishView()
+        case .activity:   ActivityView()
+        case .show:       ContentUnavailableView("Show not found", systemImage: "questionmark")
         }
     }
 }
@@ -121,8 +158,20 @@ struct LibraryView: View {
     /// is why Apple Podcasts shows a grid there and a list on a phone.
     @State private var gridPreference: Bool?
     @State private var refreshNote: String?
+    /// The list's own width (Pass 89). On iPad the sidebar takes ~300 pt of
+    /// the window, so sizing the grid from the window gave the wrong column
+    /// count. Measured on the list, not inside a row (see `showsSection`).
+    @State private var listWidth: CGFloat = 0
 
     private var isRegular: Bool { sizeClass == .regular }
+    /// Opened as the iPad sidebar's Shows (Pass 89): no Library menu.
+    @Environment(\.libraryShowsOnly) private var showsOnlyTab
+    /// The same tab is what the iPad's top tab bar opens for "Library" (the
+    /// bar stands for the whole sidebar section), and there it has to be the
+    /// whole Library, menu included, or Downloaded and the rest are out of
+    /// reach without the sidebar.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
+    private var showsOnly: Bool { showsOnlyTab && tabBarPlacement == .sidebar }
 
     /// Covers of shows, in a grid, on every device.
     ///
@@ -179,7 +228,7 @@ struct LibraryView: View {
     private var hiddenKeys: Set<String> { Set(hiddenRaw.split(separator: ",").map(String.init)) }
 
     private var collections: [LibraryRoute] {
-        orderedCollections.filter { !hiddenKeys.contains($0.key ?? "") }
+        LibraryRoute.visibleCollections(order: orderRaw, hidden: hiddenRaw)
     }
 
     private func toggleHidden(_ route: LibraryRoute) {
@@ -236,12 +285,13 @@ struct LibraryView: View {
             BottomClearance()
         }
         .listStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { listWidth = $0 }
         .environment(\.editMode, $collectionsEditMode)
         .onChange(of: editingCollections) { _, editing in collectionsEditMode = editing ? .active : .inactive }
-        .navigationTitle("Library")
+        .navigationTitle(showsOnly ? "Shows" : "Library")
         .watchName("Library")
         // Pass 48: as Apple's tab roots — the large title on the bar's line.
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .tabRootTitle()
         .amoledScreen()
         // Pinned, like the show page: the activity bar stays in view while
         // anything is being worked on, and goes when it's done.
@@ -290,12 +340,21 @@ struct LibraryView: View {
                 LibraryIndexBanner()
                     .plainRow(top: 4, bottom: 8)
             }
-            if isRegular {
+            if showsOnly {
+                // Pass 89: the sidebar's Shows. The sidebar lists the
+                // Library's pages itself, so this is the shows alone.
+            } else if isRegular {
                 // Pass 58 (Apple Podcasts 27.3, `prefersLibraryMenuGrid`): with
                 // the width of an iPad, the Library's menu is a grid of tiles.
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: UIScale.pt(220)), spacing: 12)], spacing: 12) {
                     ForEach(collections, id: \.self) { route in
-                        NavigationLink(value: route) {
+                        // Buttons on the tab's path, not links (Pass 89): the
+                        // List gave each link in this one row its own chevron,
+                        // drawn outside the tile, and links sharing a row can
+                        // all fire on one tap (see the show covers below).
+                        Button {
+                            pushLibraryRoute(route)
+                        } label: {
                             CollectionTile(route: route, count: count(for: route))
                         }
                         .buttonStyle(.plain)
@@ -311,8 +370,16 @@ struct LibraryView: View {
                 }
             }
 
-            SectionHeader(title: "Shows") {
-                Text("\(shows.count)").font(.subheadline).foregroundStyle(.secondary)
+            if showsOnly {
+                // The page is already titled Shows: just the count.
+                Text(shows.count == 1 ? "1 Show" : "\(shows.count) Shows")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .plainRow(top: 2, bottom: 6)
+            } else {
+                SectionHeader(title: "Shows") {
+                    Text("\(shows.count)").font(.subheadline).foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -484,22 +551,14 @@ struct LibraryView: View {
 
     @ViewBuilder
     private func destination(for route: LibraryRoute) -> some View {
-        switch route {
-        case .playlists:  FiltersView()
-        case .bookmarks:  BookmarksView()
-        case .stats:      StatsView()
-        case .downloaded: EpisodeCollectionView(title: "Downloaded", kind: .downloaded)
-        case .starred:    EpisodeCollectionView(title: "Saved", kind: .starred)
-        case .latest:     EpisodeCollectionView(title: "Latest Episodes", kind: .latest)
-        case .recent:     EpisodeCollectionView(title: "Recently Played", kind: .recent)
-        case .feeds:      PublishView()
-        case .activity:   ActivityView()
-        case .show(let id):
+        if case .show(let id) = route {
             if let podcast = podcasts.first(where: { $0.persistentModelID == id }) ?? (context.model(for: id) as? Podcast) {
                 ShowDetailView(podcast: podcast)
             } else {
                 ContentUnavailableView("Show not found", systemImage: "questionmark")
             }
+        } else {
+            LibraryPage(route: route)
         }
     }
 
@@ -575,11 +634,14 @@ struct LibraryView: View {
         isRegular ? Metrics.artTileWide : Metrics.artTile
     }
 
-    /// Width available to the grid: the screen, less this row's own gutters,
-    /// and capped the way every other row in the app is capped.
+    /// Width available to the grid: the list's width, less this row's own
+    /// gutters. Phones are capped the way every other row is; on iPad the
+    /// grid fills the content column, as Apple's Library grid does (Pass 89:
+    /// the 760 cap left a third of a landscape page empty).
     private var contentWidth: CGFloat {
         let gutter = isRegular ? Metrics.gutterWide : Metrics.gutter
-        return max(200, min(Metrics.readableMax, screenWidth - gutter * 2))
+        let available = (listWidth > 0 ? listWidth : screenWidth) - gutter * 2
+        return max(200, isRegular ? available : min(Metrics.readableMax, available))
     }
 
     private var screenWidth: CGFloat {

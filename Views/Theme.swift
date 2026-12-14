@@ -191,7 +191,11 @@ enum Metrics {
 
     // Spacing.
     static var gutter: CGFloat { UIScale.pt(20) }          // screen side padding, compact
-    static var gutterWide: CGFloat { UIScale.pt(56) }      // screen side padding, regular
+    /// Screen side padding, regular width. Pass 89: the iPad's large title
+    /// sits on the system's 20-pt margin, and at 56 every heading and row
+    /// started a third of an inch to the right of the page's own title. Very
+    /// wide windows are held in by `readableMax`, not by this.
+    static var gutterWide: CGFloat { 20 }
     static var rowGap: CGFloat { UIScale.pt(12) }
     static var tight: CGFloat { UIScale.pt(6) }
     /// Gap between the cover and the text beside it in a row.
@@ -202,13 +206,34 @@ enum Metrics {
     /// Between a section header and its first row.
     static var sectionBottom: CGFloat { UIScale.pt(10) }
 
-    /// Line length stops being readable long before a 13-inch iPad runs out of
-    /// width, so content is capped and centred rather than stretched.
+    /// The widest a phone's rows, prompts and text columns grow (an iPhone Pro
+    /// Max in landscape). Pass 89: on an iPad, list rows fill the column
+    /// instead (`AdaptiveRow`), as Apple Podcasts' lists do; text columns
+    /// keep their own narrower caps (`readableWidth(520)`).
     static let readableMax: CGFloat = 760
 
     /// Clearance for the floating mini player and tab bar. Every screen used
     /// to pick its own number between 60 and 90.
     static var bottomInset: CGFloat { UIScale.pt(84) }
+}
+
+// MARK: - Tab root titles
+
+/// Pass 48: a tab's root page puts its large title on the bar's line, as
+/// Apple's tab roots do on iPhone. Pass 89: on iPad the floating tab bar
+/// sits on that line and the title vanished under it (Home, Library, New
+/// and Settings had no title at all), so with an iPad's width it is the
+/// ordinary large title below the bar.
+private struct TabRootTitle: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        content.toolbarTitleDisplayMode(sizeClass == .regular ? .large : .inlineLarge)
+    }
+}
+
+extension View {
+    func tabRootTitle() -> some View { modifier(TabRootTitle()) }
 }
 
 // MARK: - Content layer
@@ -236,7 +261,17 @@ private struct AdaptiveRow: ViewModifier {
         // the builder cooperates — not worth the risk in something every row
         // in the app passes through.
         content
-            .frame(maxWidth: Metrics.readableMax, alignment: .leading)
+            // Pass 89: on an iPad rows fill the column between the two 20-pt
+            // margins, as Apple Podcasts' lists do; capped at 760 they ended
+            // 54 pt short of the right edge in portrait (20 on the left) and
+            // stopped short of the Shows grid above them. A phone keeps the cap.
+            .frame(maxWidth: sizeClass == .regular ? .infinity : Metrics.readableMax, alignment: .leading)
+            // Pass 89: the separator guides are read here, on the capped
+            // frame. Read after the full-width frame below they measured the
+            // page, so on a landscape iPad every rule ran ~140 pt past the
+            // row it belonged to.
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             .frame(maxWidth: .infinity, alignment: .leading)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: top, leading: gutter,
@@ -247,14 +282,13 @@ private struct AdaptiveRow: ViewModifier {
             // row's trailing inset. Measured on an iPad mini: content stopped
             // 56pt from the edge while the separator ran on to 20pt, so every
             // rule stuck out past the chevron above it. This pins the
-            // separator to where the content actually ends.
-            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
+            // separator to where the content actually ends (guide above).
             // And the leading edge is worse, because List derives it from the
             // row's content rather than its insets. On the show page the rows
             // with two buttons got a separator starting 270pt in while the
             // rows with one started at the gutter, so the episode list had
-            // rules of four different lengths. This pins it to the gutter.
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            // rules of four different lengths. The leading guide above pins it
+            // to the gutter.
     }
 }
 

@@ -283,6 +283,7 @@ final class SegmentTagDismiss {
 struct PlayerView: View {
     @State private var player = PlayerEngine.shared
     @Environment(\.dynamicTypeSize) private var actionTextSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.modelContext) private var context
     @Environment(AppSettings.self) private var settings
     @Environment(ProcessingPipeline.self) private var pipeline
@@ -346,9 +347,34 @@ struct PlayerView: View {
         // simply not on screen.
         GeometryReader { geo in
             let inlineVideo = player.hasVideo && player.prefersVideo && !showTranscript
+            // Pass 89 (Apple Podcasts on iPad): a wide iPad window puts the
+            // cover (or transcript) beside the controls instead of using
+            // the phone's landscape layout, which shrank the cover to a
+            // 240-pt strip above a scrolling column.
+            let wide = sizeClass == .regular && !inlineVideo && !actionTextSize.isAccessibilitySize
+                && geo.size.width > geo.size.height && geo.size.width >= 820
             VStack(spacing: 0) {
                 topBar
-                if actionTextSize.isAccessibilitySize || geo.size.width > geo.size.height || inlineVideo {
+                if wide {
+                    let left = (geo.size.width * 0.54).rounded()
+                    HStack(spacing: 0) {
+                        stage(artSize: min(560, left - 88, geo.size.height - 150), width: left)
+                            .overlay(alignment: .bottom) {
+                                if !(player.hasVideo && player.prefersVideo && player.videoSync.problem != nil) {
+                                    SkipNotice(onNotAnAd: markNotAnAd).padding(.bottom, 8)
+                                }
+                            }
+                            .frame(width: left)
+                            .frame(maxHeight: .infinity)
+                        ScrollView {
+                            playbackControls
+                                .frame(minHeight: geo.size.height - 90)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .accessibilityIdentifier("player.wide")
+                } else if actionTextSize.isAccessibilitySize || geo.size.width > geo.size.height || inlineVideo {
                     ScrollView {
                         VStack(spacing: 8) {
                             playerStage(in: geo.size)
@@ -396,9 +422,12 @@ struct PlayerView: View {
         // A tap anywhere on the page closes the timeline label (pass 20).
         .simultaneousGesture(TapGesture().onEnded { SegmentTagDismiss.shared.tap() })
         .background { background }
-        // On iPad a sheet is otherwise a small fixed-size card. The player is
-        // a whole screen's worth of controls, so it gets the page size.
-        .presentationSizing(.page)
+        // On iPad a sheet is otherwise a small fixed-size card. Pass 89
+        // (Apple Podcasts on iPad): Now Playing takes the whole window, as
+        // Apple's does, rather than a page-sized card over the sidebar.
+        // A phone keeps the system's page sizing (the sheet is the whole
+        // screen there anyway).
+        .presentationSizing(PlayerSheetSizing(wholeWindow: UIDevice.current.userInterfaceIdiom == .pad))
         .presentationDetents([.large])
         .fullScreenCover(isPresented: $fullScreenVideo) {
             FullScreenVideo(pictureInPictureActive: $pictureInPicture)
@@ -4148,4 +4177,17 @@ struct SystemVolumeSlider: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: MPVolumeView, context: Context) {}
+}
+
+/// Pass 89: on iPad, a sheet as large as the window allows (Now Playing over
+/// the whole window, as Apple Podcasts on iPad). On iPhone, the system's page
+/// sizing, as before.
+struct PlayerSheetSizing: PresentationSizing {
+    let wholeWindow: Bool
+
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        wholeWindow
+            ? ProposedViewSize(width: .infinity, height: .infinity)
+            : PagePresentationSizing.page.proposedSize(for: root, context: context)
+    }
 }

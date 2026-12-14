@@ -77,7 +77,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .watchName("Settings")
         // Pass 48: as Apple's tab roots — the large title on the bar's line.
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .tabRootTitle()
         .navigationDestination(for: SettingsGroup.self) { groupPage($0) }
         .amoledScreen()
         // The activity bar here too (pass 20).

@@ -3593,11 +3593,21 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         app.open(URL(string: "podskipper://play/demo-0-2")!)
         let playNow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play now'")).firstMatch
-        if playNow.waitForExistence(timeout: 3), playNow.isHittable { playNow.tap() }
+        if playNow.waitForExistence(timeout: 3), playNow.isHittable {
+            playNow.tap()
+            // Pass 89: a tap while the prompt's sheet is still animating away
+            // is dropped (iOS ignores touches mid-transition) or falls through
+            // to the page behind; the player stayed shut 3 runs in 3.
+            _ = playNow.waitForNonExistence(timeout: 5)
+            settle(timeout: 1)
+        }
         let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
         XCTAssertTrue(mini.waitForExistence(timeout: 8))
-        if !app.buttons["player.findAds"].firstMatch.exists { mini.tap() }
         let find = app.buttons["player.findAds"].firstMatch
+        // On the title (left third). Pass 89: a synthesized tap at the bar's
+        // centre — where the scrolling title meets Skip Back — left the player
+        // shut 5 runs in 5 (14 Dec; by hand it opens); the title opens it.
+        if !find.exists { mini.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap() }
         let smart = app.buttons["Smart Speed"].firstMatch
         XCTAssertTrue(find.waitForExistence(timeout: 5))
         XCTAssertTrue(smart.exists && smart.isHittable)
@@ -6553,6 +6563,72 @@ final class ScreenshotTests: XCTestCase {
         }
         print("A11Y-SUMMARY|\(total) issues, \(clipped) cut-short texts, on \(screens.count) screens: \(screens.joined(separator: ","))")
         XCTAssertEqual(total, 0, "Accessibility audit found \(total) issues (A11Y lines in the log).")
+    }
+
+    // MARK: Pass 89 — his iPad: one card lifts; the sidebar's Library
+
+    /// Touch and hold a Continue Playing card: the menu opens over that one
+    /// episode (his iPad, 14 Dec: the whole shelf lifted). On iPad the
+    /// sidebar has a Library section of its own pages (Apple Podcasts on
+    /// iPad). Screens in the attachments.
+    func testPass89CardMenuAndSidebar() throws {
+        app.launch()
+        dismissOnboarding()
+        settle(timeout: 3)
+        _ = tapTab("Home"); settle(timeout: 3)
+        let card = app.descendants(matching: .any)["home.continue.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 90), "Home shows no Continue Playing card.")
+        capture("p89-home")
+        card.press(forDuration: 1.2)
+        let remove = app.buttons["Remove from Continue Playing"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "The card's menu didn't open.")
+        settle(timeout: 1)
+        capture("p89-card-menu")
+        // The lifted preview is the card alone: it is no wider than a card
+        // and a half (the shelf row spans the screen).
+        let window = app.windows.firstMatch.frame
+        let previews = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'home.continue.preview'"))
+        if previews.firstMatch.exists {
+            XCTAssertLessThan(previews.firstMatch.frame.width, window.width * 0.6, "The lifted preview is as wide as the shelf.")
+        }
+        // Close the menu without choosing.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+        settle(timeout: 1)
+
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            // The sidebar's Library pages never reach the phone's tab bar
+            // (first build of Pass 89 grew a More tab that took Settings).
+            XCTAssertFalse(app.tabBars.buttons["More"].firstMatch.exists, "The tab bar has a More tab.")
+            XCTAssertTrue(app.tabBars.buttons["Settings"].firstMatch.exists, "Settings left the tab bar.")
+            return
+        }
+        // In landscape the sidebar is open by itself (portrait shows the top
+        // tab bar, where the Library is one tab).
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        settle(timeout: 3)
+        for page in ["Shows", "Downloaded", "Saved", "Latest Episodes"] {
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", page)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 4), "The sidebar has no \(page).")
+        }
+        capture("p89-sidebar")
+        if tapAnything("Downloaded") {
+            settle(timeout: 2)
+            XCTAssertTrue(app.navigationBars["Downloaded"].firstMatch.waitForExistence(timeout: 4)
+                          || app.staticTexts["Downloaded"].firstMatch.exists)
+            capture("p89-sidebar-downloaded")
+        }
+        XCTAssertTrue(tapAnything("Shows"), "No Shows in the sidebar.")
+        settle(timeout: 2); capture("p89-sidebar-shows")
+        // One tap on a cover opens the show, straight after the sidebar
+        // choice (in manual driving the first tap seemed to go nowhere).
+        let tile = app.buttons["ShowTile"].firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "The sidebar's Shows page has no covers.")
+        tile.tap()
+        XCTAssertTrue(app.buttons["Feed"].firstMatch.waitForExistence(timeout: 6)
+                      || app.staticTexts["All Episodes"].firstMatch.waitForExistence(timeout: 2),
+                      "One tap on a cover didn't open the show.")
+        capture("p89-sidebar-show")
     }
 
     // MARK: Pass 58 — Apple Podcasts 27.3 parity

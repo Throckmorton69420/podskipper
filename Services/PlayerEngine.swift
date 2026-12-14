@@ -595,6 +595,11 @@ final class PlayerEngine {
         if let previous = currentEpisode, previous !== episode {
             persistProgress(force: true)
             flushSession()
+            // Pass 89: moving on from an episode that stopped in its closing
+            // ads or credits (under a minute of listening left) finishes it,
+            // as reaching the end would have — it no longer lingers on Home's
+            // Continue Playing with "0m left".
+            if settings.markPlayedAtEnd, previous.isEssentiallyFinished { markFinished(previous) }
             saveLibrary()
         }
         currentChapter = nil
@@ -1742,15 +1747,7 @@ final class PlayerEngine {
         flushSession()
 
         let markPlayed = settings.markPlayedAtEnd || force
-        if markPlayed {
-            finished.isPlayed = true
-            finished.isNew = false
-            finished.isInQueue = false
-            finished.setPosition(0)
-            finished.lastPlayedAt = .now
-            CountsCache.invalidate(finished.podcast)
-            LibraryTotals.shared.invalidate()
-        }
+        if markPlayed { markFinished(finished) }
         ticker?.cancel()
 
         // A sleep timer set to "end of episode" stops here regardless of
@@ -1781,6 +1778,17 @@ final class PlayerEngine {
             load(next, autoplay: true)
         }
         if markPlayed { tidyFinished(finished) }
+    }
+
+    /// Played, out of Up Next, back to the start — what finishing an episode does.
+    private func markFinished(_ episode: Episode) {
+        episode.isPlayed = true
+        episode.isNew = false
+        episode.isInQueue = false
+        episode.setPosition(0)
+        episode.lastPlayedAt = .now
+        CountsCache.invalidate(episode.podcast)
+        LibraryTotals.shared.invalidate()
     }
 
     /// Honour "Remove Played Downloads", after the engine has either stopped

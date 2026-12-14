@@ -17,6 +17,7 @@ struct HomeView: View {
     init(active: Bool = true) { self.active = active }
 
     @Environment(\.modelContext) private var context
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var shelves = HomeShelves.shared
     @State private var inProgress: [Episode] = []
     @State private var latest: [Episode] = []
@@ -54,7 +55,9 @@ struct HomeView: View {
                         }
                     }
                     .scrollTargetLayout()
-                    .padding(.horizontal, Metrics.gutter)
+                    // The same margin as the section titles (`plainRow`): wider
+                    // on an iPad, so the first cover lines up under its title.
+                    .padding(.horizontal, sizeClass == .regular ? Metrics.gutterWide : Metrics.gutter)
                 }
                 .scrollTargetBehavior(.viewAligned)
                 .listRowInsets(EdgeInsets())
@@ -113,7 +116,7 @@ struct HomeView: View {
         }
         .navigationTitle("Home")
         .watchName("Home")
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .tabRootTitle()
         .amoledScreen()
         // Read when Home shows and again after any save that touched an
         // episode (debounced), from whichever context saved it — the pattern
@@ -184,8 +187,10 @@ private struct ContinueCard: View {
     let remove: () -> Void
     @Environment(AppSettings.self) private var settings
     @Environment(ProcessingPipeline.self) private var pipeline
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
-    private var side: CGFloat { UIScale.pt(150) }
+    /// Pass 89: bigger covers with an iPad's width, as Apple's shelves have.
+    private var side: CGFloat { UIScale.pt(sizeClass == .regular ? 196 : 150) }
     private var fraction: Double {
         let total = episode.duration > 0 ? episode.duration : episode.publishedDuration
         return total > 0 ? min(1, max(0, episode.playbackPosition / total)) : 0
@@ -223,13 +228,47 @@ private struct ContinueCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // Pass 89 (his iPad, 14 Dec): long-pressing a card lifted the whole
+        // shelf. The shelf is one row of Home's list, and a list lifts the
+        // row a menu was opened in; with a preview of its own the menu shows
+        // just this episode.
         .contextMenu {
             EpisodeMenuItems(episode: episode)
                 .environment(\.homeShelf, HomeShelfRemoval(title: "Remove from Continue Playing", action: remove))
+        } preview: {
+            ContinueCardPreview(episode: episode, side: UIScale.pt(220))
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(episode.title), \(episode.podcast?.title ?? ""), \(formatMinutes(episode.remainingSeconds)) left")
         .accessibilityIdentifier("home.continue.card")
+    }
+}
+
+/// What a Continue Playing card's menu shows above itself: the card, on
+/// its own.
+private struct ContinueCardPreview: View {
+    let episode: Episode
+    let side: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Artwork(url: episode.artworkURL ?? episode.podcast?.artworkURL, size: side)
+            Text(episode.podcast?.title ?? "")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Text(episode.title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(2)
+            Text("\(formatMinutes(episode.remainingSeconds)) left")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(width: side, alignment: .leading)
+        .padding(14)
+        .background(Theme.surface)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("home.continue.preview")
     }
 }
 
@@ -294,13 +333,17 @@ final class HomeShelves {
         defaults.set(raw, forKey: Self.key)
     }
 
-    /// Started (past the first half-minute), not finished, newest listen first.
+    /// Started (past the first half-minute), not finished — marked played, or
+    /// under a minute of listening left (`isEssentiallyFinished`) — newest
+    /// listen first.
     nonisolated static func continuePlaying(_ episodes: [Episode], removals: Removals, limit: Int = 12) -> [Episode] {
-        Array(episodes.filter { episode in
+        // Sorted first and filtered lazily, so the finished check (which can
+        // read an episode's ads) runs only until the shelf is full.
+        Array(episodes.sorted { listened($0) > listened($1) }.lazy.filter { episode in
             !episode.isPlayed && episode.playbackPosition >= 30
                 && !removals.isRemoved(guid: episode.guid, lastPlayedAt: episode.lastPlayedAt, from: .continuePlaying)
+                && !episode.isEssentiallyFinished
         }
-        .sorted { listened($0) > listened($1) }
         .prefix(limit))
     }
 

@@ -11,3 +11,8 @@ __pycache__/
 # macOS Finder metadata
 .DS_Store
 Packages/LlamaCPU/llama.xcframework/
+
+# Claude Code local settings, stop guard and marker (not shared)
+.claude/settings.local.json
+.claude/keep-working
+.claude/hooks/
