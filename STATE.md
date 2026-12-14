@@ -56,12 +56,21 @@ Evidence: phone export 2026-12-14T01:43Z (build e09d588, iOS 27.2.1, `build/p87/
 - **Stronger teachers (planned, compute-bound):** a 400M teacher covers ~1 epoch of the ~75k human-labelled windows per
   T4 session but labelling 48k eps with it is ~20 GPU-h — after S4's result, not before (A has ~23 h this week).
 - Kaggle: 409 on SaveKernel = kernel slug equal to its dataset slug → kernels renamed `p86-label5a/b`; pushed 13 Dec
-  21:2x. **Running:** `build/p87/after-label.sh` (PID 22764; log `build/p87/logs/after-label.log`; watchers
-  `logs/watch-lab5{a,b}.log`) → t5 caches → `ionisger/p86-s4-data` → S4 session 1 (`logs/watch-s4-1.log`).
-  Check: `tail -2 build/p87/logs/watch-lab5*.log build/p87/logs/after-label.log`.
+  21:2x; both COMPLETE by 14 Dec. The 13 Dec chain (PID 22764) died with its shell before they finished (nohup isn't
+  enough — use `Tools/ReaderData/detach.py`). **Running (14 Dec 04:07 EST):** `build/p87/after-label2.sh` (detached;
+  log `build/p87/logs/after-label2.log`, PID in `.pid`): outputs downloaded (SSD `p86/labout`), soft-t5 5,996 files →
+  t5 caches → `ionisger/p86-s4-data` → S4 session 1 on B, then it watches S4 (output SSD `p86/s4out1`).
+  Check: `tail -3 build/p87/logs/after-label2.log`.
+- **T400 teacher (Account A, pushed 14 Dec 04:36 EST; smoke ✓ on Mac CPU; rule `build/p87/PREREG-t400.md`):** `build/p87/kaggle/t400/t400.py` = s4.py with Ettin-400M from base on
+  exactly e150's corpus (75,041 windows, 2×T4, grad checkpointing, epochs sized by probe ≤ 1.5), predicts the 941 v9
+  eps → compare with e150 (PR 99.364) and S3b (99.425) via `build/p85/diag.py` before it labels anything. Same
+  tokenizer as 68m/150m (sha 9fd55248d51d3397). Inputs `throck/p84-s2-base` + `throck/p87-t400-code`.
+  Watcher (detached): `build/p87/logs/watch-t400.log` → SSD `p85/t400out/throck` (diag.py registers it as `t400`).
+- **S4 driver (detached, `build/p87/s4-next.sh`, log `logs/s4-next.log`):** session n ends with s4.ckpt → uploads
+  `ionisger/p86-s4-ckpt<n>`, attaches it, pushes session n+1 (B quota: lab5b used 5.0 h, ~25 h left); on s4.pt →
+  links SSD `p85/s4out/ionisger`, runs `build/p85/cand-eval.sh s4 ionisger` + his 11 (reported only).
 - **Pushed 14 Dec:** code beb82eb (incl. acea500) → IPA run 49221873288 ✓ (05:45–06:01 UTC); docs 897efa6 on top.
-  Phone not yet checked. **Waiting on Kaggle:** lab5a RUNNING (A, since 21:23), lab5b RUNNING (B, since 23:03), ~7 h each; then the chain
-  (PID 22764) builds t5 caches and pushes S4 session 1 on B. Next pass: S4 → cand-eval → judge → Amendment C vs S3b, Hard.
+  Phone not yet checked. **Next:** S4 (after-label2 chain) and T400 → diag.py separation vs S3b/e150 → cand-eval → Amendment C, Hard.
 
 ## Open-items reconciliation (13 Dec; STATE + TASKS + REQUEST-CATALOG + FINISH-PLAN)
 - **Done (verified in code/tests):** Pass 76 removal crash fix (UI test ✓ again 13 Dec); route/format resume (Pass 87,
@@ -71,7 +80,7 @@ Evidence: phone export 2026-12-14T01:43Z (build e09d588, iOS 27.2.1, `build/p87/
   superseded by Passes 79–87 (labels merged, Ettin shipped, Gemma banned on the Mac) — kept for history only.
 - **Suboptimal habits to stop:** tuning on <6 % of the corpus; single-episode benches as gates (Amendment C);
   shipping without a phone diagnostics read-back; detached chains with no failure watch (after-reset.sh died on a 409
-  for a day); writing UI tests that full-swipe (runs the action) or trust `tapTab("Home")` to pop a pushed page.
+  for a day; after-label.sh 13 Dec started with `nohup … &` from the agent's shell died with it → always `detach.py`); writing UI tests that full-swipe (runs the action) or trust `tapTab("Home")` to pop a pushed page.
 
 ## Verified (command → result)
 - Pass 76–80 detail (finalv4, P77 stage 2, P78 probe E, P79 E1/keyword FPs, P80 onset gate): HANDOFF §1z12–§1z16.
