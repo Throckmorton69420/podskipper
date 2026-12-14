@@ -47,10 +47,20 @@ Evidence: phone export 2026-12-14T01:43Z (build e09d588, iOS 27.2.1, `build/p87/
 - **Hard v6 93 (S3b @ 0.00) diagnosed:** the cut joins Hushwell's close (lines 290–294) to the Tallyline spot (303–306)
   across 7 show lines (Tucson Q&A, ~1004–1025 s) that S3b scores 0.35–0.67 ad; τ 10 bridges ≤ 2τ of weak evidence.
   Separation, not scoring. M2 candidates: S4 (more data) and a pre-registered decoder gap guard, both on eval v9.
+- **M2 decoder gap guard — not shipped** (`build/p87/PREREG-gap.md`, written before its v9 numbers): Hard v6 93 → 98
+  with G 15 s, but eval v9 (941 eps) G15 − G0 cost +0.21 [−0.26, +0.87], heard +0.26, cut −0.02 → §1 fails; G25
+  +0.06 [−0.28, +0.44], Hard 93. Lab knob in code 2nd Pass 87 commit (default 0); unit 810 run: 809 + 1 test-arithmetic
+  fix, focused rerun 18/0; device ✓. The
+  bridged-Q&A pattern is rare in real episodes; the guard un-cuts real reads. Knob `LAB_SPANGAP` stays lab-only.
+  **Hard v6 > 97 is not restored**; the lever is separation (S4), not the decoder or the operating point.
+- **Stronger teachers (planned, compute-bound):** a 400M teacher covers ~1 epoch of the ~75k human-labelled windows per
+  T4 session but labelling 48k eps with it is ~20 GPU-h — after S4's result, not before (A has ~23 h this week).
 - Kaggle: 409 on SaveKernel = kernel slug equal to its dataset slug → kernels renamed `p86-label5a/b`; pushed 13 Dec
   21:2x. **Running:** `build/p87/after-label.sh` (PID 22764; log `build/p87/logs/after-label.log`; watchers
   `logs/watch-lab5{a,b}.log`) → t5 caches → `ionisger/p86-s4-data` → S4 session 1 (`logs/watch-s4-1.log`).
   Check: `tail -2 build/p87/logs/watch-lab5*.log build/p87/logs/after-label.log`.
+- **Waiting on him:** a new GitHub token (both push routes refused 13 Dec 23:xx), then push acea500 + the lab-knob
+  commit alone, docs after; IPA run follows. **Waiting on Kaggle:** lab5a RUNNING (A), lab5b QUEUED (B), then S4.
 
 ## Open-items reconciliation (13 Dec; STATE + TASKS + REQUEST-CATALOG + FINISH-PLAN)
 - **Done (verified in code/tests):** Pass 76 removal crash fix (UI test ✓ again 13 Dec); route/format resume (Pass 87,
