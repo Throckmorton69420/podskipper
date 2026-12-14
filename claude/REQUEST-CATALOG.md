@@ -1,12 +1,23 @@
 # PodSkipper — Current Request Catalog
 
-Updated **13 December 2026** (Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **14 December 2026** (Pass 88; Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 88 overlay (14 December 2026): his Pass 88 brief — unblock Kaggle, on-device headroom, whole SPoRC, separation vs cutoff
+
+Source: his Pass 88 message. Evidence: HANDOFF §1z24; STATE.md "Pass 88"; `build/p88/README.md`.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X88-01 | **Kaggle A and B running, not queued; watchers detached** | X87-04 | **L:** A T400 RUNNING after delete + fresh push; B S4 still QUEUED (B-specific) → inputs mirrored to A, `after-t400.sh` moves S4 there. **PARTIAL** (B) |
+| X88-02 | **Core ML / Neural Engine + quantization proxy; iPhone ReaderPacing headroom** | X87-01 | **L:** `build/p88/ane/RESULTS.md` (68M/150M/400M × fp16/fp16band/int8/int4 × CPU/GPU/NE): NE ~0 CPU-s at every size; 400M band 0.63 s/window; fp16 only. **P: OPEN** (phone timing of a Core ML build) |
+| X88-03 | **Use the whole SPoRC corpus (stage 1)** | X86-03 | **I/T/L:** 408,889-episode plan, all shards building, Mac Core ML labeller (1.44 s/ep, both teachers) running + Kaggle `lab6.sh` on a shared ledger; `test_stage1.py` 44 checks pass. **OPEN** (labelling, S5 training) |
+| X88-04 | **Intrinsic discrimination before the cutoff** | X86-01, X87-05 | **L:** `build/p87/discrim-v9.md`; S3b best separation; b plateau −0.5…+0.25; Hard v6 is a cutoff artefact. **DONE** (analysis) |
 
 ## Pass 87 overlay (13 December 2026): his Pass 87 brief — stability, playback, swipes first; then the Reader
 

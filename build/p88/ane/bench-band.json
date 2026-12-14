@@ -1,0 +1,100 @@
+[
+ {
+  "pkg": "68m/fp16band.mlpackage",
+  "cu": "CPU_ONLY",
+  "wall_s": 0.1778,
+  "cpu_s": 0.4383,
+  "first_s": 1.26,
+  "peak_mb": 709,
+  "pkg_mb": 132,
+  "min_cos": 0.99819,
+  "mean_cos": 0.999993,
+  "max_dh": 4.7503,
+  "plan": null,
+  "size": "68m",
+  "quant": "fp16band"
+ },
+ {
+  "pkg": "68m/fp16band.mlpackage",
+  "cu": "CPU_AND_GPU",
+  "wall_s": 0.0861,
+  "cpu_s": 0.0135,
+  "first_s": 2.03,
+  "peak_mb": 764,
+  "pkg_mb": 132,
+  "min_cos": 0.99969,
+  "mean_cos": 1.0,
+  "max_dh": 1.5937,
+  "plan": null,
+  "size": "68m",
+  "quant": "fp16band"
+ },
+ {
+  "pkg": "68m/fp16band.mlpackage",
+  "cu": "CPU_AND_NE",
+  "wall_s": 0.1683,
+  "cpu_s": 0.002,
+  "first_s": 71.87,
+  "peak_mb": 582,
+  "pkg_mb": 132,
+  "min_cos": 0.99934,
+  "mean_cos": 0.999999,
+  "max_dh": 2.2032,
+  "plan": {
+   "ops": 982,
+   "ne_ops": 972,
+   "ne_cost_share": 0.9857
+  },
+  "size": "68m",
+  "quant": "fp16band"
+ },
+ {
+  "pkg": "400m/fp16band.mlpackage",
+  "cu": "CPU_ONLY",
+  "wall_s": 0.9059,
+  "cpu_s": 1.763,
+  "first_s": 12.01,
+  "peak_mb": 1700,
+  "pkg_mb": 755,
+  "min_cos": -0.35303,
+  "mean_cos": 0.998875,
+  "max_dh": 43.6743,
+  "plan": null,
+  "size": "400m",
+  "quant": "fp16band"
+ },
+ {
+  "pkg": "400m/fp16band.mlpackage",
+  "cu": "CPU_AND_GPU",
+  "wall_s": 0.4644,
+  "cpu_s": 0.0275,
+  "first_s": 7.57,
+  "peak_mb": 2015,
+  "pkg_mb": 755,
+  "min_cos": 0.99823,
+  "mean_cos": 0.999996,
+  "max_dh": 1.2333,
+  "plan": null,
+  "size": "400m",
+  "quant": "fp16band"
+ },
+ {
+  "pkg": "400m/fp16band.mlpackage",
+  "cu": "CPU_AND_NE",
+  "wall_s": 0.6256,
+  "cpu_s": 0.0032,
+  "first_s": 326.21,
+  "peak_mb": 1216,
+  "pkg_mb": 755,
+  "min_cos": -0.27541,
+  "mean_cos": 0.998544,
+  "max_dh": 44.428,
+  "plan": {
+   "ops": 1444,
+   "ne_ops": 1434,
+   "ne_cost_share": 0.9917
+  },
+  "size": "400m",
+  "quant": "fp16band"
+ }
+]

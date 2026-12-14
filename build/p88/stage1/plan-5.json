@@ -1,0 +1,123 @@
+{
+ "filters": {
+  "english 10 min\u20134 h \u226580 sentences": 523683,
+  "turns part on the drive": 523683,
+  "not used before (110,928 used)": 412755,
+  "not his shows / titles": 412473,
+  "not an eval v8/v9 or P76 val show": 412473
+ },
+ "per_show_cap": 40,
+ "per_show_per_tranche": 4,
+ "tranche_size": 24000,
+ "episodes": 408889,
+ "shows": 135417,
+ "hours": 274592,
+ "tranches": {
+  "1": {
+   "NOCUE": 14081,
+   "CUE": 9919
+  },
+  "2": {
+   "NOCUE": 20810,
+   "CUE": 3190
+  },
+  "3": {
+   "NOCUE": 22534,
+   "CUE": 1466
+  },
+  "4": {
+   "NOCUE": 23109,
+   "CUE": 891
+  },
+  "5": {
+   "NOCUE": 23405,
+   "CUE": 595
+  },
+  "6": {
+   "NOCUE": 23571,
+   "CUE": 429
+  },
+  "7": {
+   "NOCUE": 23683,
+   "CUE": 317
+  },
+  "8": {
+   "NOCUE": 23784,
+   "CUE": 216
+  },
+  "9": {
+   "NOCUE": 23843,
+   "CUE": 157
+  },
+  "10": {
+   "NOCUE": 23878,
+   "CUE": 122
+  },
+  "11": {
+   "NOCUE": 23987,
+   "CUE": 13
+  },
+  "12": {
+   "NOCUE": 24000
+  },
+  "13": {
+   "NOCUE": 24000
+  },
+  "14": {
+   "NOCUE": 24000
+  },
+  "15": {
+   "NOCUE": 24000
+  },
+  "16": {
+   "NOCUE": 24000
+  },
+  "17": {
+   "NOCUE": 13845
+  },
+  "18": {
+   "NOCUE": 4691
+  },
+  "19": {
+   "NOCUE": 2468
+  },
+  "20": {
+   "NOCUE": 1547
+  },
+  "21": {
+   "NOCUE": 959
+  },
+  "22": {
+   "NOCUE": 645
+  },
+  "23": {
+   "NOCUE": 401
+  },
+  "24": {
+   "NOCUE": 254
+  },
+  "25": {
+   "NOCUE": 79
+  }
+ },
+ "genres": {
+  "Religion": 76833,
+  "Business": 52552,
+  "Society & Culture": 52185,
+  "Education": 37324,
+  "Sports": 30179,
+  "Comedy": 27229,
+  "Arts": 24791,
+  "News": 20842,
+  "Health & Fitness": 19408,
+  "Other": 18925,
+  "TV & Film": 17315,
+  "Leisure": 14108,
+  "Kids & Family": 4272,
+  "Technology": 4253,
+  "Music": 3320,
+  "History": 2005,
+  "Science": 1992,
+  "True Crime": 1356
+ }
+}

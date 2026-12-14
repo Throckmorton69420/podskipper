@@ -7,7 +7,7 @@
 #   FETCHERS=3 TRANSCRIBERS=4 LIMIT=0 ...         workers; LIMIT>0 stops fetching after that many new episodes
 #   TX_AFTER_LOCK=<dir>   (Pass 67) transcribers wait while that lock folder exists (a training run holds
 #                         build/p65/reader_run.lock), so fetching starts at once and transcription after training
-#   PACE=<seconds>        (Pass 67) wait between one worker's downloads (default 2)
+#   PACE=<seconds>        (Pass 67) wait between one worker's downloads (default 4)
 #   STOP_AFTER_LABEL=1    (Pass 67) stop once episodes.json is written (no stage 1 / recipe / steps; sb66)
 #   COOKIES=<file>        (Pass 67) a Netscape cookies.txt he exported from his own browser, passed to yt-dlp
 #                         (YouTube refused this Mac with "Sign in to confirm you're not a bot", 17 Nov). The script
@@ -62,7 +62,7 @@ fetch_worker() {   # $1 = worker, of $FETCHERS
     [ -f "audio/$v.m4a" ] && continue
     [ ${#logs} -gt 0 ] && grep -q "^FAILED $v" $logs && continue
     rm -f raw/$v.*
-    if ~/Developer/pk-ml/bin/yt-dlp -q --no-progress --no-playlist --sleep-requests 1 $CK \
+    if ~/Developer/pk-ml/bin/yt-dlp -q --no-progress --no-playlist --sleep-requests 1 --extractor-args "youtube:player_js_variant=tv" $CK \
         -f "bestaudio[ext=m4a][abr<=80]/worstaudio[ext=m4a]/worstaudio" -o "raw/$v.%(ext)s" -- "$v" 2>>logs/fetch.err; then
       local raw=(raw/$v.*); f=${raw[1]:-}
       [ -n "$f" ] || { echo "FAILED $v (no file)"; continue; }
@@ -70,7 +70,7 @@ fetch_worker() {   # $1 = worker, of $FETCHERS
       else ffmpeg -nostdin -loglevel error -y -i "$f" -t 5400 -vn -ac 1 -c:a aac -b:a 64k "audio/$v.tmp.m4a"; fi \
         && mv "audio/$v.tmp.m4a" "audio/$v.m4a" && echo "got $v $(date +%T)"
       rm -f "$f"
-      sleep ${PACE:-2}   # paced: one worker asks YouTube at most every few seconds (Pass 67: PACE=<s>; with cookies,
+      sleep ${PACE:-4}   # paced: one worker asks YouTube at most every few seconds (Pass 67: PACE=<s>; with cookies,
                          # 3 workers at 2 s got 728 episodes in 1.8 h before the bot check came back, 18 Nov)
     else
       echo "FAILED $v"

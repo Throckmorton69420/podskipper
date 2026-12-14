@@ -4,6 +4,28 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z24. Pass 88 (14 Dec; his Pass 88 brief: unblock Kaggle A/B, Core ML/ANE + quantization headroom, whole-SPoRC pipeline, separation vs cutoff)
+- **Source:** his Pass 88 message. Working dir `build/p88/` (README = the full account); table `build/p87/discrim-v9.md`.
+- **Kaggle:** delete + fresh push started A's T400 in 5 min after 8 h QUEUED; B's S4 stayed QUEUED (B-specific, quota
+  fine per `kaggle quota`). S4's B-only inputs mirrored to A; `build/p88/kaggle/after-t400.sh` moves S4 to A when T400
+  ends if B still hasn't started, else A labels stage-1 shards. TPU v5e-8 quota (20 h/wk/account) found unused; smoke
+  kernel `throck/p88-tpu1` queued. P100 retired (server runs T4).
+- **Separation vs cutoff:** `build/p87/discrim.py` (show-cluster bootstrap ×500, 941 eps): S3b leads every
+  threshold-free measure; cross-fitted cost order = separation order; S3b cost flat b −0.5…+0.25; Hard v6 tracks the
+  cutoff (98 only at b 1.0, +0.71 s/h), not separation. Fixed `build/p85/diag.py`'s sign-flipped per-b rows.
+- **Stage 1:** the drive has SPoRC turns for ~695 k episodes (not full transcripts or acoustics — the brief's 1.12 M is
+  the catalog). `build/p88/stage1/plan.py` plans all 408,889 unused usable episodes (25 tranches, ≥ ⅓ no-cue);
+  `build-all.sh` builds + leak-audits all 75 shards (detached); Mac labeller (`label_mac.py`, MPS fp32, 6.4 s/ep,
+  T4 parity 0.009) and Kaggle `lab6.sh` share a shard ledger. `build/p88/test_stage1.py` caught two show-cap bugs
+  before anything was labelled. Acoustics deliberately not downloaded (not computable on the phone; P74/75 AUC ~0.57).
+- **On-device:** `build/p88/ane/RESULTS.md` — Core ML fp16 on the Neural Engine runs the encoder with ~0 CPU time at
+  every size (68M 0.256 s/window → 0.168 with exact band-aware attention; 150M 0.481; 400M 0.928 → 0.626; ~0.003
+  CPU-s; peak 0.6–1.2 GB), so `ReaderPacing`'s CPU budget stops binding. int8/int4 weights gave no speed and broke
+  agreement → fp16. Size is affordable; separation is the gate. Phone timing of a Core ML Reader build is still
+  open. No app code changed this pass.
+- **Mac labeller:** `build/p88/stage1/label_cm.py` (encoder on Core ML: e150 on the GPU + S3b on the Neural Engine)
+  labels both teachers at 1.44 s/ep vs MPS 2.68 s/ep on the same episodes (max |Δp| 0.0046); `label-loop.sh` runs it.
+
 ## 1z23. Pass 87 (13 Dec; his Pass 87 brief: fix the phone's kills, playback and swipe glitch first, ship in two milestones)
 - **Source:** his diagnostics export 2026-12-14T01:43Z (e09d588, iOS 27.2.1, iPhone17,1) + results export; working
   dir `build/p87/` (phone copy, stack printer, logs). Detail and evidence in STATE.md "Pass 87".

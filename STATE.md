@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-13, Pass 87: M1 stability/playback/rows fixes; S4 labelling on Kaggle)
+# STATE — PodSkipper (updated 2026-12-14, Pass 88: Kaggle unblocked, Core ML headroom, whole-SPoRC stage 1, separation table)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -20,6 +20,34 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
    detector reads it (`FalseAlarmGuard` + reason-aware memory/learner/prompts). Code **3ac75fa** pushed; IPA run 46699217478 success (latest release 1 Dec 17:29 UTC); not phone-checked.
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
+
+## Pass 88 (14 Dec) — compute unblocked, on-device headroom, whole-SPoRC stage 1 (`build/p88/README.md`)
+- **Kaggle:** T400 + S4 sat QUEUED 8 h (the 09:26 "kernels.get denied" = CLI OAuth refresh, not the queue; quota fine: `kaggle quota`). Deleted +
+  fresh push 12:41 → **A `throck/p87-t400` RUNNING 12:46** (watch `build/p87/logs/watch-t400.log`); **B `p86-s4`
+  still QUEUED** (B-specific again; its watcher + `s4-next.sh` still armed). S4's B-only inputs mirrored to A
+  (`build/p88/logs/upload-s4-to-a.log`). `build/p88/kaggle/after-t400.sh` (detached, log `build/p88/logs/after-t400.log`):
+  when T400 leaves A → S4 on A if B still queued (`s4-chain.sh`; notifies him to cancel B's copy if both start), else
+  A labels stage-1 shards (`lab6.sh`). P100 is retired (runs T4). **TPU v5e-8, 20 h/wk/account, unused:** smoke
+  `throck/p88-tpu1` queued (watch `build/p88/logs/watch-tpu1.log` → SSD `p88/tpu1out`).
+- **Separation vs cutoff** (`build/p87/discrim.py` → `build/p87/discrim-v9.md`): S3b best on every threshold-free
+  measure (PR 99.43, pAUC≤1% 98.97, Sens 98.35 @ Spec 99.5, LR+ 197 / LR− 0.017); xfit cost order = separation order
+  (S3b 8.83 … student 10.47 s/h). S3b's cost is flat over b −0.5…+0.25; Hard v6 98 only at b 1.0 (+0.71 s/h) — a
+  cutoff artefact. `diag.py`'s per-b rows were sign-flipped (fixed; ROC/PR unaffected). Lever = separation (data, teacher).
+- **Stage 1 (whole SPoRC):** on the drive = turns text 106/127 parts (~695 k eps); full transcripts + acoustics NOT
+  downloaded (acoustics deliberately skipped: per-turn diarized MFCCs aren't computable on the phone; P74/75 audio
+  side features AUC 0.56–0.58). Plan `build/p88/stage1/plan.py` → 408,889 unused eps (274,592 h, 135k shows), 25
+  tranches, ≥ ⅓ no-cue negatives. `build-all.sh` (detached, `build/p88/logs/build-all.log`, ~2 min/shard × 75) →
+  SSD `p88/{t6,kdata}`. Labellers share `build/p88/stage1/ledger`: Mac `label-loop.sh` → `label_cm.py` (Core ML:
+  e150 GPU + S3b Neural Engine in parallel, 1.44 s/ep, vs MPS max |Δp| 0.0046) and Kaggle `lab6.sh`. Checks
+  `build/p88/test_stage1.py` (44 checks pass; caught + fixed 2 show-cap bugs pre-label).
+- **On-device headroom** (`build/p88/ane/RESULTS.md`, M1 Pro proxy): Neural Engine fp16 per window 68M 0.256 s
+  (band attn 0.168), 150M 0.481, 400M 0.928 (0.626), CPU ~0.003 s at every size → CPU pacing stops binding; peak
+  0.6–1.2 GB. int8/int4 no faster and break agreement → fp16 + band attention. First-load NE compile 39–326 s.
+  Size is affordable; separation is the gate (e150 ≯ S3b). **Open:** time a Core ML Reader build on the phone.
+- **Running (14 Dec 14:30; PIDs label-loop 31192, build-all 27705, after-t400 27976, tpu1 watcher 27477):** check with `tail -3 build/p88/logs/{build-all,label-mac,after-t400,watch-tpu1}.log
+  build/p87/logs/watch-t400.log`. build-all (≈1 min/shard, 75 shards); label-loop (≈2.4 h/shard; ledger
+  `build/p88/stage1/ledger`, output SSD `p88/labout/mac`); A `p87-t400` RUNNING (~00:00 15 Dec end) → `after-t400.sh`
+  moves S4 to A if B's `p86-s4` still QUEUED (B watcher PID 13470 + `s4-next.sh` 14487); A `p88-tpu1` QUEUED.
 
 ## Pass 87 (13 Dec) — Milestone 1 (stability, playback, rows); Milestone 2 started (`build/p87/`)
 Evidence: phone export 2026-12-14T01:43Z (build e09d588, iOS 27.2.1, `build/p87/phone/diag.json`).
@@ -159,7 +187,7 @@ Evidence: phone export 2026-12-14T01:43Z (build e09d588, iOS 27.2.1, `build/p87/
 - Route 2 audio side features: AUC 0.56 in sample (P74), 0.58 out of sample (P75).
 - SPoRC + SponsorBlock title joins: 38 episodes (P65). A local 4B teacher: 64.5 vs Reader 91.8 (P65).
 - Simulator can't run 27.3 binaries (arm64e). coreai-build crashes for the Neural Engine; compile for the GPU.
-- Kaggle: Quick Save in the web UI hides runs from the CLI; a stuck QUEUED usually means capacity — wait.
+- Kaggle: Quick Save in the web UI hides runs from the CLI. A stuck QUEUED: check `kaggle quota`; delete + fresh push (A ran in 5 min, 14 Dec); B stalls alone (27 Nov, 14 Dec) → mirror inputs to A.
 - UI tests: `swipeRight` on a list row is the back gesture (P76); grow hero touch areas with `contentShape` insets (P76).
 - Don't score a new reader at the detector's finalv4-tuned threshold: calibrate b_show on held-out val shows (P77).
 - Long-window MPS training (P78): fp16 autocast gives no speed on M1 (memory only); grad-ckpt costs +60 %; the corpus as
