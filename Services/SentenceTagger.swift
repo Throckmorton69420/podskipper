@@ -1196,6 +1196,7 @@ enum ReaderPacing {
         if seconds > 0 { Thread.sleep(forTimeInterval: seconds) }
     }
 
+    #if canImport(UIKit)
     /// Follows the app on and off screen. Called once at launch.
     @MainActor static func start() {
         let center = NotificationCenter.default
@@ -1213,4 +1214,5 @@ enum ReaderPacing {
     @MainActor static func refresh() {
         paced = UIApplication.shared.applicationState != .active && !OvernightWindow.allowsFullSpeed
     }
+    #endif
 }

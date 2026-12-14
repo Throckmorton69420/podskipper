@@ -73,3 +73,36 @@ final class Pass87SystemAudioTests: XCTestCase {
         XCTAssertLessThanOrEqual(P.resumeRetryDelays.reduce(0, +), 5)
     }
 }
+
+/// Pass 87: the decoder's gap guard (`Tuning.spanGapSeconds`): a long unsure stretch inside a decoded break is the
+/// show between two reads (Hard v6's Tucson questions, 35–67 % ad, bridged by τ 10).
+final class Pass87GapGuardTests: XCTestCase {
+    private func sentences(_ n: Int) -> [Sentence] {
+        (0..<n).map { Sentence(text: "line \($0)", start: Double($0) * 3, end: Double($0) * 3 + 2.5) }
+    }
+    private let ad = [0.01, 0.99, 0, 0, 0, 0]
+    private let unsure = [0.45, 0.55, 0, 0, 0, 0]
+
+    private func decoded(gap: Double, unsureLines: Int) -> [ClosedRange<Int>] {
+        let saved = SegmentDetector.tuning
+        defer { SegmentDetector.tuning = saved }
+        SegmentDetector.tuning.spanGapSeconds = gap
+        let tag = Array(repeating: ad, count: 6) + Array(repeating: unsure, count: unsureLines) + Array(repeating: ad, count: 6)
+        var log: [String] = []
+        return SegmentDetector.spanDecoded([], sentences: sentences(tag.count), tag: tag, tau: 10, log: &log)
+            .map { $0.firstSentence...$0.lastSentence }
+    }
+
+    func testOffByDefaultAndTheStretchIsBridged() {
+        XCTAssertEqual(SegmentDetector.Tuning().spanGapSeconds, 0)
+        XCTAssertEqual(decoded(gap: 0, unsureLines: 7), [0...18])
+    }
+
+    func testALongUnsureStretchSplitsTheBreak() {
+        XCTAssertEqual(decoded(gap: 15, unsureLines: 7), [0...5, 13...18])     // 20.5 s of 55 %
+    }
+
+    func testAShortOneStaysInside() {
+        XCTAssertEqual(decoded(gap: 15, unsureLines: 4), [0...15])             // 11.5 s: one break, 16 lines
+    }
+}

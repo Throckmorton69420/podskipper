@@ -274,6 +274,12 @@ actor SegmentDetector {
         /// …each sentence's evidence counts at least this many seconds' worth: short banter lines between two reads
         /// (Hard v6: eight 2–3 s lines the Reader holds at 70–89 % show) end a break as surely as long ones.
         var spanMinSeconds: Double = 5
+        /// Pass 87 (lab, off until eval v9 says otherwise): inside a decoded break, a run of sentences the Reader holds
+        /// below `spanGapBelow` promotion for at least this many seconds is the show between two reads, not part of
+        /// one (Hard v6: seven lines of Tucson Q&A at 35–67 % between Hushwell's close and a produced spot, bridged
+        /// because τ 10 outweighs 20 s of weak evidence). 0: off.
+        var spanGapSeconds: Double = 0
+        var spanGapBelow: Double = 0.7
     }
 
     /// The reader's probabilities (`SentenceTagger.labels` order) for the
@@ -3672,6 +3678,23 @@ actor SegmentDetector {
             return kept.contains { $0.start <= middle && middle <= $0.end }
         }
         func promo(_ i: Int) -> Double { tag[i].count > 3 ? tag[i][1] + tag[i][3] : 0 }
+        /// A break without its long unsure stretches (`Tuning.spanGapSeconds`); the pieces either side stay breaks.
+        func splitAtGaps(_ piece: ClosedRange<Int>) -> [ClosedRange<Int>] {
+            var out: [ClosedRange<Int>] = []
+            var start = piece.lowerBound, i = piece.lowerBound
+            while i <= piece.upperBound {
+                guard promo(i) < tuning.spanGapBelow else { i += 1; continue }
+                var j = i
+                while j + 1 <= piece.upperBound, promo(j + 1) < tuning.spanGapBelow { j += 1 }
+                if sentences[j].end - sentences[i].start >= tuning.spanGapSeconds {
+                    if i > start { out.append(start...(i - 1)) }
+                    start = j + 1
+                }
+                i = j + 1
+            }
+            if start <= piece.upperBound { out.append(start...piece.upperBound) }
+            return out
+        }
         var decoded: [SegmentFinding] = []
         for range in decodeBreaks(promotionEvidence(sentences, tag: tag, minSeconds: tuning.spanMinSeconds), tau: tau) {
             var pieces: [ClosedRange<Int>] = []
@@ -3682,6 +3705,7 @@ actor SegmentDetector {
                 } else if first == nil { first = i }
             }
             if let f = first { pieces.append(f...range.upperBound) }
+            if tuning.spanGapSeconds > 0 { pieces = pieces.flatMap { splitAtGaps($0) } }
             for piece in pieces {
                 let ad = piece.reduce(0.0) { $0 + tag[$1][1] }, other = piece.reduce(0.0) { $0 + (tag[$1].count > 3 ? tag[$1][3] : 0) }
                 let mean = piece.reduce(0.0) { $0 + promo($1) } / Double(piece.count)
