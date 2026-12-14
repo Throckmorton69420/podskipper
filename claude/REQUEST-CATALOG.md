@@ -1,12 +1,24 @@
 # PodSkipper — Current Request Catalog
 
-Updated **9 December 2026** (Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **13 December 2026** (Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 87 overlay (13 December 2026): his Pass 87 brief — stability, playback, swipes first; then the Reader
+
+Source: his Pass 87 message and his 13 Dec diagnostics export. Evidence: HANDOFF §1z23; STATE.md "Pass 87".
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X87-01 | **No background kills / CPU / disk exceptions while listening** | — | **I/T:** ReaderPacing, CPUBudget.yield, sync ledger fix (acea500); unit 807/0/3; device ✓. **S: BLOCKED** (GitHub token refused). **P: OPEN** (next export) |
+| X87-02 | **Playback survives route and sample-rate changes** | X76 | **I/T:** SystemAudioPolicy + resume retries (acea500); `Pass87SystemAudioTests`. **S: BLOCKED. P: OPEN** |
+| X87-03 | **Swiped rows stay whole (Home, Up Next, show pages)** | X76 | **T:** UI test passes on old and new code (not reproduced); hardening shipped (ListIdentity, no row-wide animation). **P: OPEN** (his recording if it recurs) |
+| X87-04 | **Fix the Kaggle push bug; run bounded jobs on both accounts** | X86-03 | **I/L:** 409 = slug clash, kernels renamed; lab5a/b running → S4 chain armed |
+| X87-05 | **Beyond Ettin-68M: separation first, Hard v6 back above 97** | X86-02/03 | **L (in progress):** Hard 93 diagnosed (bridged Tucson Q&A, 7 show lines); S4 + decoder gap guard to be judged on eval v9 (Amendment C). **OPEN** |
 
 ## Pass 86 overlay (10 December 2026): his follow-up — no small-sample gates, separation first, scale the data
 

@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-10, Pass 86: Reader S3b shipped in e09d588; S4 scale-up prepared)
+# STATE — PodSkipper (updated 2026-12-13, Pass 87: M1 stability/playback/rows fixes; S4 labelling on Kaggle)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -20,6 +20,47 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
    detector reads it (`FalseAlarmGuard` + reason-aware memory/learner/prompts). Code **3ac75fa** pushed; IPA run 46699217478 success (latest release 1 Dec 17:29 UTC); not phone-checked.
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
+
+## Pass 87 (13 Dec) — Milestone 1 (stability, playback, rows); Milestone 2 started (`build/p87/`)
+Evidence: phone export 2026-12-14T01:43Z (build e09d588, iOS 27.2.1, `build/p87/phone/diag.json`).
+- **Background kills.** Peak memory 4.85 GB (12/13 Dec) and 4.10 GB (8/9 Dec); 31 background memory-pressure exits
+  7–12 Dec; 2 CPU-limit exits; cpuException stacks = Reader BLAS (90 s CPU per ~100–180 s) and the CPU LLM reading
+  while an episode played off screen. Fix: `ReaderPacing` (Reader keeps ≤ 40 % of one core's time off screen unless
+  the overnight charger window is open); the CPU LLM (`CPUBudget.yield`) stops and waits while an episode plays and
+  PodSkipper isn't on screen; `catchUpModelReads` off screen only when nothing plays.
+- **Disk writes (1,074 MB on 12 Dec, `CloudSync.record` ← `syncRecords`).** The ledger dropped "found ads" entries it
+  had just applied (`tombstones: false` kinds), so every sync re-applied 23–56 records ("received … ads found on
+  another device" ×420 in 8 days). Fix: keep the ledger entry; the applier skips identical segments.
+  Test `testFoundAdsApplyOnceNotEverySync`.
+- **Playback after route / format changes.** 77 "engine stopped by iOS: output format changed", 15 restarts; the stuck
+  cases were a `.routeDisconnected` interruption that iOS never ends (left `.interrupted(false)` for good) and the
+  interruption-before-route order (a later format change restarted on the speaker). Fix: `SystemAudioPolicy`
+  (pure, tested: `Pass87SystemAudioTests`) — headphones out ⇒ paused; a call holds; a format change with nothing
+  interrupting restarts; a failed resume retries at 0.4/1.2/3 s (avfaudio 2003 → 5605 after a call, 9 Dec 04:05).
+- **Swiped rows.** `testPass87SwipeKeepsRowTogether` (Up Next, Home, show page; playing, so saves every 5 s): open,
+  6-s held drag across Home's re-read, tap-close, Save, Remove — all rows back in place. **Simulator could not
+  reproduce a stranded row on the old code either** (5 runs); the open state itself (cover mid-row, title off the
+  left, ⋯ under the cover) is List's normal 130-pt slide of a 210-pt row. Hardening shipped anyway: lists re-read
+  after saves keep their array when the same episodes come back (`ListIdentity`: Home, collections, Up Next's
+  Coming Up, filters), and EpisodeRow no longer animates its whole layout when a job starts/ends.
+  **Phone check needed:** if it still happens, a screen recording of the moment.
+- **Hard v6 93 (S3b @ 0.00) diagnosed:** the cut joins Hushwell's close (lines 290–294) to the Tallyline spot (303–306)
+  across 7 show lines (Tucson Q&A, ~1004–1025 s) that S3b scores 0.35–0.67 ad; τ 10 bridges ≤ 2τ of weak evidence.
+  Separation, not scoring. M2 candidates: S4 (more data) and a pre-registered decoder gap guard, both on eval v9.
+- Kaggle: 409 on SaveKernel = kernel slug equal to its dataset slug → kernels renamed `p86-label5a/b`; pushed 13 Dec
+  21:2x. **Running:** `build/p87/after-label.sh` (PID 22764; log `build/p87/logs/after-label.log`; watchers
+  `logs/watch-lab5{a,b}.log`) → t5 caches → `ionisger/p86-s4-data` → S4 session 1 (`logs/watch-s4-1.log`).
+  Check: `tail -2 build/p87/logs/watch-lab5*.log build/p87/logs/after-label.log`.
+
+## Open-items reconciliation (13 Dec; STATE + TASKS + REQUEST-CATALOG + FINISH-PLAN)
+- **Done (verified in code/tests):** Pass 76 removal crash fix (UI test ✓ again 13 Dec); route/format resume (Pass 87,
+  unit); sync re-apply loop (Pass 87, unit); detector v72 + S3b shipped (Pass 86); Kaggle 409 (Pass 87).
+- **Partial / regressed:** Hard v6 98/97 → 93 (S3b; diagnosed above); phone verification of everything since Pass 58
+  (PHONE-CHECKLIST; his); S4 / full-corpus scale-up (running); TASKS.md rows 127–131, 212, 246, 440, 470–483 are
+  superseded by Passes 79–87 (labels merged, Ettin shipped, Gemma banned on the Mac) — kept for history only.
+- **Suboptimal habits to stop:** tuning on <6 % of the corpus; single-episode benches as gates (Amendment C);
+  shipping without a phone diagnostics read-back; detached chains with no failure watch (after-reset.sh died on a 409
+  for a day); writing UI tests that full-swipe (runs the action) or trust `tapTab("Home")` to pop a pushed page.
 
 ## Verified (command → result)
 - Pass 76–80 detail (finalv4, P77 stage 2, P78 probe E, P79 E1/keyword FPs, P80 onset gate): HANDOFF §1z12–§1z16.
