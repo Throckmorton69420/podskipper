@@ -25,12 +25,18 @@ TAG = "v83b@LAB_TAILFLOOR=0.3,LAB_SPAN=10,LAB_SPANMIN=5"   # the shipped decoder
 READERS = {"pair": "t400+s3b", "s3b": "s3b"}
 
 
+PREVIEW = os.environ.get("PREVIEW", "")   # PREVIEW=<teacher>: only the episodes it has read so far (an early look, no pool)
+
+
 def subset():
-    return json.load(open(SUBSET))["episodes"]
+    eps = json.load(open(SUBSET))["episodes"]
+    if PREVIEW:
+        eps = [e for e in eps if os.path.exists(os.path.join(HERE, "reads", PREVIEW, e["guid"].replace("/", "_") + ".json"))]
+    return eps
 
 
 def cuts_path(teacher, mode):
-    return os.path.join(HERE, "cuts", f"{teacher}-{mode}.json")
+    return os.path.join(HERE, "cuts", f"{teacher}-{mode}{'-preview' if PREVIEW else ''}.json")
 
 
 def check(teacher):
@@ -71,7 +77,8 @@ def pool(teacher):
 def report(teacher):
     import evalv9 as E9
     V = E9.V
-    guids = [e["guid"] for e in subset()]
+    have = json.load(open(cuts_path(teacher, "alone")))
+    guids = [e["guid"] for e in subset() if e["guid"] in have]   # (a preview's reads keep coming after its check)
     every = E9.episodes_v9()
     row = {e["guid"]: i for i, e in enumerate(every)}
     eps = [every[row[g]] for g in guids]
@@ -90,7 +97,7 @@ def report(teacher):
         if k.startswith(teacher):
             for ref in READERS:
                 out["pairs"][f"{k} vs {ref}"] = V.boot(T[ref], T[k], eps)
-    json.dump(out, open(os.path.join(HERE, f"report-{teacher}.json"), "w"), indent=1, default=float)
+    json.dump(out, open(os.path.join(HERE, f"report-{teacher}{'-preview' if PREVIEW else ''}.json"), "w"), indent=1, default=float)
     print(f"{out['episodes']} episodes, {out['shows']} shows; unjudged regions {unjudged}")
     for k, m in out["systems"].items():
         print(f"{k:22} cost {m['cost s/h']:6.2f}  heard {m['heard s/h']:6.2f}  cut {m['show cut s/h']:5.2f}  sens {m['sens']:6.2f}")

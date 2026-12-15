@@ -172,3 +172,9 @@ add something only when they carry information the model doesn't already have:
   then Bonsai 27B 1-bit (the largest; lean rules, 3,000-token stretches, as `ModelPromptPlan` gives it). Gemma models
   are never run on this Mac; the Gemma 4 entries were weaker in his export (E2B Hard 64 %). Chains:
   `build/p90/p7/after-g4.sh`, `after-ins.sh`; logs `build/p90/logs/p7-*.log`.
+- **15 Dec 17:45 — P7 preview (24 of 160 episodes, regions not yet judged; indicative only).** Cost s/h: pair 12.45,
+  S3b 22.14, Qwen 3.5 4B alone 32.03 (Δ vs pair +19.6 [+2.5, +39.5]), after the app's check 19.99 (+7.5 [−0.6, +17.0]).
+  The scorer runs end to end (`PREVIEW=<teacher> score.py check|report`). B's GPU DAPT v1 ran out of GPU memory at its
+  first DDP step (the batch probe's 1.8 GB stayed on GPU 0; DDP buckets on top of bs 8's 9.5 GB): probes now run in
+  child processes, sizes need ≤ 11.5 GB alone, DDP shares gradient buckets. Measured T4 speed ~2,800 tokens/s per GPU,
+  so a session gives ~0.15B DAPT tokens (12 % of the corpus) — a hedge only; the TPU run remains the real P3. v2 pushed.

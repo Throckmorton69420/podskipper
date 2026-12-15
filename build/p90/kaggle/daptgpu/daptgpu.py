@@ -84,30 +84,41 @@ def optimizer(m):
                              lr=LR, betas=(0.9, 0.98), eps=1e-6)
 
 
-def sizing(arrs):
-    """GPU 0 alone: the fastest per-GPU batch that fits (tokens per second over steps 2–3)."""
-    dev = torch.device("cuda:0"); best = None; rng = np.random.default_rng(5)
-    for bs in (8, 4, 2):
-        m = opt = None
-        try:
-            m = load(dev, 1); opt = optimizer(m); scaler = torch.amp.GradScaler("cuda"); times = []
-            for s in range(3):
-                ts = time.time()
-                ids = np.stack([window(arrs, int(q)) for q in rng.integers(0, 10_000, bs)])
-                inp, pos, tgt = masked(rng, ids)
-                with autocast():
-                    loss = mlm_loss(m, inp.to(dev), pos.to(dev), tgt.to(dev))
-                scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
-                torch.cuda.synchronize(); times.append(time.time() - ts)
-            r = {"bs": bs, "step_s": round(float(np.median(times[1:])), 3), "tok_per_s": round(bs * L / float(np.median(times[1:]))),
-                 "mem_gb": round(torch.cuda.max_memory_allocated(0) / 2 ** 30, 2), "loss": round(float(loss), 3)}
-        except torch.OutOfMemoryError:
-            r = {"bs": bs, "oom": True}
-        except Exception:
-            r = {"bs": bs, "error": traceback.format_exc()[-600:]}
-        del m, opt; torch.cuda.empty_cache(); torch.cuda.reset_peak_memory_stats(0)
-        R[f"size-{bs}"] = r; save(); say("sizing", r)
-        if "tok_per_s" in r and (best is None or r["tok_per_s"] > best["tok_per_s"]): best = r
+def probe(bs, gc):
+    """One size on GPU 0, in its own process (so no memory is held afterwards): tokens per second over steps 2–4."""
+    import subprocess
+    r = subprocess.run([sys.executable, __file__, "size", str(bs), str(gc)], capture_output=True, text=True, timeout=1800)
+    last = [l for l in r.stdout.splitlines() if l.startswith("{")]
+    return json.loads(last[-1]) if last else {"bs": bs, "gc": gc, "error": (r.stdout + r.stderr)[-600:]}
+
+
+def size_child(bs, gc):
+    dev = torch.device("cuda:0"); rng = np.random.default_rng(5); arrs = shards()
+    try:
+        m = load(dev, gc); opt = optimizer(m); scaler = torch.amp.GradScaler("cuda"); times = []
+        for s in range(4):
+            ts = time.time()
+            ids = np.stack([window(arrs, int(q)) for q in rng.integers(0, 10_000, bs)])
+            inp, pos, tgt = masked(rng, ids)
+            with autocast():
+                loss = mlm_loss(m, inp.to(dev), pos.to(dev), tgt.to(dev))
+            scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True)
+            torch.cuda.synchronize(); times.append(time.time() - ts)
+        med = float(np.median(times[1:]))
+        r = {"bs": bs, "gc": gc, "step_s": round(med, 3), "tok_per_s": round(bs * L / med),
+             "mem_gb": round(torch.cuda.max_memory_allocated(0) / 2 ** 30, 2), "loss": round(float(loss), 3)}
+    except torch.OutOfMemoryError:
+        r = {"bs": bs, "gc": gc, "oom": True}
+    print(json.dumps(r), flush=True)
+
+
+def sizing():
+    """The fastest (batch, checkpointing) whose single-GPU peak leaves ≥ 3 GB of the T4's 14.6 GB for DDP and the
+    CUDA context (v1 OOMed at bs 8 / 9.5 GB alone)."""
+    best = None
+    for bs, gc in ((2, 0), (4, 0), (4, 1), (8, 1)):
+        r = probe(bs, gc); R[f"size-{bs}-{gc}"] = r; save(); say("sizing", r)
+        if "tok_per_s" in r and r["mem_gb"] <= 11.5 and (best is None or r["tok_per_s"] > best["tok_per_s"]): best = r
     return best
 
 
@@ -127,7 +138,7 @@ def _worker(rank, cfg):
     if CUDA: torch.cuda.set_device(dev)
     torch.manual_seed(90)
     m = load(dev, cfg["gc"])
-    ddp = torch.nn.parallel.DistributedDataParallel(MLM(m), device_ids=[rank] if CUDA else None)
+    ddp = torch.nn.parallel.DistributedDataParallel(MLM(m), device_ids=[rank] if CUDA else None, gradient_as_bucket_view=True)
     opt = optimizer(m); scaler = torch.amp.GradScaler("cuda", enabled=CUDA)
     arrs = shards(); N = sum(len(a) for a in arrs); HOLD = cfg["hold"]; bs = cfg["bs"]
     accum = max(1, GLOBAL // (bs * world)) if CUDA else 1; per_step = bs * world * accum
@@ -204,14 +215,17 @@ R_T0 = R["t0"]
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["size"]:
+        size_child(int(sys.argv[2]), int(sys.argv[3])); sys.exit(0)
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     os.makedirs(W, exist_ok=True)
     R["cuda"] = CUDA; R["gpus"] = torch.cuda.device_count() if CUDA else 0; R["torch"] = torch.__version__; save()
     arrs = shards(); R["windows"] = sum(len(a) for a in arrs); save(); say("windows", R["windows"], "gpus", R["gpus"])
     if CUDA:
-        best = sizing(arrs)
+        best = sizing()
         if best is None:
             R["stopped"] = "no size fits"; save(); sys.exit(0)
-        cfg = {"world": R["gpus"], "bs": best["bs"], "gc": 1, "hold": 1024, "reserve": 1200, "out": f"{W}/dapt-run.json"}
+        cfg = {"world": R["gpus"], "bs": best["bs"], "gc": best["gc"], "hold": 1024, "reserve": 1200, "out": f"{W}/dapt-run.json"}
     else:
         cfg = {"world": 2, "bs": 1, "gc": 0, "hold": 4, "reserve": 0, "total": 6, "out": f"{W}/dapt-run.json"}
     say("DAPT", cfg)
