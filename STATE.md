@@ -38,7 +38,12 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   13:58; watcher `build/p90/logs/watch-dapt-a.log` → SSD p90/daptout. Code smoke-tested end to end on B's CPU image
   (B gets no TPU). Next on A after it: `build/p90/kaggle/ft` (`throck/p90-ft`: G2 base vs dapt with T400's recipe, then
   teacher v2 `tv2:dapt:s3b:47056`), inputs on A: p84-s2-base, p84-s2-t2, p85-s3b-data, p90-stage1 (408,889 eps).
-- Check: `tail -2 build/p90/logs/watch-dapt-a.log`; `~/Developer/pk-ml/bin/kaggle kernels status throck/p90-dapt`.
+- **Running (detached):** supervisor `build/p90/supervisor.sh` (log `build/p90/logs/supervisor.log`: restarts P7 if it
+  dies, Kaggle CHANGE lines, STATUS every 30 min); P7 reads (ETA ~22:20); G4 `build/p90/p6/g4.sh` (log
+  `build/p90/logs/g4.log`) waits for P7, then converts Ettin-1B (on the SSD) for the Neural Engine and times a window.
+- Ready to push the moment A's TPU frees: `throck/p90-ft` (RUNS base,dapt → G2), then teacher v2, then the stage-1
+  labelling (`ft.py` LABEL mode, smoke-tested on B).
+- Check: `tail -3 build/p90/logs/supervisor.log`; `~/Developer/pk-ml/bin/kaggle kernels status throck/p90-dapt`.
 
 ## Pass 89 (14 Dec) — his iPad report + background supervision (in progress)
 - **Supervision (his "no background monitoring" complaint):** `build/p88/supervisor.sh` (detached; PID in
