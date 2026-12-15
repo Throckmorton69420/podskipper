@@ -22,7 +22,7 @@ for target in spec['targets'].values():
 p.write_text(json.dumps(spec, indent=2))
 PY
 xcodegen generate --spec build/device-project.json --project build/device-project --project-root . --quiet
-xcodebuild -project build/device-project/PodSkipper.xcodeproj -scheme PodSkipper \
+xcodebuild IPHONEOS_DEPLOYMENT_TARGET=27.0 -project build/device-project/PodSkipper.xcodeproj -scheme PodSkipper \
   -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
   -derivedDataPath build/DeviceDerivedData \
   -clonedSourcePackagesDirPath build/DerivedData/SourcePackages \

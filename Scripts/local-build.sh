@@ -38,8 +38,8 @@ raw = subprocess.run(["xcrun", "simctl", "list", "devices", "available", "-j"],
                      capture_output=True, text=True).stdout
 best = None
 for runtime, entries in json.loads(raw)["devices"].items():
-    # Pass 62: the iOS 27.2 runtime only (his phone's iOS).
-    if not runtime.endswith("iOS-27-2"):
+    # Pass 89: the iOS 27.3 runtime only (Xcode 27.3; the 27.2 simulators are retired).
+    if not runtime.endswith("iOS-27-3"):
         continue
     for device in entries:
         if not device.get("isAvailable") or not device["name"].startswith(want):
@@ -76,7 +76,7 @@ SIM_NAME=$(pick_simulator "$FAMILY" | sed -n '2p')
 echo "▸ Simulator: $SIM_NAME"
 
 echo "▸ Building"
-xcodebuild \
+xcodebuild IPHONEOS_DEPLOYMENT_TARGET=27.0 \
   -project PodSkipper.xcodeproj \
   -scheme PodSkipper \
   -configuration Debug \

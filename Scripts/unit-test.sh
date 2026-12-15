@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 UNIT_SIM_ID="${1:-$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys; ver=lambda r: tuple(int(x) for x in re.findall(r"iOS-(\d+)-(\d+)", r)[0]) if re.search(r"iOS-\d+-\d+$", r) else (0,0); runtimes=sorted(json.load(sys.stdin)["devices"].items(), key=lambda kv: ver(kv[0]), reverse=True); devices=[d for runtime,items in runtimes if runtime.endswith("iOS-27-2") for d in items if d["name"].startswith("iPhone")]; match=next((d for d in devices if d["name"] == "iPhone 16 Pro"), devices[0] if devices else {}); print(match.get("udid", ""))')}"
 [ -n "$UNIT_SIM_ID" ] || { echo 'No available iPhone simulator'; exit 1; }
-xcodebuild test -collect-test-diagnostics never -project PodSkipper.xcodeproj -scheme PodSkipperTests \
+xcodebuild test IPHONEOS_DEPLOYMENT_TARGET=27.0 -collect-test-diagnostics never -project PodSkipper.xcodeproj -scheme PodSkipperTests \
   -destination "id=$UNIT_SIM_ID" \
   -derivedDataPath build/DerivedData \
   -parallel-testing-enabled NO \

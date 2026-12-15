@@ -29,9 +29,9 @@ done
 UDID=$(xcrun simctl list devices available -j | python3 -c "
 import json,re,sys
 d=json.load(sys.stdin)['devices']
-# Pass 62: the iOS 27.2 runtime only (his phone's iOS; never the 27.0 copies).
+# Pass 89: the iOS 27.3 runtime only (Xcode 27.3; the 27.2 simulators are retired).
 ver=lambda k: tuple(int(x) for x in re.findall(r'iOS-(\\d+)-(\\d+)$', k)[0]) if re.search(r'iOS-\\d+-\\d+$', k) else (0,0)
-m=[x['udid'] for k,v in sorted(d.items(), key=lambda kv: ver(kv[0]), reverse=True) if k.endswith('iOS-27-2') for x in v if x['name']==sys.argv[1]]
+m=[x['udid'] for k,v in sorted(d.items(), key=lambda kv: ver(kv[0]), reverse=True) if k.endswith('iOS-27-3') for x in v if x['name']==sys.argv[1]]
 print(m[0] if m else '')" "$NAME")
 [ -n "$UDID" ] || { echo "no simulator named '$NAME'"; exit 2; }
 ./Scripts/prepare-build.sh --local >/dev/null || exit 1
@@ -39,7 +39,7 @@ print(m[0] if m else '')" "$NAME")
 rm -rf "build/TR-$G.xcresult" "build/shots-$G"
 mkdir -p build
 echo "running $T on $NAME ($UDID)"
-xcodebuild test -collect-test-diagnostics never \
+xcodebuild test IPHONEOS_DEPLOYMENT_TARGET=27.0 -collect-test-diagnostics never \
   -parallel-testing-enabled NO \
   -project PodSkipper.xcodeproj -scheme PodSkipperScreens \
   -destination "id=$UDID" \

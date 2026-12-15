@@ -95,7 +95,7 @@ jobs:
       - name: Build (unsigned)
         run: |
           set -o pipefail
-          xcodebuild \
+          xcodebuild IPHONEOS_DEPLOYMENT_TARGET=27.0 \
             -project PodSkipper.xcodeproj \
             -scheme PodSkipper \
             -configuration Release \

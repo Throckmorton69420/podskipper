@@ -118,7 +118,7 @@ jobs:
           # No xcpretty. It isn't installed on the runner image, and piping
           # into a missing binary broke the pipe and truncated the whole log
           # after five lines — which is why test.log told you nothing.
-          xcodebuild test \
+          xcodebuild test IPHONEOS_DEPLOYMENT_TARGET=27.0 \
             -project PodSkipper.xcodeproj \
             -scheme PodSkipperScreens \
             -configuration Debug \
