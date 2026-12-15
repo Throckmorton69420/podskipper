@@ -4,6 +4,31 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z27. Pass 90 work (15 Dec): R1 shipped — the T400+S3b pair on the Neural Engine; DAPT and the TPU fine-tune staged
+- **NE-faithful 400M (P1):** T400 carries massive activations (~35k on [SEP]/punctuation). fp16 overflowed in LayerNorm
+  variance and in layer 17's MLP Wo. `build/p90/p1/convert_ne.py`: residual ×1/4, per-token max-division before
+  layer_norm where needed, MLP up-projection ÷ a calibrated power of two. Package `ne16v4` (SSD p88/ane/t400): 0 tokens
+  < 0.99 cos (was 1,210), 0.68 s/window on the Mac NE, 1.2 GB, 343 s first compile.
+- **G1 passed:** eval v9 PR-AUC 99.501 for the NE pair = the PyTorch pair (Δ 0.000), Sens@Spec 99.8 98.00 (S3b 97.70);
+  0 non-finite windows; 50 argmax flips in 1.19 M sentences.
+- **App (code 519dc8c, IPA run 49646301051 ✓, release `latest`):** `NeuralReaderEncoder` + `NeuralReaderStore` + `NeuralReaderInstaller`;
+  Settings › Add Larger Ad Reader… imports `ReaderT400.aar` from Files (pinned SHA-256 + size), unpacks, prepares in the
+  foreground (`.ready`), then the pair reads (geometric blend + b +0.25, as scored). Background readings never compile
+  the model; S3b alone until ready. Model files stay out of the repo (CLAUDE.md), so delivery is his iCloud Drive ›
+  PodSkipper (copied). Swift–Python parity 6.5e-5 (T400) / 1.8e-5 (pair); unit 8/8; real archive installs in 2.4 s in
+  the simulator; Mac and device builds ✓. **Not verified:** the Settings row on screen (simulator access went
+  unanswered), anything on the phone — PHONE-CHECKLIST B16.
+- **P3/P4/P5 staged (Kaggle):** DAPT corpus = 701,630 SPoRC episodes, 5.14B Ettin tokens (not 17B), leak-audited
+  (`build/p90/p3/dapt_corpus.py`); bucket a (1.29B tokens) on both accounts. B's TPU kernels run on the CPU image (no TPU
+  quota on B) → B smokes code only. `throck/p90-dapt` (setup, parity, sizing, DAPT with WSD + both checkpoints) is
+  queued on A; its first version would have crashed at the pre-decay save (XLA tensors to save_pretrained) and was
+  re-queued fixed. `build/p90/kaggle/ft/ft.py` reproduces T400's fine-tune on the TPU (masked-sum loss, fixed shapes);
+  G2 becomes dapt vs base in the same pipeline. Corpora on A: p84-s2-base, p84-s2-t2, p85-s3b-data (376,447 windows,
+  merge smoke-checked), p90-stage1 (408,889 episodes for labelling).
+- **Next:** when DAPT completes → push `throck/p90-ft` (RUNS base,dapt), score G2 with diag.py; then teacher v2
+  (`tv2:<init>:s3b:47056`) and TPU labelling of stage-1; P7 generalists on the Mac GPU (mlx-lab Qwen 3.5 4B) ≥ 150 eval
+  episodes.
+
 ## 1z26. Pass 90 set-up (15 Dec; his direction: learn from every episode, beat every on-device model, background-safe)
 - **His goal:** the Reader is the specialist ("one kick 10,000 times"). It is trained on everything available, beats
   any on-device general model, may take minutes per episode, and must never stop in the background. He delegates every

@@ -1,0 +1,1 @@
+{"pkg": "t400/ne16v4.mlpackage", "cu": "CPU_AND_NE", "wall_s": 0.6811, "cpu_s": 0.0053, "first_s": 343.36, "peak_mb": 1206, "pkg_mb": 755, "min_cos": 0.99416, "mean_cos": 0.99998, "max_dh": 1.1945, "plan": {"ops": 1675, "ne_ops": 1665, "ne_cost_share": 0.992}}

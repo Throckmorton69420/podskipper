@@ -1,0 +1,1 @@
+{"id": "throck/p90-tpu0", "title": "p90-tpu0", "code_file": "tpu0.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_tpu": "true", "enable_internet": "true", "machine_shape": "TpuV5E8", "dataset_sources": [], "competition_sources": [], "kernel_sources": []}

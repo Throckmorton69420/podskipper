@@ -72,6 +72,11 @@ Where things stand today, honestly:
   background (Neural Engine/CPU; no background GPU in his profile), minutes per episode acceptable. Route decisions are
   mine. The program, gates and order: [`build/p90/READER-PLAN.md`](../build/p90/READER-PLAN.md). First ship: R1 = the
   T400+S3b pair on the Neural Engine (passes Amendment C), then DAPT + noisy-student rounds over all ~695k episodes.
+- **15 Dec, R1 shipped (code 519dc8c):** G1 passed — the Neural Engine T400 (`ne16v4`) with S3b scores PR-AUC 99.501 on
+  eval v9, identical to the PyTorch pair (Δ 0.000), Sens@Spec 99.8 98.00 vs S3b's 97.70; 0 non-finite windows, 50 argmax
+  flips in 1.19 M sentences. Delivery: `ReaderT400.aar` in his iCloud Drive › PodSkipper, added from Settings (pinned
+  SHA-256). His step: PHONE-CHECKLIST B16 (install, add, background timing). Next: DAPT on A's TPU (queued), then G2
+  (`ft.py` base vs dapt), teacher v2 on S3b's 376k windows, TPU labelling of the 408,889 stage-1 episodes.
 - Superseded: the Pass 58 schedule that stood here (its ship rule and outcomes are in HANDOFF).
 - **Licensing, before anything is published:** SponsorBlock's data is CC BY-NC-SA (non-commercial, share-alike) and the audio came from YouTube. A Reader trained on it is fine for your own builds; an App Store release needs your call (free app with attribution, or ship the Reader trained only on your episodes).
 

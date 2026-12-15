@@ -1,0 +1,1 @@
+{"id": "ionisger/p90-ft-smoke", "title": "p90-ft-smoke", "code_file": "ft.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_tpu": "false", "enable_internet": "true", "dataset_sources": ["ionisger/p84-s2-base", "ionisger/p84-s2-t2", "ionisger/p85-s3b-data"], "competition_sources": [], "kernel_sources": []}

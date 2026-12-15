@@ -1,0 +1,1 @@
+{"pkg": "t400/ne16v4.mlpackage", "cu": "CPU_AND_NE", "tokens": 2048, "bad_tokens": 0, "bad_pos": [], "bad_tok": [], "min_cos_content": 0.99416, "min_cos_excl_bad": 0.99416, "sent_min_cos": 0.999978, "sent_mean_cos": 0.9999948, "norm_ref_bad": [], "norm_ref_median": 52.3}

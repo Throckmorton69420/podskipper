@@ -31,3 +31,6 @@ if "s3b" in V.LOGITS:
 if "t400" in V.LOGITS and "s3b" in V.LOGITS:
     V.LOGITS["t400+s3b"] = _avg("t400", "s3b")
     V.LOGITS["t400+e150+s3b"] = _avg("t400", "e150", "s3b")
+# Pass 90 G1: T400 with its encoder on the Mac's Neural Engine (build/p90/p1/convert_ne.py), paired with S3b as R1 ships
+if "t400ne" in V.LOGITS and "s3b" in V.LOGITS:
+    V.LOGITS["t400ne+s3b"] = _avg("t400ne", "s3b")

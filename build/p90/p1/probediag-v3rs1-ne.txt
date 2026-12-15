@@ -1,0 +1,9 @@
+CPU_AND_NE h {"min_cos": 0.0, "mean_cos": 0.985921, "bad": 1225, "rel_err": 1.0, "finite": true}
+CPU_AND_NE p3 {"min_cos": 0.99998, "mean_cos": 0.999994, "bad": 0, "rel_err": 0.00239, "finite": true}
+CPU_AND_NE p7 {"min_cos": 0.99998, "mean_cos": 0.999993, "bad": 0, "rel_err": 0.00157, "finite": true}
+CPU_AND_NE p12 {"min_cos": 0.99933, "mean_cos": 0.999993, "bad": 0, "rel_err": 0.01874, "finite": true}
+CPU_AND_NE p13 {"min_cos": 0.9996, "mean_cos": 0.999993, "bad": 0, "rel_err": 0.02108, "finite": true}
+CPU_AND_NE p17 {"min_cos": NaN, "mean_cos": NaN, "bad": 0, "rel_err": Infinity, "finite": false}
+CPU_AND_NE p18 {"min_cos": NaN, "mean_cos": NaN, "bad": 0, "rel_err": Infinity, "finite": false}
+CPU_AND_NE p23 {"min_cos": NaN, "mean_cos": NaN, "bad": 424, "rel_err": Infinity, "finite": false}
+CPU_AND_NE p26 {"min_cos": NaN, "mean_cos": NaN, "bad": 729, "rel_err": Infinity, "finite": false}
