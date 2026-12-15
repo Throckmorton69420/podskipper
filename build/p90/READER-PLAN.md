@@ -196,3 +196,9 @@ add something only when they carry information the model doesn't already have:
   `throck/p90-q4-teacher`, data `throck/p90-q4-batch`, code `build/p90/q4/q4teacher.py`. Rule (in that file): alone
   beats the pair (Δcost CI upper < 0) → it labels P5; else a fusion with the pair beats the pair → the fusion labels;
   else it labels nothing. It can't run on his phone, so it is a teacher only, never the shipped Reader.
+- **15 Dec 18:30 — Pass 91: round 1 runs unattended (his direction: usage is scarce; use the ~million episodes; 1B as
+  needed).** Compute is the limit (2×T4 = 2.17 windows/s ≈ 200k windows per account-week; A's TPU never scheduled; B's
+  TPU = CPU image). Route in `build/p91/PLAN.md`: the pair labels stage-1 (B's T4s shards 3–6, account C 1/2/7 once
+  Kaggle lets it run, the Mac NE 0 and 8…74), windows are built as labels land, three 400M students (T400 init, noisy,
+  seeds 1–3) train on C/A/B, and `build/p91/driver.py` scores every ensemble on eval v9 against the pair by the rule
+  fixed there. B's GPU DAPT was stopped (no stage uses it). 1B waits for a TPU (fp32 AdamW does not fit a T4).
