@@ -31,6 +31,8 @@ HUB = os.path.expanduser("~/.cache/huggingface/hub")
 TEACHERS = {
     "q35-4b": {"model": "models--mlx-community--Qwen3.5-4B-MLX-4bit", "variant": "p-listener"},
     "q35-4b-ins": {"model": "models--ALTICDEV--Qwen3.5-4B-Instruct-MLX-Q6", "variant": "p-listenerEdges"},
+    # Pass 90 P7: the catalogue's largest general model, as ModelPromptPlan reads it (lean rules, 3,000-token stretches).
+    "bonsai-27b": {"model": "models--prism-ml--Bonsai-27B-mlx-1bit", "variant": "app", "budget": 3000},
 }
 LAB = os.path.join(ROOT, "build", "mlxlab-dd", "Build", "Products", "Release", "mlx-lab")
 OUT = os.path.join(ROOT, "build", "p57", "teachers")
@@ -59,7 +61,7 @@ def identity(name):
     dirty = subprocess.run(["git", "-C", ROOT, "status", "--porcelain", "--", "Tools/MLXLab", "Services/LocalModel"],
                            capture_output=True, text=True).stdout.strip()
     return {"teacher": name, "modelDir": d, "snapshot": os.path.basename(d), "files": h.hexdigest()[:16],
-            "variant": TEACHERS[name]["variant"], "budget": int(os.environ.get("LAB_BUDGET", "4000")),
+            "variant": TEACHERS[name]["variant"], "budget": int(os.environ.get("LAB_BUDGET", TEACHERS[name].get("budget", 4000))),
             "labSource": rev + ("+local" if dirty else ""), "engine": "mlx"}
 
 

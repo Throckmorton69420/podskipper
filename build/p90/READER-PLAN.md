@@ -165,3 +165,10 @@ add something only when they carry information the model doesn't already have:
   exist, both are fine-tuned and the token count's effect is measured, not assumed. Mac CPU smoke (gloo, 17M) passed.
   Kernel `ionisger/p90-dapt-gpu` RUNNING 17:21. Ettin-1B downloaded to the SSD; G4 (1B on the Neural Engine, ≤ 1.5 s
   per window) queued behind P7 (`build/p90/p6/g4.sh`).
+- **15 Dec 17:35 — P7 set fixed (decision).** The finish line needs the Reader ahead of every general model the app can
+  run, so the generalists are the strongest of each kind in the catalogue, read through the app's own MLX path on the
+  same 160 episodes, one after another on the Mac (one heavy job at a time): Qwen 3.5 4B (running), then G4, then
+  Qwen 3.5 4B Instruct 6-bit (his export's best small model: Hard 99 % vs the Reader's 97 %; `listenerEdges` rules),
+  then Bonsai 27B 1-bit (the largest; lean rules, 3,000-token stretches, as `ModelPromptPlan` gives it). Gemma models
+  are never run on this Mac; the Gemma 4 entries were weaker in his export (E2B Hard 64 %). Chains:
+  `build/p90/p7/after-g4.sh`, `after-ins.sh`; logs `build/p90/logs/p7-*.log`.

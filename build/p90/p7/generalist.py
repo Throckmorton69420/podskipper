@@ -51,7 +51,7 @@ def run(name):
         if os.path.exists(path):
             continue
         tmp, detail = os.path.join(out, "part.json"), os.path.join(out, "detail.json")
-        env = dict(os.environ, LAB_ONLY="", LAB_VARIANT=ident["variant"], LAB_OUT=tmp, LAB_DETAIL=detail)
+        env = dict(os.environ, LAB_ONLY="", LAB_VARIANT=ident["variant"], LAB_BUDGET=str(ident["budget"]), LAB_OUT=tmp, LAB_DETAIL=detail)
         t0 = time.time()
         r = subprocess.run([T.LAB, T.model_dir(name), SUBSET, str(i), "judge"], env=env, capture_output=True, text=True)
         if r.returncode != 0:
