@@ -141,6 +141,9 @@ def select(args):
     print("with a hand-off or code:", sum(1 for e in out if e["cues"]["handoff"] or e["cues"]["code"]))
 
 
+MIN_SENTS = int(os.environ.get("MIN_SENTS", "80"))
+
+
 def build(args):
     import sporc_sb_distill_pipeline as pipe
     sel = json.load(open(os.path.join(OUT, args.selection)))[args.start: args.start + args.n]
@@ -160,8 +163,8 @@ def build(args):
         for e in eps:
             ep = turns[turns.episode_id == e["episode_id"]].sort_values("turn_count")
             sents = pipe.turn_sentences(ep.to_dict("records"))
-            if len(sents) < 80:
-                skipped["fewer than 80 sentences"] += 1
+            if len(sents) < MIN_SENTS:                       # Pass 91 stage 1b builds with MIN_SENTS=40 (audit.py's floor)
+                skipped[f"fewer than {MIN_SENTS} sentences"] += 1
                 continue
             out.append({"key": "sporc:" + e["episode_id"], "guid": "sporc:" + e["episode_id"], "title": e["title"] or "",
                         "show": e["show"] or "", "genre": e["genre"], "sents": sents, "labels": [None] * len(sents),

@@ -14,7 +14,7 @@ echo "== $(wc -l < build/p91/shards-1b.tsv) shards $(date '+%m-%d %T')"
 while IFS=$'\t' read -r g start n; do
   [ -f "$SSD/p88/kdata/new6-episodes-$g.json" ] && continue
   echo "== shard $g (plan $start+$n) $(date '+%m-%d %T')"
-  nice $PY -I -u Tools/ReaderData/sporc_scale.py build --selection selection-6.json --start $start --n $n --out episodes-6-$g.json || exit 1
+  MIN_SENTS=40 nice $PY -I -u Tools/ReaderData/sporc_scale.py build --selection selection-6.json --start $start --n $n --out episodes-6-$g.json || exit 1
   nice $PY -I -u build/p88/stage1/audit.py $g "$RAW/episodes-6-$g.json" 2>&1 | grep -vE "Warning|warn\(" || exit 1
   [ -f "$SSD/p88/kdata/new6-episodes-$g.json" ] && rm -f "$RAW/episodes-6-$g.json"
 done < build/p91/shards-1b.tsv
