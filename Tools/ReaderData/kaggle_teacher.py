@@ -121,6 +121,9 @@ def serve(args):
     binary = args.binary or os.path.join(LLAMA, "build", "bin", "llama-server")
     cmd = server_command(binary, gguf, args.port, args.parallel, args.ctx, args.split,
                          getattr(args, "reasoning_budget", 0))
+    # Pass 90: e.g. "per_layer_token_embd=CPU" keeps Qwen4's 11.5 GB n-gram table in host memory.
+    for ot in filter(None, (getattr(args, "override_tensor", "") or "").split(";")):
+        cmd += ["--override-tensor", ot]
     print("$", " ".join(cmd), flush=True)
     os.execv(binary, cmd)
 
@@ -351,6 +354,7 @@ def main():
     r.add_argument("--limit", type=int, default=0)
     r.add_argument("--report", type=int, default=20)
     v.add_argument("--reasoning-budget", type=int, default=0)
+    v.add_argument("--override-tensor", default="", help="';'-separated llama.cpp --override-tensor rules")
     q = sub.add_parser("quick", help="the 11 test episodes as a go / no-go check of a teacher model")
     q.add_argument("--model", required=True, help="Hugging Face repo of the GGUF")
     q.add_argument("--file", required=True, help="the GGUF file name (or a pattern; a split model's first part)")

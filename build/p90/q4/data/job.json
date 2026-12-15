@@ -1,0 +1,2 @@
+{"repo": "unsloth/Qwen4-35B-A3B-GGUF", "pattern": "*UD-Q4_K_XL*", "tag": "b13356", "parallel": 4, "ctx": 16384,
+ "override": "per_layer_token_embd=CPU", "hours": 10.5}

@@ -186,3 +186,13 @@ add something only when they carry information the model doesn't already have:
   (9 show-cut, 1 ad-missed; batch15 → out15, judged blind under RUBRIC: 2 ad, 1 mixed, 7 show). Re-scored (28 eps, all
   regions judged): pair 20.47, S3b 30.13, 4B alone 50.25 (Δ vs pair +29.8 [+8.4, +54.7]), 4B checked 25.50
   (+5.0 [−1.1, +11.9]). The full run adds only regions not already judged.
+- **15 Dec 18:00 — Qwen4-35B-A3B as a teacher candidate (his question; decision and rule written before any number).**
+  Until now Pass 90's labellers were the Reader family only (T400+S3b, then teacher v2 = a DAPT-400M): every LLM
+  measured as a teacher lost to the Reader (Qwen3.8 27B: 83.0 through the app's check vs 91.6, Pass 65; Qwen 3.5 4B
+  64.5), so none was allowed to label. Qwen4-35B-A3B (released ~8 Dec: 35B MoE, 3B active, + a 20B n-gram table) is
+  newer and larger than any teacher tried, so it is measured on the P7 instrument (the same 160 eval-v9 episodes) with
+  Pass 66's why-first prompt: unsloth UD-Q4_K_XL GGUF on account A's 2×T4 (llama.cpp b13356; main weights 24.7 GB over
+  both GPUs, n-gram table `per_layer_token_embd` pinned to host RAM), 535 windows, thinking off. Kernel
+  `throck/p90-q4-teacher`, data `throck/p90-q4-batch`, code `build/p90/q4/q4teacher.py`. Rule (in that file): alone
+  beats the pair (Δcost CI upper < 0) → it labels P5; else a fusion with the pair beats the pair → the fusion labels;
+  else it labels nothing. It can't run on his phone, so it is a teacher only, never the shipped Reader.

@@ -1,3 +1,4 @@
 # <owner/slug> <HOME for that account's kaggle CLI>
 throck/p90-dapt /Users/shashankpandya
 ionisger/p90-dapt-gpu /Users/shashankpandya/.kaggle-b
+throck/p90-q4-teacher /Users/shashankpandya
