@@ -21,6 +21,10 @@ for p in ("Tools/DetectionLab", "Tools/ReaderData", "build/p83", "build/p81", "b
 os.environ.update(HOLD_TEST="1", HOLD_MULTIGENRE="1")
 import sporc_scale as SS, sporc_sb_distill_pipeline as pipe
 OUT = SS.OUT; TRANCHE, SHARD, PER_TR, CAP = 24000, 6000, 4, int(os.environ.get("CAP", "40"))
+# Pass 91 stage 1b: SEL=selection-6.json MIN_SENT=40 DMIN=0 DMAX=1e9 CAP=1000000 plans every English episode with turns that
+# no earlier selection holds (selection-5 included) → selection-6.json + plan-6.json; defaults reproduce stage 1.
+SEL = os.environ.get("SEL", "selection-5.json"); TAG = SEL.split("-")[1].split(".")[0]
+MIN_SENT, DMIN, DMAX = int(os.environ.get("MIN_SENT", "80")), float(os.environ.get("DMIN", "600")), float(os.environ.get("DMAX", "14400"))
 
 
 def main():
@@ -31,13 +35,13 @@ def main():
         FROM '{OUT}/scan.parquet' s JOIN read_parquet('{meta}/episode_catalog.parquet') e USING (episode_id)
         JOIN read_parquet('{meta}/podcast_catalog.parquet') p ON p.podcast_id = s.podcast_id
         JOIN (SELECT podcast_id, part FROM read_parquet('{meta}/shard_map.parquet') WHERE tree = 'turns_text') m ON m.podcast_id = s.podcast_id
-        WHERE lower(coalesce(e.language, p.language, '')) LIKE 'en%' AND e.duration_seconds BETWEEN 600 AND 14400
-          AND s.sentences >= 80""").fetchall()
-    n = collections.Counter(); n["english 10 min–4 h ≥80 sentences"] = len(rows)
+        WHERE lower(coalesce(e.language, p.language, '')) LIKE 'en%' AND coalesce(e.duration_seconds, 0) BETWEEN {DMIN} AND {DMAX}
+          AND s.sentences >= {MIN_SENT}""").fetchall()
+    n = collections.Counter(); n[f"english {DMIN:.0f}–{DMAX:.0f} s ≥{MIN_SENT} sentences"] = len(rows)
     rows = [r for r in rows if r[11] in have]; n["turns part on the drive"] = len(rows)
     used = set()
     for f in sorted(os.listdir(OUT)):
-        if f.startswith("selection") and f.endswith(".json") and f != "selection-5.json":
+        if f.startswith("selection") and f.endswith(".json") and f != SEL:
             used |= {e["episode_id"] if isinstance(e, dict) else e for e in json.load(open(f"{OUT}/{f}"))}
     rows = [r for r in rows if r[0] not in used]; n[f"not used before ({len(used):,} used)"] = len(rows)
     names, pattern = pipe.his_shows()
@@ -95,15 +99,15 @@ def main():
                          "sentences": int(r[6]), "cues": {k: int(v) for k, v in zip(SS.CUES, r[7:11])},
                          "stratum": "CUE" if cue(r) else "NOCUE", "tranche": tr, "shard": i // SHARD})
         print(f"tranche {tr}: {len(mix):,} ({len(cues):,} cue, {len(nocue):,} no-cue, {len({r[1] for r in mix}):,} shows)", flush=True)
-    json.dump(plan, open(f"{OUT}/selection-5.json", "w"))
+    json.dump(plan, open(f"{OUT}/{SEL}", "w"))
     per_tr = collections.defaultdict(collections.Counter)
     for e in plan: per_tr[e["tranche"]][e["stratum"]] += 1
     summary = {"filters": dict(n), "per_show_cap": CAP, "per_show_per_tranche": PER_TR, "tranche_size": TRANCHE,
                "episodes": len(plan), "shows": len({e["podcast_id"] for e in plan}), "hours": round(sum(e["duration"] for e in plan) / 3600),
                "tranches": {t: dict(v) for t, v in sorted(per_tr.items())},
                "genres": dict(collections.Counter(e["genre"] for e in plan).most_common())}
-    json.dump(summary, open(f"{ROOT}/build/p88/stage1/plan-5.json", "w"), indent=1)
-    print(f"planned {len(plan):,} episodes ({summary['hours']:,} h, {summary['shows']:,} shows) in {tr} tranches → {OUT}/selection-5.json "
+    json.dump(summary, open(f"{ROOT}/build/p88/stage1/plan-{TAG}.json", "w"), indent=1)
+    print(f"planned {len(plan):,} episodes ({summary['hours']:,} h, {summary['shows']:,} shows) in {tr} tranches → {OUT}/{SEL} "
           f"({time.time() - t0:.0f} s)")
 
 
