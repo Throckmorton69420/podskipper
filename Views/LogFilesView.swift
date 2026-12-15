@@ -21,6 +21,14 @@ struct LogFilesView: View {
             case cleanup = "Storage cleanups"
             case other = "Other"
 
+            /// What the list calls it: the system's own name on the Mac (Pass 89).
+            var title: String {
+                switch self {
+                case .daily, .diagnostic: rawValue.replacingOccurrences(of: "iOS", with: Diagnostics.systemName)
+                default: rawValue
+                }
+            }
+
             static func of(_ name: String) -> Category {
                 switch name {
                 case "timings.json": .timings
@@ -98,10 +106,10 @@ struct LogFilesView: View {
                     Menu {
                         Picker("Show", selection: $filter) {
                             Text("All logs").tag(LogFile.Category?.none)
-                            ForEach(LogFile.Category.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
+                            ForEach(LogFile.Category.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
                         }
                     } label: {
-                        Label(filter?.rawValue ?? "All logs", systemImage: "line.3.horizontal.decrease.circle").font(.footnote)
+                        Label(filter?.title ?? "All logs", systemImage: "line.3.horizontal.decrease.circle").font(.footnote)
                     }
                     Spacer()
                     Menu {
@@ -134,7 +142,7 @@ struct LogFilesView: View {
                     DatePicker("Older than", selection: $olderThan, in: ...Date.now, displayedComponents: .date)
                         .datePickerStyle(.graphical)
                     let count = files.filter { $0.category.isLive || $0.date < olderThan }.count
-                    Text("Removes iOS reports from before this date, and the entries before it inside the timings, background and ad-finder logs. \(count) log file\(count == 1 ? "" : "s") are affected.")
+                    Text("Removes \(Diagnostics.systemName) reports from before this date, and the entries before it inside the timings, background and ad-finder logs. \(count) log file\(count == 1 ? "" : "s") are affected.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .navigationTitle("Remove Older Logs")
@@ -167,7 +175,7 @@ struct LogFilesView: View {
 
     private func row(_ file: LogFile) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(file.category.rawValue).lineLimit(1)
+            Text(file.category.title).lineLimit(1)
             Text("\(file.name) · \(file.date.formatted(date: .abbreviated, time: .shortened)) · \(formattedBytes(file.bytes))")
                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(2)
         }
@@ -180,7 +188,7 @@ struct LogFilesView: View {
         let live = chosen.filter(\.category.isLive)
         var message = "Removes \(chosen.count == 1 ? chosen[0].name : "\(chosen.count) log files") (\(formattedBytes(bytes)))."
         if !live.isEmpty {
-            message += " \(live.map(\.category.rawValue).joined(separator: ", ")) start again empty; the app keeps writing to them."
+            message += " \(live.map(\.category.title).joined(separator: ", ")) start again empty; the app keeps writing to them."
         }
         confirm = Confirmation(title: chosen.count == 1 ? "Remove this log?" : "Remove \(chosen.count) logs?",
                                message: message, actionTitle: "Remove \(formattedBytes(bytes))") {
@@ -260,7 +268,7 @@ struct LogFileDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                LabeledContent("Kind", value: file.category.rawValue)
+                LabeledContent("Kind", value: file.category.title)
                 LabeledContent("Date", value: file.date.formatted(date: .abbreviated, time: .standard))
                 LabeledContent("Size", value: formattedBytes(file.bytes))
                 if truncated {

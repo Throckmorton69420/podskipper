@@ -623,6 +623,7 @@ struct LibraryView: View {
                     .accessibilityLabel(podcast.title)
                     .accessibilityValue(podcast.freshnessLine)
                     .accessibilityIdentifier("ShowTile")
+                    .modifier(HoverPlay(side: side) { podcast.episodeToPlay })
                 }
                 Spacer(minLength: 0)
             }
@@ -707,6 +708,52 @@ struct ShowTile: View {
         }
         .frame(width: side, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+/// Pass 89: Apple Podcasts for Mac shows a Play button when the pointer is over a show's cover. Pointer only (the
+/// Mac, an iPad with a trackpad): a touch screen never hovers, so nothing changes there. VoiceOver gets it as an action.
+struct HoverPlay: ViewModifier {
+    let side: CGFloat
+    let episode: @MainActor () -> Episode?
+    @Environment(AppSettings.self) private var settings
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { hovering = $0 }
+            .overlay(alignment: .topLeading) {
+                if hovering {
+                    Button(action: play) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: UIScale.pt(14), weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: UIScale.pt(34), height: UIScale.pt(34))
+                            .glassEffect(.regular.interactive(), in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHidden(true)
+                    .padding(8)
+                    .frame(width: side, height: side, alignment: .bottomLeading)
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: hovering)
+            .accessibilityAction(named: "Play", play)
+    }
+
+    private func play() {
+        guard let next = episode() else { return }
+        PlayCoordinator.play(next, settings: settings, pipeline: .shared)
+    }
+}
+
+extension Podcast {
+    /// What a show's Play starts: its newest unplayed episode, else its newest.
+    var episodeToPlay: Episode? {
+        let newestFirst = episodes.sorted { $0.publishedAt > $1.publishedAt }
+        return newestFirst.first { !$0.isPlayed } ?? newestFirst.first
     }
 }
 

@@ -220,7 +220,7 @@ private struct ContinueCard: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2, reservesSpace: true)
-                Text("\(formatMinutes(episode.remainingSeconds)) left")
+                Text("\(formatMinutesLeft(episode.remainingSeconds)) left")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -239,7 +239,7 @@ private struct ContinueCard: View {
             ContinueCardPreview(episode: episode, side: UIScale.pt(220))
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(episode.title), \(episode.podcast?.title ?? ""), \(formatMinutes(episode.remainingSeconds)) left")
+        .accessibilityLabel("\(episode.title), \(episode.podcast?.title ?? ""), \(formatMinutesLeft(episode.remainingSeconds)) left")
         .accessibilityIdentifier("home.continue.card")
     }
 }
@@ -260,7 +260,7 @@ private struct ContinueCardPreview: View {
             Text(episode.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(2)
-            Text("\(formatMinutes(episode.remainingSeconds)) left")
+            Text("\(formatMinutesLeft(episode.remainingSeconds)) left")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

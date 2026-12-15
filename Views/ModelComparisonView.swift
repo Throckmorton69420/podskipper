@@ -99,7 +99,7 @@ struct ModelComparisonView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Core AI is still preparing \(job.name) · " + CoreAIPreparation.clock(context.date.timeIntervalSince(job.started)))
                     .font(.subheadline.weight(.semibold))
-                Text("You stopped the test. iOS gives apps no way to interrupt this step, so it finishes by itself and is kept for next time. Other tests wait until it ends. Closing PodSkipper ends it now, but it starts over the next time this model loads.")
+                Text("You stopped the test. \(Diagnostics.systemName) gives apps no way to interrupt this step, so it finishes by itself and is kept for next time. Other tests wait until it ends. Closing PodSkipper ends it now, but it starts over the next time this model loads.")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Close PodSkipper Now", role: .destructive) {

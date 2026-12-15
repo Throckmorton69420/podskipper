@@ -31,7 +31,11 @@ struct MiniPlayer: View {
     var body: some View {
         Group {
             if let episode = player.currentEpisode {
+                #if targetEnvironment(macCatalyst)
+                MacPlayerBar(episode: episode, onTap: onTap)
+                #else
                 content(for: episode)
+                #endif
             } else if let next = upNext {
                 idle(next: next)
             } else {
@@ -80,6 +84,7 @@ struct MiniPlayer: View {
             .accessibilityLabel("Play \(next.title)")
         }
         .padding(.horizontal, 14)
+        .background(Color.black.opacity(0.001))   // the whole bar takes the tap on iOS 27.3 (see content(for:))
         .contentShape(Rectangle())
         .onTapGesture { player.load(next) }
         .accessibilityElement(children: .contain)
@@ -176,6 +181,11 @@ struct MiniPlayer: View {
             if !inline { ProgressLine() }
         }
         .padding(.vertical, 4)
+        // Pass 89e (iOS 27.3): an invisible but drawn backing, so the empty space in the bar — the gap between the
+        // title and Skip back, its middle — opens the player too. In the tab bar's accessory on 27.3 only drawn views
+        // took the tap; `contentShape` alone left that gap dead (testPass89eMiniPlayerOpensPlayer: a tap there did
+        // nothing; it opened the player on 27.2).
+        .background(Color.black.opacity(0.001))
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
         // The whole bar is one tap target that opens the player, so it is one
@@ -269,6 +279,153 @@ struct MiniPlayer: View {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+extension MiniPlayer {
+    /// Pass 89: the Mac's player bar, as Apple Podcasts for Mac's — playback speed, skip back, play, skip forward and
+    /// the sleep timer; the episode and how far through it; then the transcript, Playing Next, AirPlay and volume.
+    /// A narrower window drops the right-hand group first, then the speed and sleep timer. The episode opens Now
+    /// Playing; the Transcript and Playing Next buttons open it with that panel.
+    fileprivate struct MacPlayerBar: View {
+        let episode: Episode
+        let onTap: () -> Void
+        @State private var player = PlayerEngine.shared
+
+        var body: some View {
+            ViewThatFits(in: .horizontal) {
+                row(full: true, extras: true)
+                row(full: true, extras: false)
+                row(full: false, extras: false)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("MiniPlayer")
+        }
+
+        private func row(full: Bool, extras: Bool) -> some View {
+            HStack(spacing: 4) {
+                if full { speedMenu }
+                button("gobackward.15", label: "Skip back") { player.skipBackward() }
+                Button {
+                    player.togglePlayPause()
+                } label: {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 18))
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                button("goforward.30", label: "Skip forward") { player.skipForward() }
+                if full {
+                    SleepTimerButton(options: [5, 10, 15, 30, 45, 60])
+                        .scaleEffect(0.8)
+                        .frame(width: 42, height: 36)
+                }
+                // An ideal width, or ViewThatFits measures the whole title on one line and every wider row
+                // "doesn't fit" (a 1024-point window showed only the narrow row).
+                episodeArea
+                    .frame(minWidth: 200, idealWidth: 200, maxWidth: .infinity)
+                    .padding(.horizontal, 6)
+                if extras {
+                    button("quote.bubble", label: "Transcript") { open(.transcript) }
+                    button("list.bullet", label: "Playing Next") { open(.playingNext) }
+                    RoutePickerButton(size: 30)
+                        .frame(width: 34, height: 34)
+                        .accessibilityLabel("AirPlay")
+                    volume
+                }
+            }
+        }
+
+        /// The episode and how far through it: the part of the bar that opens Now Playing.
+        private var episodeArea: some View {
+            VStack(spacing: 3) {
+                HStack(spacing: 8) {
+                    Artwork(url: episode.artworkURL ?? episode.podcast?.artworkURL, size: 30)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(episode.title)
+                            .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                        MiniSubtitle(published: episode.publishedAt)
+                    }
+                    Spacer(minLength: 0)
+                }
+                ProgressLine()
+            }
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onTap)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(episode.title)
+            .accessibilityHint("Opens Now Playing")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onTap() }
+        }
+
+        private var speedMenu: some View {
+            Menu {
+                Section("Playback Speed") {
+                    ForEach(PlaybackSpeedButton.presets, id: \.self) { rate in
+                        Button {
+                            player.playbackRate = rate
+                        } label: {
+                            if abs(player.playbackRate - rate) < 0.001 {
+                                Label(PlaybackSpeedButton.label(rate), systemImage: "checkmark")
+                            } else {
+                                Text(PlaybackSpeedButton.label(rate))
+                            }
+                        }
+                    }
+                }
+            } label: {
+                Text(PlaybackSpeedButton.label(player.playbackRate))
+                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(abs(player.playbackRate - 1) < 0.001 ? Color.secondary : Theme.accentHot)
+                    .frame(minWidth: 38, minHeight: 36)
+                    .contentShape(Rectangle())
+            }
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel("Playback Speed")
+            .accessibilityValue(PlaybackSpeedButton.label(player.playbackRate))
+        }
+
+        /// PodSkipper's own volume, as the Mac app's bar has; the Mac's stays the menu bar's.
+        private var volume: some View {
+            HStack(spacing: 4) {
+                Image(systemName: player.volume <= 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 16)
+                    .accessibilityHidden(true)
+                Slider(value: Binding(get: { player.volume }, set: { player.volume = $0 }), in: 0...1)
+                    .frame(width: 84)
+                    .accessibilityLabel("Volume")
+                    .accessibilityValue("\(Int((player.volume * 100).rounded())) percent")
+            }
+        }
+
+        private func button(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+            Button(action: action) {
+                Image(systemName: symbol)
+                    .font(.system(size: 14))
+                    .frame(width: 34, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+        }
+
+        private func open(_ panel: AppRouter.NowPlayingPanel) {
+            AppRouter.shared.nowPlayingPanel = panel
+            onTap()
+        }
+    }
+}
+#endif
+
 // MARK: - Full player
 
 /// Taps anywhere on the player page, so the timeline label closes on any tap
@@ -350,8 +507,10 @@ struct PlayerView: View {
             // Pass 89 (Apple Podcasts on iPad): a wide iPad window puts the
             // cover (or transcript) beside the controls instead of using
             // the phone's landscape layout, which shrank the cover to a
-            // 240-pt strip above a scrolling column.
-            let wide = sizeClass == .regular && !inlineVideo && !actionTextSize.isAccessibilitySize
+            // 240-pt strip above a scrolling column. The video too (the Mac,
+            // Pass 89): full width, a 1024 × 768 window's video was 576 pt
+            // tall and play and pause were below the bottom edge.
+            let wide = sizeClass == .regular && !actionTextSize.isAccessibilitySize
                 && geo.size.width > geo.size.height && geo.size.width >= 820
             VStack(spacing: 0) {
                 topBar
@@ -492,6 +651,15 @@ struct PlayerView: View {
             Button("Cancel", role: .cancel) { bookmarkNote = "" }
         } message: {
             Text("Saved at \(formatDuration(bookmarkAt)).")
+        }
+        // Pass 89: opened from the Mac player bar's Transcript or Playing Next button.
+        .onAppear {
+            switch AppRouter.shared.nowPlayingPanel {
+            case .transcript: showTranscript = true
+            case .playingNext: activeSheet = .playingNext
+            case nil: break
+            }
+            AppRouter.shared.nowPlayingPanel = nil
         }
     }
 
@@ -4153,13 +4321,25 @@ struct SleepTimerButton: View {
 }
 
 /// The system volume, between two speakers, as Apple's Now Playing has it.
-/// `MPVolumeView` is the only way to set the device's volume.
+/// `MPVolumeView` is the only way to set the device's volume. On the Mac it is
+/// PodSkipper's own volume (Pass 89), as Apple Podcasts for Mac's player bar
+/// has: the Mac's volume stays the menu bar's.
 struct VolumeRow: View {
+    #if targetEnvironment(macCatalyst)
+    @State private var player = PlayerEngine.shared
+    #endif
+
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.secondary)
                 .accessibilityHidden(true)
+            #if targetEnvironment(macCatalyst)
+            Slider(value: Binding(get: { player.volume }, set: { player.volume = $0 }), in: 0...1)
+                .accessibilityLabel("Volume")
+                .accessibilityValue("\(Int((player.volume * 100).rounded())) percent")
+            #else
             SystemVolumeSlider().frame(height: 30)
+            #endif
             Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         }

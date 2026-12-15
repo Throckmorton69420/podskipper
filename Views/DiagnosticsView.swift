@@ -42,7 +42,7 @@ struct DiagnosticsView: View {
 
             Section("Listening and the System") {
                 link("Sound Output & Playback", "hifispeaker", detail: "\(PlaybackTrace.shared.entries.count) events") { AudioOutputPage() }
-                link("Reports from iOS", "stethoscope", detail: "\(reportCount)") { ReportsPage() }
+                link("Reports from \(Diagnostics.systemName)", "stethoscope", detail: "\(reportCount)") { ReportsPage() }
                     .accessibilityIdentifier("DiagnosticsFold.reports")
                 link("Log Files", "doc.text", detail: nil) { LogFilesView() }
                     .accessibilityIdentifier("diagnostics.logsLink")
@@ -105,7 +105,7 @@ struct DeviceResourcesPage: View {
                         }
                     }
                 } footer: {
-                    Text("iOS doesn't let apps read processor or graphics load, so they aren't shown. Memory is what this app may still use before iOS closes it.")
+                    Text("\(Diagnostics.systemName) doesn't let apps read processor or graphics load, so they aren't shown. Memory is what this app may still use before \(Diagnostics.systemName) closes it.")
                 }
             }
             Section("Background and Model Capabilities") {
@@ -238,6 +238,8 @@ struct BackgroundPage: View {
     enum Kind: String, CaseIterable, Identifiable {
         case all = "All", jobs = "Jobs", ios = "iOS", models = "Models", heat = "Heat", sound = "Sound", launches = "Launches"
         var id: Self { self }
+        /// The filter's name: the system's own on the Mac (Pass 89).
+        var title: String { self == .ios ? Diagnostics.systemName : rawValue }
         func matches(_ text: String) -> Bool {
             let t = text.lowercased()
             switch self {
@@ -264,11 +266,11 @@ struct BackgroundPage: View {
                 ProcessingBanner(pipeline: pipeline, inList: true)
                 LabeledContent("Waiting in line", value: "\(pipeline.waitingQueue.count)")
                 if let refusal = BackgroundWork.shared.lastRefusal {
-                    Label("iOS last refused: \(refusal)", systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.footnote)
+                    Label("\(Diagnostics.systemName) last refused: \(refusal)", systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.footnote)
                 }
             }
             Section {
-                Picker("Show", selection: $filter) { ForEach(Kind.allCases) { Text($0.rawValue).tag($0) } }
+                Picker("Show", selection: $filter) { ForEach(Kind.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.menu)
                 let shown = events.filter { filter.matches($0.text) }
                 if shown.isEmpty { Text("Nothing of this kind recorded.").foregroundStyle(.secondary) }
@@ -286,7 +288,7 @@ struct BackgroundPage: View {
             } header: {
                 Text("What happened, newest first")
             } footer: {
-                Text("Jobs you started, when iOS let them carry on after the screen locked or stopped them, model loads, heat waits, sound output changes and launches.")
+                Text("Jobs you started, when \(Diagnostics.systemName) let them carry on after the screen locked or stopped them, model loads, heat waits, sound output changes and launches.")
             }
             BottomClearance()
         }
@@ -644,7 +646,7 @@ struct ReportsPage: View {
             .pickerStyle(.segmented)
             let shown = reports.filter { filter == 0 || (filter == 1) == ($0.kind != "daily") }
             if shown.isEmpty {
-                Text("None yet. iOS sends the first daily report about a day after install, and crash or hang reports when they happen.")
+                Text("None yet. \(Diagnostics.systemName) sends the first daily report about a day after install, and crash or hang reports when they happen.")
                     .foregroundStyle(.secondary)
             }
             ForEach(shown) { report in
@@ -660,7 +662,7 @@ struct ReportsPage: View {
             }
             BottomClearance()
         }
-        .navigationTitle("Reports from iOS")
+        .navigationTitle("Reports from \(Diagnostics.systemName)")
         .watchName("Reports from iOS")
         .navigationBarTitleDisplayMode(.inline)
         .task { reports = await Task.detached { MetricsSubscriber.savedReports() }.value }
@@ -689,7 +691,7 @@ struct ReportDetail: View {
                                                   date: report.date, bytes: 0))
                 }
             } footer: {
-                Text("The stack lists the code running when iOS stopped the app, newest first. It shows where, not why; Apple's frameworks appear by name only.")
+                Text("The stack lists the code running when \(Diagnostics.systemName) stopped the app, newest first. It shows where, not why; Apple's frameworks appear by name only.")
             }
             BottomClearance()
         }
@@ -831,7 +833,7 @@ struct DiagnosticsExportPage: View {
                         ReportPicker(kinds: Set([parts.contains(.crashes) ? "diagnostic" : nil, parts.contains(.dailyReports) ? "daily" : nil].compactMap { $0 }),
                                      chosen: $reports)
                     } label: {
-                        LabeledContent("Reports from iOS", value: reports.isEmpty ? "All in the period" : "\(reports.count) chosen")
+                        LabeledContent("Reports from \(Diagnostics.systemName)", value: reports.isEmpty ? "All in the period" : "\(reports.count) chosen")
                     }
                     .accessibilityIdentifier("diagnostics.export.reports")
                 }
@@ -1028,7 +1030,7 @@ struct ReportPicker: View {
     var body: some View {
         List {
             Section {
-                if reports.isEmpty { Text("No reports from iOS are kept.").foregroundStyle(.secondary) }
+                if reports.isEmpty { Text("No reports from \(Diagnostics.systemName) are kept.").foregroundStyle(.secondary) }
                 ForEach(reports, id: \.url) { report in
                     let name = report.url.lastPathComponent
                     Button {

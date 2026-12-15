@@ -48,6 +48,19 @@ final class PlayerEngine {
             updateNowPlaying()
         }
     }
+    /// Pass 89: the listener's own volume, 0…1 — the Mac's Volume slider and ⌘↑/⌘↓, as in Apple Podcasts for Mac.
+    /// iPhone and iPad have no control for it (the system volume is the one to use there), so it stays 1. Kept
+    /// across launches; every engine has it, so switching between audio, video and streaming keeps it.
+    var volume: Double = UserDefaults.standard.object(forKey: PlayerEngine.volumeKey) as? Double ?? 1 {
+        didSet {
+            let v = min(1, max(0, volume))
+            // Assigning inside its own didSet does not run didSet again, so carry on with the clamped value.
+            if v != volume { volume = v }
+            UserDefaults.standard.set(v, forKey: Self.volumeKey)
+            for e in [audio, video, stream] as [any PlaybackEngine] { e.setListenerVolume(Float(v)) }
+        }
+    }
+    static let volumeKey = "listenerVolume"
     /// Whether this session is skipping ads at all.
     ///
     /// The switch existed but was never consulted: `rebuildJumps` asked the
@@ -527,6 +540,7 @@ final class PlayerEngine {
         NowPlayingControl.skipBack = { [weak self] in self?.skipBackward() }
         NowPlayingControl.skipForward = { [weak self] in self?.skipForward() }
         for candidate in [audio as any PlaybackEngine, video as any PlaybackEngine, stream as any PlaybackEngine] {
+            candidate.setListenerVolume(Float(volume))
             candidate.onFinished = { [weak self] in
                 Task { @MainActor in self?.handleEnd() }
             }

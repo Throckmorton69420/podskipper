@@ -3,6 +3,19 @@ import BackgroundTasks
 import UIKit
 import os
 
+#if targetEnvironment(macCatalyst)
+/// Pass 89: what BackgroundWork uses of a continued-processing task, for the Mac, where there is none
+/// (`BGContinuedProcessingTask` is unavailable on Mac Catalyst). Nothing ever creates one there.
+final class ContinuedTask {
+    let progress = Progress()
+    var expirationHandler: (() -> Void)?
+    func updateTitle(_ title: String, subtitle: String) {}
+    func setTaskCompleted(success: Bool) {}
+}
+#else
+typealias ContinuedTask = BGContinuedProcessingTask
+#endif
+
 /// Keeps a job you started running after you leave the app.
 ///
 /// iOS gives a backgrounded app about thirty seconds. Finding ads in an hour
@@ -72,7 +85,7 @@ final class BackgroundWork {
     /// Whether more work is lined up behind a pause (a queue between jobs).
     var moreToCome: (@MainActor () -> Bool)?
 
-    private var task: BGContinuedProcessingTask?
+    private var task: ContinuedTask?
     private var submitted = false
     private var submissionToken = UUID()
     private var pendingIdentifier: String?
@@ -101,6 +114,11 @@ final class BackgroundWork {
     /// any work is left (see `startMonitor`).
     func workStarted() {
         startMonitor()
+        #if targetEnvironment(macCatalyst)
+        // Pass 89: the Mac has no continued-processing task (BackgroundTasks marks it unavailable there) and needs
+        // none — an open app keeps running, in the background too.
+        return
+        #else
         guard !submitted, task == nil, let snapshot = status?(),
               UIApplication.shared.applicationState != .background else { return }
         guard BackgroundIDs.declared.contains(Self.prefix + ".*") else {
@@ -167,6 +185,7 @@ final class BackgroundWork {
                 self.beginFallback()
             }
         }
+        #endif
     }
 
     /// SDK submission can call its completion after an arbitrary delay. This
@@ -175,7 +194,7 @@ final class BackgroundWork {
         try await BGTaskScheduler.shared.submitTaskRequest(request)
     }
 
-    private func adopt(_ task: BGContinuedProcessingTask) {
+    private func adopt(_ task: ContinuedTask) {
         self.task = task
         pendingIdentifier = nil
         adoptedAt = .now
@@ -238,7 +257,7 @@ final class BackgroundWork {
     /// it ends the task: next time the file says how long the bar had stood.
     private var lastRaiseAt: Date?
 
-    private func report(_ snapshot: Snapshot, to task: BGContinuedProcessingTask) {
+    private func report(_ snapshot: Snapshot, to task: ContinuedTask) {
         let jobs = Int64(max(1, snapshot.jobs))
         let total = jobs * Self.unitsPerJob
         if task.progress.totalUnitCount < total { task.progress.totalUnitCount = total }
@@ -381,6 +400,16 @@ final class BackgroundWork {
     }
 
     /// `describe` with the Background App Refresh setting read on the main thread.
+    /// Whether the system lets a carry-on task use the graphics chip. The Mac has no carry-on task; an open app
+    /// keeps the graphics chip like any other.
+    static var backgroundGPUSupported: Bool {
+        #if targetEnvironment(macCatalyst)
+        true
+        #else
+        BGTaskScheduler.supportedResources.contains(.gpu)
+        #endif
+    }
+
     static func explain(_ error: Error) async -> String {
         let on = await MainActor.run { UIApplication.shared.backgroundRefreshStatus == .available }
         return describe(error, refreshOn: on)
@@ -404,7 +433,7 @@ final class BackgroundWork {
             ("Declared for this app", BackgroundIDs.isDeclaredForThisApp && declared.contains(prefix + ".*")
                 ? "Yes" : "No — iOS will refuse \(prefix).*"),
             ("Background App Refresh", refresh),
-            ("Graphics chip in background", BGTaskScheduler.supportedResources.contains(.gpu) ? "Supported" : "No"),
+            ("Graphics chip in background", Self.backgroundGPUSupported ? "Supported" : "No"),
             ("Background GPU entitlement", Self.entitlement(SignedEntitlements.backgroundGPUKey) ? "Present" : "Missing"),
             ("Background inference entitlement", Self.entitlement("com.apple.developer.background-tasks.continued-processing.inference") ? "Present" : "Missing"),
             ("Increased memory entitlement", Self.entitlement("com.apple.developer.kernel.increased-memory-limit") ? "Present" : "Missing"),

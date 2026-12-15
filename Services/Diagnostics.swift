@@ -67,6 +67,17 @@ enum Diagnostics {
         if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
             return simulated + " (simulator)"
         }
+        #if targetEnvironment(macCatalyst)
+        // On the Mac uname says "arm64" too; the model ("Mac16,1") is hw.model.
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        if size > 1 {
+            var bytes = [CChar](repeating: 0, count: size)
+            if sysctlbyname("hw.model", &bytes, &size, nil, 0) == 0 {
+                return String(decoding: bytes.prefix(while: { $0 != 0 }).map(UInt8.init(bitPattern:)), as: UTF8.self)
+            }
+        }
+        #endif
         var info = utsname()
         uname(&info)
         return withUnsafeBytes(of: &info.machine) { raw in
@@ -78,7 +89,27 @@ enum Diagnostics {
     /// iPad, "iPhone" otherwise. The app was written for the phone and said
     /// "this iPhone" on his iPad too ("Made on your iPhone" under a transcript
     /// made on the iPad). From the model identifier, so any thread can read it.
-    static let deviceName: String = deviceModel.hasPrefix("iPad") ? "iPad" : "iPhone"
+    /// Pass 89: the Mac app (Mac Catalyst). For what a Mac has no use for: the Lock Screen, Dynamic Island, CarPlay.
+    static let isMac: Bool = {
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        return false
+        #endif
+    }()
+
+    /// On the Mac (Pass 89), "Mac", as Apple Podcasts says "on this Mac".
+    /// Pass 89: the system's name for what the app tells you — "iOS" on iPhone and iPad (Apple says iOS for both
+    /// in user-facing text about apps), "macOS" on the Mac.
+    static let systemName: String = isMac ? "macOS" : "iOS"
+
+    static let deviceName: String = {
+        #if targetEnvironment(macCatalyst)
+        return "Mac"
+        #else
+        return deviceModel.hasPrefix("iPad") ? "iPad" : "iPhone"
+        #endif
+    }()
 
     /// Everything in one JSON file, for sharing: the timings, the device,
     /// and every MetricKit report kept.

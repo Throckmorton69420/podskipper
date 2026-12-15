@@ -165,7 +165,7 @@ final class ScreenshotTests: XCTestCase {
         // inside the same update), then swipe the last one away (1 → 0).
         func openPlayingNext() -> Bool {
             if !app.buttons["Playing Next"].firstMatch.exists {
-                if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+                tapMiniPlayer(mini)
             }
             let next = app.buttons["Playing Next"].firstMatch
             guard next.waitForExistence(timeout: 6) else { return false }
@@ -218,7 +218,7 @@ final class ScreenshotTests: XCTestCase {
         var checked = 0
         // isHittable throws for a swipe button whose activation point is off its frame;
         // a frame on screen is enough here.
-        let screen = app.windows.firstMatch.frame
+        let screen = app.mainWindow.frame
         func swipeButton(_ labels: [String]) -> XCUIElement? {
             labels.lazy.map { self.app.buttons[$0].firstMatch }
                 .first { $0.exists && !$0.frame.isEmpty && screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
@@ -381,7 +381,7 @@ final class ScreenshotTests: XCTestCase {
     /// Visible episode rows (a title and at least two more lines), top to bottom.
     private func episodeCells(in list: XCUIElement) -> [(cell: XCUIElement, title: String, frame: CGRect)] {
         var out: [(XCUIElement, String, CGRect)] = []
-        let window = app.windows.firstMatch.frame
+        let window = app.mainWindow.frame
         for index in 0..<min(list.cells.count, 14) {
             let cell = list.cells.element(boundBy: index)
             guard let snap = try? cell.snapshot(), snap.frame.height > 40,
@@ -547,7 +547,7 @@ final class ScreenshotTests: XCTestCase {
             XCTFail("Nothing started playing.")
             return
         }
-        if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+        tapMiniPlayer(mini)
         settle(timeout: 3)
         capture("p2-player")
 
@@ -718,7 +718,7 @@ final class ScreenshotTests: XCTestCase {
         }
         let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
         guard mini.waitForExistence(timeout: 6) else { XCTFail("Nothing playing."); return }
-        if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+        tapMiniPlayer(mini)
         settle(timeout: 3)
         capture("s1-loupe-open")
     }
@@ -864,7 +864,7 @@ final class ScreenshotTests: XCTestCase {
         }
         let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
         guard mini.waitForExistence(timeout: 6) else { XCTFail("Nothing playing."); return }
-        if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+        tapMiniPlayer(mini)
         sleep(3)
         let dateLine = app.staticTexts["PlayerShowAndDate"].firstMatch
         XCTAssertTrue(dateLine.waitForExistence(timeout: 3), "No show and date line in the player.")
@@ -932,7 +932,7 @@ final class ScreenshotTests: XCTestCase {
         // Pull to refresh, from the top of the show page.
         for _ in 0..<10 { app.swipeDown(velocity: .fast) }
         settle(timeout: 2)
-        let top = app.windows.firstMatch
+        let top = app.mainWindow
         top.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
             .press(forDuration: 0.1, thenDragTo: top.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
         usleep(600_000)
@@ -1035,7 +1035,9 @@ final class ScreenshotTests: XCTestCase {
         // 6.3" screen the episode row's pill sits under the mini player, where
         // scrolling to it took the test back out of the show.
         let rowPlay = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play, ' AND label CONTAINS '23 Minutes'")).firstMatch
-        let showPlay = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play'")).firstMatch
+        // By identifier: its title follows Apple's ("Latest Episode", "Resume", …), and "Play…" also matched the row's
+        // pill, under the tab bar on a 6.3" screen, so the tap by position went to Home (Pass 89e, 27.3).
+        let showPlay = app.buttons["show.play"].firstMatch
         let play = rowPlay.waitForExistence(timeout: 5) && rowPlay.isHittable ? rowPlay : showPlay
         guard play.waitForExistence(timeout: 10) else { XCTFail("No play button on the HLS show."); return }
         if play.isHittable { play.tap() } else { _ = tapCentre(of: play) }
@@ -1052,7 +1054,7 @@ final class ScreenshotTests: XCTestCase {
             sleep(2)
         }
         capture("v04c-mini-hls")
-        if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+        tapMiniPlayer(mini)
         let toggle = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Video'")).firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 30), "No Video / Audio switch for the HLS episode.")
         sleep(6)
@@ -1062,7 +1064,7 @@ final class ScreenshotTests: XCTestCase {
         // The picture is the full width of the screen, whatever the phone.
         let video = app.descendants(matching: .any)["PlayerVideo"].firstMatch
         if video.waitForExistence(timeout: 5) {
-            let screen = app.windows.firstMatch.frame.width
+            let screen = app.mainWindow.frame.width
             XCTAssertEqual(video.frame.width, screen, accuracy: 1.5,
                            "The video should be the screen's width (\(screen)); it is \(video.frame.width).")
         } else {
@@ -1127,9 +1129,10 @@ final class ScreenshotTests: XCTestCase {
             XCTFail("The video episode opened without a picture.")
             return
         }
+        rewindPlayer()
         sleep(2)
         capture("x1-video-player")
-        let screen = app.windows.firstMatch.frame.width
+        let screen = app.mainWindow.frame.width
         XCTAssertEqual(video.frame.width, screen, accuracy: 1.5,
                        "The video should be the screen's width (\(screen)); it is \(video.frame.width).")
 
@@ -1186,7 +1189,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertFalse(close.isHittable, "Full screen did not cover the player.")
 
         // A short pull springs back and stays in full screen.
-        let window = app.windows.firstMatch
+        let window = app.mainWindow
         let middle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         middle.press(forDuration: 0.1,
                      thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44)))
@@ -1366,6 +1369,43 @@ final class ScreenshotTests: XCTestCase {
         return false
     }
 
+    /// Pass 89e: opens the player from the mini player by its title, where a person taps it. XCUIElement.tap() taps an
+    /// element's middle, the gap just left of Skip back on the iPhone's bar, which was dead on iOS 27.3 before the
+    /// bar got a drawn backing (testPass89eMiniPlayerOpensPlayer covers that spot).
+    private func tapMiniPlayer(_ mini: XCUIElement) {
+        if mini.isHittable {
+            mini.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        } else {
+            _ = tapCentre(of: mini)
+        }
+    }
+
+    /// Pass 89e: a play link resumes where the episode was left, and an earlier run (or a crash part-way) can leave a
+    /// two-minute demo episode a few seconds from its end — the iPad video test opened at 1:53 of 2:00, the episode ran
+    /// out before the cover tap, and the queue moved on. Taps Skip back until the seek bar reads the start.
+    /// (XCUIElement's increment/decrement aren't available to iOS UI tests in the 27.3 SDK.)
+    private func rewindPlayer(file: StaticString = #filePath, line: UInt = #line) {
+        let seek = app.descendants(matching: .any)["SeekBar"].firstMatch
+        // The player's own: the mini player (behind the sheet) has a Skip back too.
+        let backs = app.buttons.matching(NSPredicate(format: "label == 'Skip back'"))
+        guard seek.waitForExistence(timeout: 5),
+              let back = (0..<backs.count).map({ backs.element(boundBy: $0) }).first(where: { $0.isHittable }) else {
+            return XCTFail("No seek bar or Skip back button to rewind with.", file: file, line: line)
+        }
+        func position() -> Int? {
+            guard let value = seek.value as? String,
+                  let time = value.components(separatedBy: " of ").first else { return nil }
+            return time.split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 }
+        }
+        var steps = 0
+        while let now = position(), now > 5, steps < 12 {
+            back.tap()
+            usleep(300_000)
+            steps += 1
+        }
+        XCTAssertLessThanOrEqual(position() ?? 0, 10, "The player didn't go back to the start.", file: file, line: line)
+    }
+
     /// The player page must fit its sheet: the close and ⋯ buttons wholly
     /// below the sheet's top edge, and the last row of controls above its
     /// bottom. Before pass 16 the page was ~90pt taller than the sheet on an
@@ -1446,7 +1486,7 @@ final class ScreenshotTests: XCTestCase {
         if play.isHittable { play.tap() } else { _ = tapCentre(of: play) }
         sleep(2)
         if mini.waitForExistence(timeout: 4) {
-            if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+            tapMiniPlayer(mini)
         }
         let watch = app.buttons["WatchOnYouTube"].firstMatch
         XCTAssertTrue(watch.waitForExistence(timeout: 15), "No Watch on YouTube.")
@@ -1529,7 +1569,7 @@ final class ScreenshotTests: XCTestCase {
                 if play.isHittable { play.tap() } else { _ = tapCentre(of: play) }
                 sleep(2)
                 if mini.waitForExistence(timeout: 4) {
-                    if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+                    tapMiniPlayer(mini)
                 }
                 let watch = app.buttons["WatchOnYouTube"].firstMatch
                 XCTAssertTrue(watch.waitForExistence(timeout: 15), "No Watch on YouTube for an episode that is on the channel.")
@@ -1567,14 +1607,14 @@ final class ScreenshotTests: XCTestCase {
                     // so the countdown simply ran out — which is not what is
                     // being tested.
                     let from = question.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                    let to = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99))
+                    let to = app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99))
                     from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
                     let gone = question.waitForNonExistence(timeout: 2)
                     XCTAssertTrue(gone, "The question could not be swiped away.")
                     sleep(7)   // longer than the countdown
                     capture("t19-after-swiping-question-away")
                     XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Twenty-Four Hour Bakery'"))
-                                    .allElementsBoundByIndex.contains { $0.frame.minY > app.windows.firstMatch.frame.height * 0.7 },
+                                    .allElementsBoundByIndex.contains { $0.frame.minY > app.mainWindow.frame.height * 0.7 },
                                    "Swiping the question away still started the episode.")
                 } else {
                     capture("t18-no-question")
@@ -1595,7 +1635,7 @@ final class ScreenshotTests: XCTestCase {
             settle(timeout: 3)
         }
         if mini.waitForExistence(timeout: 6) {
-            if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+            tapMiniPlayer(mini)
             sleep(3)
             let line = app.staticTexts["PlayerShowAndDate"].firstMatch
             let before = line.exists ? line.label : ""
@@ -1716,7 +1756,7 @@ final class ScreenshotTests: XCTestCase {
         }
         let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
         guard mini.waitForExistence(timeout: 6) else { XCTFail("Nothing playing."); return }
-        if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+        tapMiniPlayer(mini)
         sleep(4)
         capture("u01-video-playing")
         sleep(5)
@@ -1931,7 +1971,7 @@ final class ScreenshotTests: XCTestCase {
 
         let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
         if mini.waitForExistence(timeout: 5) {
-            if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+            tapMiniPlayer(mini)
             settle(timeout: 3)
             capture("t08-player-video")
             let audio = app.buttons["VideoModeAudio"].firstMatch
@@ -2080,7 +2120,7 @@ final class ScreenshotTests: XCTestCase {
         let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
         if mini.waitForExistence(timeout: 6) {
             capture("s10-mini-expanded")
-            if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+            tapMiniPlayer(mini)
             settle(timeout: 3)
             let star = app.buttons["Save Episode"].firstMatch
             let unstar = app.buttons["Unsave"].firstMatch
@@ -2154,7 +2194,7 @@ final class ScreenshotTests: XCTestCase {
             XCTFail("Nothing started playing.")
             return
         }
-        if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+        tapMiniPlayer(mini)
         settle(timeout: 3)
         capture("q1-player")
 
@@ -2672,7 +2712,7 @@ final class ScreenshotTests: XCTestCase {
             }
         }
         guard mini.waitForExistence(timeout: 6) else { XCTFail("No mini player."); return }
-        if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+        tapMiniPlayer(mini)
         settle(timeout: 3)
         capture("n3-player-segment-tag")
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "SegmentTag").firstMatch.exists,
@@ -2949,7 +2989,7 @@ final class ScreenshotTests: XCTestCase {
         settle(timeout: 2)
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Odeon Coffee'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        let window = app.windows.firstMatch.frame
+        let window = app.mainWindow.frame
         func frame(_ element: XCUIElement) -> CGRect? {
             guard element.exists, let f = try? element.snapshot().frame, f.width > 0 else { return nil }
             return f
@@ -3035,7 +3075,7 @@ final class ScreenshotTests: XCTestCase {
         // Frames from snapshots: asking an off-screen row whether it is
         // hittable can throw ("activation point invalid"), and "hittable"
         // is true below the sheet's edge too.
-        let window = app.windows.firstMatch.frame
+        let window = app.mainWindow.frame
         func frame(_ element: XCUIElement) -> CGRect? {
             guard element.exists, let f = try? element.snapshot().frame, f.width > 0 else { return nil }
             return f
@@ -3159,7 +3199,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         settle(timeout: 2)
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+            .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         settle(timeout: 2)
         let mud = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mud,'")).firstMatch
         for _ in 0..<4 where !mud.isHittable { app.swipeUp(velocity: .slow) }
@@ -3641,14 +3681,14 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         settle(timeout: 2)
         let mediumTop = bar.frame.minY
-        XCTAssertGreaterThan(mediumTop, app.windows.firstMatch.frame.height * 0.35)
+        XCTAssertGreaterThan(mediumTop, app.mainWindow.frame.height * 0.35)
         capture("sheet-01-medium")
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+            .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         settle(timeout: 2)
         // The top detent stays below the height where iOS turns a sheet
         // opaque, so it keeps its Liquid Glass when pulled all the way up.
-        XCTAssertLessThan(bar.frame.minY, app.windows.firstMatch.frame.height * 0.3,
+        XCTAssertLessThan(bar.frame.minY, app.mainWindow.frame.height * 0.3,
                           "Expanded audio must reach the tall glass detent.")
         XCTAssertFalse(app.segmentedControls["sound.chartStyle"].exists, "The Simple chart must be gone.")
         let plot = app.descendants(matching: .any).matching(identifier: "sound.plot").firstMatch
@@ -3692,7 +3732,7 @@ final class ScreenshotTests: XCTestCase {
         let pinned = app.descendants(matching: .any).matching(identifier: "sound.pinnedHeader").firstMatch
         let layout = app.descendants(matching: .any).matching(identifier: "sound.settings").firstMatch
         XCTAssertTrue(pinned.exists, "Not pinned: \(layout.value as? String ?? "no layout value")")
-        XCTAssertLessThanOrEqual(pinned.frame.height, app.windows.firstMatch.frame.height * 0.28,
+        XCTAssertLessThanOrEqual(pinned.frame.height, app.mainWindow.frame.height * 0.28,
                                  "The pinned chart must leave most of the sheet for settings.")
         XCTAssertLessThanOrEqual(plot.frame.height, 120)
         let portraitSmart = app.switches["Smart Speed"].firstMatch
@@ -3702,7 +3742,7 @@ final class ScreenshotTests: XCTestCase {
             // Use the visible viewport, not the List's accessibility frame,
             // which can include its pinned inset or disappear during rotation.
             // Keep clear of the EQ slider tracks and horizontal slider strip.
-            let window = app.windows.firstMatch
+            let window = app.mainWindow
             let x: CGFloat = window.frame.width > window.frame.height ? 88 : 25
             window.coordinate(withNormalizedOffset: CGVector(dx: x / window.frame.width, dy: startY))
                 .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x / window.frame.width, dy: endY)),
@@ -3715,14 +3755,14 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<4 where portraitSmart.frame.minY < pinned.frame.maxY - 1 { scrollSound(from: 0.55, to: 0.68) }
         XCTAssertGreaterThanOrEqual(portraitSmart.frame.minY, pinned.frame.maxY - 1)
         let equalizer = app.switches["sound.eq.enabled"].firstMatch
-        for _ in 0..<12 where !(equalizer.exists && equalizer.isHittable && equalizer.frame.maxY < app.windows.firstMatch.frame.maxY - 44) {
+        for _ in 0..<12 where !(equalizer.exists && equalizer.isHittable && equalizer.frame.maxY < app.mainWindow.frame.maxY - 44) {
             scrollSound(from: 0.78, to: 0.54)
         }
         guard equalizer.exists && equalizer.isHittable else { capture("equalizer-unreachable"); XCTFail("Equalizer must be reachable"); return }
         let wasEnabled = equalizer.value as? String == "1"
         if !wasEnabled { equalizer.tap() }
         let band = app.sliders["sound.eq.band.0"].firstMatch
-        for _ in 0..<10 where !(band.exists && band.isHittable && band.frame.maxY < app.windows.firstMatch.frame.maxY - 44) {
+        for _ in 0..<10 where !(band.exists && band.isHittable && band.frame.maxY < app.mainWindow.frame.maxY - 44) {
             scrollSound(from: 0.78, to: 0.54)
         }
         guard band.exists && band.isHittable else { capture("equalizer-band-unreachable"); XCTFail("The complete EQ slider must be reachable beneath the compact chart"); return }
@@ -3811,14 +3851,14 @@ final class ScreenshotTests: XCTestCase {
         // with no usable activation point, and asking then fails the test.
         func plotOnScreen() -> Bool {
             guard plot.exists else { return false }
-            let frame = plot.frame, window = app.windows.firstMatch.frame
+            let frame = plot.frame, window = app.mainWindow.frame
             return !frame.isEmpty && frame.minY >= window.minY && frame.maxY <= window.maxY + 1
         }
         for _ in 0..<10 where !plotOnScreen() {
             scrollSound(from: 0.35, to: 0.85)
             settle(timeout: 0.3)
         }
-        let window = app.windows.firstMatch.frame
+        let window = app.mainWindow.frame
         guard plot.exists, plot.frame.height > 40, plot.frame.intersects(window) else {
             capture("sheet-FAILED-landscape-chart")
             XCTFail("The landscape chart must remain reachable after rotation. plot \(plot.frame) window \(window)")
@@ -3830,7 +3870,7 @@ final class ScreenshotTests: XCTestCase {
         // viewport. Move through the actual list in small, controlled steps.
         func smartInView() -> Bool {
             smart.exists && !smart.frame.isEmpty
-                && smart.frame.maxY <= app.windows.firstMatch.frame.maxY - 24 && smart.frame.minY >= bar.frame.maxY + 4
+                && smart.frame.maxY <= app.mainWindow.frame.maxY - 24 && smart.frame.minY >= bar.frame.maxY + 4
         }
         for step in 0..<16 where !smartInView() {
             let startY: CGFloat = smart.exists && smart.frame.maxY < bar.frame.maxY ? 0.45 : 0.78
@@ -3840,7 +3880,7 @@ final class ScreenshotTests: XCTestCase {
             if step == 2 { capture("sheet-04c-landscape-scrolling") }
         }
         XCTAssertTrue(smartInView() && smart.isHittable, "Landscape must scroll past the chart to the controls.")
-        XCTAssertLessThanOrEqual(smart.frame.maxY, app.windows.firstMatch.frame.maxY - 24, "The whole switch must fit in the visible landscape list.")
+        XCTAssertLessThanOrEqual(smart.frame.maxY, app.mainWindow.frame.maxY - 24, "The whole switch must fit in the visible landscape list.")
         capture("sheet-04-landscape-controls")
     }
 
@@ -3871,7 +3911,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(bar.waitForExistence(timeout: 5))
             settle(timeout: 1.5)
             bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+                .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
             settle(timeout: 1.5)
         }
         func close() {
@@ -3889,7 +3929,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(segment.isSelected, title)
         }
         func scrollOn() {
-            let window = app.windows.firstMatch
+            let window = app.mainWindow
             let x = 25 / window.frame.width
             window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.85))
                 .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.6)),
@@ -3900,7 +3940,7 @@ final class ScreenshotTests: XCTestCase {
         func onScreen(_ element: XCUIElement) -> Bool {
             guard let frame = try? element.snapshot().frame else { return false }
             let top = (try? header.snapshot().frame.maxY) ?? 0
-            return !frame.isEmpty && frame.minY >= top && frame.maxY <= app.windows.firstMatch.frame.maxY - 40
+            return !frame.isEmpty && frame.minY >= top && frame.maxY <= app.mainWindow.frame.maxY - 40
         }
         func reach(_ element: XCUIElement) -> Bool {
             for _ in 0..<34 where !onScreen(element) { scrollOn() }
@@ -4092,7 +4132,7 @@ final class ScreenshotTests: XCTestCase {
     /// `up`: it is above what is showing (the page is scrolled back).
     @discardableResult
     private func reveal(_ element: XCUIElement, up: Bool = false, attempts: Int = 28) -> Bool {
-        let window = app.windows.firstMatch
+        let window = app.mainWindow
         let bar = app.navigationBars.firstMatch
         let top = (bar.exists ? bar.frame.maxY : 100) + 8
         let bottom = window.frame.maxY - 230
@@ -4636,7 +4676,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(bar.waitForExistence(timeout: 5))
             settle(timeout: 1.5)
             bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+                .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
             settle(timeout: 1.5)
             XCTAssertTrue(note.waitForExistence(timeout: 5))
         }
@@ -4649,7 +4689,7 @@ final class ScreenshotTests: XCTestCase {
         }
         /// Moves the list up (never down, which at the top pulls the sheet closed).
         func scrollOn() {
-            let window = app.windows.firstMatch
+            let window = app.mainWindow
             let x = 25 / window.frame.width
             window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.85))
                 .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.6)),
@@ -4661,7 +4701,7 @@ final class ScreenshotTests: XCTestCase {
         func onScreen(_ element: XCUIElement) -> Bool {
             guard let frame = try? element.snapshot().frame else { return false }
             let top = (try? header.snapshot().frame.maxY) ?? 0
-            return !frame.isEmpty && frame.minY >= top && frame.maxY <= app.windows.firstMatch.frame.maxY - 40
+            return !frame.isEmpty && frame.minY >= top && frame.maxY <= app.mainWindow.frame.maxY - 40
         }
         func reach(_ element: XCUIElement) -> Bool {
             for _ in 0..<34 where !onScreen(element) { scrollOn() }
@@ -4771,7 +4811,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         settle(timeout: 2)
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+            .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         settle(timeout: 2)
         let plot = app.descendants(matching: .any).matching(identifier: "sound.plot").firstMatch
         let pinned = app.descendants(matching: .any).matching(identifier: "sound.pinnedHeader").firstMatch
@@ -4864,9 +4904,9 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         settle(timeout: 2)
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+            .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         settle(timeout: 2)
-        let window = app.windows.firstMatch.frame
+        let window = app.mainWindow.frame
         let plot = app.descendants(matching: .any).matching(identifier: "sound.plot").firstMatch
         let pinned = app.descendants(matching: .any).matching(identifier: "sound.pinnedHeader").firstMatch
         let pin = app.buttons["sound.chart.pin"].firstMatch
@@ -4941,7 +4981,7 @@ final class ScreenshotTests: XCTestCase {
         // recording stopped at "Swipe the question away to cancel"), so scroll until the row exists, then lift it
         // clear of the floating bottom bar, where `isHittable` is true but a tap lands on the bar.
         for _ in 0..<40 where !(compare.exists && compare.isHittable) { app.swipeUp() }
-        let screen = app.windows.firstMatch.frame
+        let screen = app.mainWindow.frame
         for _ in 0..<4 where compare.exists && compare.frame.maxY > screen.height * 0.7 { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(compare.isHittable, "Compare models can be reached")
         settle(timeout: 1)
@@ -4952,7 +4992,7 @@ final class ScreenshotTests: XCTestCase {
 
         let folds = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'model.result.'"))
         let runs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'model.run.' AND NOT (identifier BEGINSWITH 'model.run.identity') AND NOT (identifier BEGINSWITH 'model.run.excerpt')"))
-        let window = app.windows.firstMatch
+        let window = app.mainWindow
 
         /// Drags the page so `element` sits at `fraction` of the screen height.
         func place(_ element: XCUIElement, at fraction: CGFloat) {
@@ -5161,10 +5201,10 @@ final class ScreenshotTests: XCTestCase {
         func revealFinder() {
             let bar = app.navigationBars["Ad Skipping"]
             for _ in 0..<16 {
-                if finder.exists && finder.isHittable && finder.frame.minY >= bar.frame.maxY + 8 && finder.frame.maxY < app.windows.firstMatch.frame.maxY - 120 { return }
+                if finder.exists && finder.isHittable && finder.frame.minY >= bar.frame.maxY + 8 && finder.frame.maxY < app.mainWindow.frame.maxY - 120 { return }
                 let down = finder.exists && finder.frame.minY < bar.frame.maxY + 8
-                app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: down ? 0.4 : 0.75))
-                    .press(forDuration: 0.1, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: down ? 0.7 : 0.4)),
+                app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: down ? 0.4 : 0.75))
+                    .press(forDuration: 0.1, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: down ? 0.7 : 0.4)),
                            withVelocity: .slow, thenHoldForDuration: 0.1)
             }
         }
@@ -5212,7 +5252,7 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 where !disclosure.isHittable { app.swipeUp() }
         // Pass 82: a scroll could stop with the toggle under the floating bottom bar (hittable, but the tap lands on
         // the bar), depending on how tall the scoreboard above it is. Bring it into the upper part of the screen.
-        let screen = app.windows.firstMatch.frame
+        let screen = app.mainWindow.frame
         for _ in 0..<4 where (try? disclosure.snapshot().frame.maxY).map({ $0 > screen.height * 0.7 }) ?? false {
             app.swipeUp(velocity: .slow)
         }
@@ -5296,7 +5336,7 @@ final class ScreenshotTests: XCTestCase {
         let bar = app.navigationBars["Speed and Audio"].firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+            .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         capture("accessible-03-audio-chart")
         let smart = app.switches["Smart Speed"].firstMatch
         let controls = app.descendants(matching: .any).matching(identifier: "sound.settings").firstMatch
@@ -5533,7 +5573,7 @@ final class ScreenshotTests: XCTestCase {
             let mini = app.descendants(matching: .any)
                 .matching(identifier: "MiniPlayer").firstMatch
             if mini.waitForExistence(timeout: 4) {
-                if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+                tapMiniPlayer(mini)
                 settle(timeout: 3)
                 capture("15e-player-unprocessed")
                 if !tapAnything("Close player") { app.swipeDown() }
@@ -5583,7 +5623,7 @@ final class ScreenshotTests: XCTestCase {
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
             let bar = app.buttons["activity.banner"].firstMatch
             for _ in 0..<6 where !(row.exists && row.isHittable && (!bar.exists || row.frame.minY > bar.frame.maxY + 4)
-                                   && row.frame.maxY < app.windows.firstMatch.frame.maxY - 230) {
+                                   && row.frame.maxY < app.mainWindow.frame.maxY - 230) {
                 if row.exists, bar.exists, row.frame.minY <= bar.frame.maxY + 4 { app.swipeDown(velocity: .slow) }
                 else { app.swipeUp(velocity: .slow) }
                 settle(timeout: 1)
@@ -5738,7 +5778,7 @@ final class ScreenshotTests: XCTestCase {
     /// because "could not tap it" and "chose not to" look the same from here.
     private func scrollIntoView(_ element: XCUIElement, attempts: Int = 2) {
         guard element.exists else { return }
-        let window = app.windows.firstMatch.frame
+        let window = app.mainWindow.frame
         for _ in 0..<attempts {
             if element.isHittable { return }
             let frame = element.frame
@@ -5775,7 +5815,7 @@ final class ScreenshotTests: XCTestCase {
         // firstMatch by its callers.
         let frame = element.frame
         guard frame.width > 1, frame.height > 1 else { return false }
-        let window = app.windows.firstMatch.frame
+        let window = app.mainWindow.frame
         guard window.contains(CGPoint(x: frame.midX, y: frame.midY)) else { return false }
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         return true
@@ -5831,13 +5871,22 @@ final class ScreenshotTests: XCTestCase {
     private func expandTabBar(for name: String) {
         let tab = app.tabBars.buttons[name].firstMatch
         if tab.exists && tab.isHittable { return }
-        let window = app.windows.firstMatch
+        let window = app.mainWindow
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
             .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
         settle(timeout: 1)
         if tab.exists && tab.isHittable { return }
         let any = app.tabBars.buttons.firstMatch
         if any.exists { _ = tapCentre(of: any); settle(timeout: 1) }
+        if tab.exists && tab.isHittable { return }
+        // Pass 89e (iOS 27.3): the minimized bar's one tab button isn't exposed to the test, and the pull above no
+        // longer brings the bar back. On iPhone the button sits at the bottom left, beside the player pill.
+        // (By width: the application element's size class read as unspecified there.)
+        let frame = window.frame
+        guard frame.width > 1, frame.width < 600 else { return }
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 45, dy: frame.height - 52)).tap()
+        settle(timeout: 1)
     }
 
     // MARK: Pass 39 — Library collections
@@ -6069,7 +6118,7 @@ final class ScreenshotTests: XCTestCase {
         // From the Shows grid (the mini player also names the demo's show).
         for _ in 0..<4 where !play.exists {
             let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Quiet Hours")).allElementsBoundByIndex
-                .first { $0.isHittable && $0.frame.minY < app.windows.firstMatch.frame.maxY - 260 }
+                .first { $0.isHittable && $0.frame.minY < app.mainWindow.frame.maxY - 260 }
             if let tile { tile.tap(); settle(timeout: 2); break }
             app.swipeUp(velocity: .slow); settle(timeout: 1)
         }
@@ -6108,7 +6157,7 @@ final class ScreenshotTests: XCTestCase {
             // Clear of the tab bar and mini player below, and of the pinned
             // activity bar above (a row under it is still "hittable").
             func clear() -> Bool {
-                row.exists && row.isHittable && row.frame.maxY < app.windows.firstMatch.frame.maxY - 230
+                row.exists && row.isHittable && row.frame.maxY < app.mainWindow.frame.maxY - 230
                     && (!bar.exists || row.frame.minY > bar.frame.maxY + 4)
             }
             for _ in 0..<6 where !clear() {
@@ -6214,9 +6263,9 @@ final class ScreenshotTests: XCTestCase {
 
         // Holding at the bottom edge carries on past the screen.
         if rows.count > visible.count + 3 {
-            let window = app.windows.firstMatch.frame
+            let window = app.mainWindow.frame
             let start = visible[2]
-            let bottom = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            let bottom = app.mainWindow.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: tick(start).screenPoint.x, dy: window.maxY - 200))
             tick(start).press(forDuration: 0.15, thenDragTo: bottom, withVelocity: .slow, thenHoldForDuration: 2.5)
             settle(timeout: 1)
@@ -6251,7 +6300,7 @@ final class ScreenshotTests: XCTestCase {
         settle(timeout: 2)
         func open(_ title: String) -> Bool {
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
-            for _ in 0..<6 where !(row.exists && row.isHittable && row.frame.maxY < app.windows.firstMatch.frame.maxY - 230) {
+            for _ in 0..<6 where !(row.exists && row.isHittable && row.frame.maxY < app.mainWindow.frame.maxY - 230) {
                 app.swipeUp(velocity: .slow); settle(timeout: 1)
             }
             guard row.exists else { return false }
@@ -6274,7 +6323,7 @@ final class ScreenshotTests: XCTestCase {
             // Pass 44: rows clear of the bars at both ends — the full rows are
             // tall, and a tick under a bar is in the band where a resting
             // finger scrolls the list on (and ticks the rows it brings in).
-            let window = app.windows.firstMatch.frame
+            let window = app.mainWindow.frame
             let visible = rows.allElementsBoundByIndex
                 .filter { $0.isHittable && $0.frame.midY > 200 && $0.frame.midY < window.maxY - 230 }
                 .sorted { $0.frame.minY < $1.frame.minY }
@@ -6396,7 +6445,7 @@ final class ScreenshotTests: XCTestCase {
         let row = app.buttons["settings.group.\(raw)"].firstMatch
         // Clear of the mini player and tab bar, which cover the bottom
         // ~220 points while XCUITest still calls rows there hittable.
-        let limit = app.windows.firstMatch.frame.maxY - 230
+        let limit = app.mainWindow.frame.maxY - 230
         // Pass 38: and clear of the Activity bar pinned under the navigation
         // bar while a job is listed — a row hidden under it is still
         // "hittable", and the tap opened the Activity card instead.
@@ -6536,7 +6585,7 @@ final class ScreenshotTests: XCTestCase {
                     settle(timeout: 4)
                     let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
                     if mini.waitForExistence(timeout: 6) {
-                        if mini.isHittable { mini.tap() } else { _ = tapCentre(of: mini) }
+                        tapMiniPlayer(mini)
                         settle(timeout: 3); audit("player")
                         let sound = app.buttons["Audio"].firstMatch
                         if sound.waitForExistence(timeout: 3), sound.isHittable {
@@ -6567,10 +6616,52 @@ final class ScreenshotTests: XCTestCase {
 
     // MARK: Pass 89 — his iPad: one card lifts; the sidebar's Library
 
-    /// Touch and hold a Continue Playing card: the menu opens over that one
-    /// episode (his iPad, 14 Dec: the whole shelf lifted). On iPad the
-    /// sidebar has a Library section of its own pages (Apple Podcasts on
-    /// iPad). Screens in the attachments.
+    /// Pass 89e (iOS 27.3): a tap anywhere on the mini player but its buttons opens the player — the cover, the title
+    /// and the bar's middle, the empty gap just left of Skip back. On the 27.3 simulator a tap in that gap did nothing
+    /// (playhead 32 → 47 s over 14 s: no Skip back either) while the cover and title opened the player; the bar now
+    /// has a drawn backing. The playhead before and after each tap is printed (a stray Skip back shows as ~15 s lost).
+    func testPass89eMiniPlayerOpensPlayer() throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        dismissOnboarding()
+        settle(timeout: 2)
+        app.open(URL(string: "podskipper://play/demo-1-0")!)
+        let playNow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play now'")).firstMatch
+        if playNow.waitForExistence(timeout: 4), playNow.isHittable { playNow.tap() }
+        let seek = app.descendants(matching: .any)["SeekBar"].firstMatch
+        XCTAssertTrue(seek.waitForExistence(timeout: 10), "The play link didn't open the player.")
+        rewindPlayer()
+        let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
+        let gone = NSPredicate(format: "exists == false")
+        func position() -> Int? {
+            guard let value = seek.value as? String,
+                  let time = value.components(separatedBy: " of ").first else { return nil }
+            return time.split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 }
+        }
+        var failed: [String] = []
+        for (place, dx) in [("cover", 0.08), ("title", 0.3), ("middle", 0.5)] {
+            let before = position(), closedAt = Date()
+            let close = app.buttons["PlayerClose"].firstMatch
+            if close.waitForExistence(timeout: 3) { close.tap() }
+            _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: gone, object: seek)], timeout: 5)
+            XCTAssertTrue(mini.waitForExistence(timeout: 5), "No mini player after closing the player.")
+            settle(timeout: 1)
+            let x = (try? mini.snapshot().frame).map { Int($0.minX + $0.width * dx) }   // the bar can be gone after
+            mini.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).tap()
+            let opened = seek.waitForExistence(timeout: 5)
+            capture("p89e-mini-\(place)-\(opened ? "opened" : "NOT-opened")")
+            if !opened {
+                failed.append(place)
+                // Back into the player by its title (a URL would relaunch the app: XCUIApplication.open does).
+                mini.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+                _ = seek.waitForExistence(timeout: 5)
+            }
+            let after = position(), elapsed = Int(Date().timeIntervalSince(closedAt))
+            print("mini player \(place) (x \(x.map(String.init) ?? "?")): opened \(opened); "
+                  + "playhead \(before.map(String.init) ?? "?") → \(after.map(String.init) ?? "?") s over \(elapsed) s")
+        }
+        XCTAssertTrue(failed.isEmpty, "Tapping the mini player didn't open the player at: \(failed.joined(separator: ", ")).")
+    }
+
     /// Pass 89: the iPad menu bar's shortcuts from a hardware keyboard, as
     /// Apple Podcasts on iPad has them — Space plays and pauses, ⌘L opens Now
     /// Playing, ⌘2 / ⌘1 switch tabs, ⌘F puts the cursor in Search, and a
@@ -6655,6 +6746,10 @@ final class ScreenshotTests: XCTestCase {
         capture("p89-keys-library")
     }
 
+    /// Touch and hold a Continue Playing card: the menu opens over that one
+    /// episode (his iPad, 14 Dec: the whole shelf lifted). On iPad the
+    /// sidebar has a Library section of its own pages (Apple Podcasts on
+    /// iPad). Screens in the attachments.
     func testPass89CardMenuAndSidebar() throws {
         app.launch()
         dismissOnboarding()
@@ -6670,13 +6765,13 @@ final class ScreenshotTests: XCTestCase {
         capture("p89-card-menu")
         // The lifted preview is the card alone: it is no wider than a card
         // and a half (the shelf row spans the screen).
-        let window = app.windows.firstMatch.frame
+        let window = app.mainWindow.frame
         let previews = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'home.continue.preview'"))
         if previews.firstMatch.exists {
             XCTAssertLessThan(previews.firstMatch.frame.width, window.width * 0.6, "The lifted preview is as wide as the shelf.")
         }
         // Close the menu without choosing.
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+        app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
         settle(timeout: 1)
 
         guard UIDevice.current.userInterfaceIdiom == .pad else {
@@ -6781,4 +6876,12 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+}
+
+extension XCUIApplication {
+    /// Pass 89e: the app's own window. On the iPadOS 27.3 simulator the first window the query finds is 0 points
+    /// wide, so "the screen's width" read 0 and drags aimed at it landed in a corner.
+    var mainWindow: XCUIElement {
+        windows.allElementsBoundByIndex.first { $0.frame.width > 1 && $0.frame.height > 1 } ?? windows.firstMatch
+    }
 }

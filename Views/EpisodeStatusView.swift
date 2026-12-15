@@ -184,7 +184,7 @@ private struct StatusCard: View {
         }
         if pipeline.isPaused(episode) {
             return ("Paused",
-                    "iOS paused it while the app was away. The transcript and every answer so far are kept — Resume carries on from there.",
+                    "\(Diagnostics.systemName) paused it while the app was away. The transcript and every answer so far are kept — Resume carries on from there.",
                     "pause.circle.fill", .orange)
         }
         switch episode.processingState {

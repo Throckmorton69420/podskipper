@@ -6,6 +6,9 @@ import UniformTypeIdentifiers
 // MARK: - Settings
 
 struct SettingsView: View {
+    /// Pass 89: one page of the Mac's Settings window (its sidebar picks it); nil on iPhone and iPad, where the page
+    /// is the list of groups and each opens on top.
+    var page: SettingsPane? = nil
     @Environment(AppSettings.self) private var settings
     @Environment(ProcessingPipeline.self) private var pipeline
     /// Pass 58: the three totals stack at accessibility text sizes.
@@ -49,6 +52,28 @@ struct SettingsView: View {
     // sections because the whole thing as one body was far past what Swift's
     // type checker will sit through.
     var body: some View {
+        switch page {
+        case nil: groupList
+        case .overview?: overviewPage
+        case .group(let group)?: groupPage(group)
+        }
+    }
+
+    /// Pass 89: the Mac window's first page — the totals and About; its sidebar lists the groups.
+    private var overviewPage: some View {
+        List {
+            statsSection
+            aboutSection
+            BottomClearance()
+        }
+        .listStyle(.plain)
+        .navigationTitle("PodSkipper")
+        .navigationBarTitleDisplayMode(.inline)
+        .amoledScreen()
+        .onAppear { totals.refresh(context: context, force: true) }
+    }
+
+    private var groupList: some View {
         List {
             // Pass 46: the page is titled Settings already; the groups follow
             // the totals without a second "Settings", as in iOS Settings.
@@ -255,6 +280,8 @@ struct SettingsView: View {
             }
             .tint(Theme.accentHot)
             .contentRow()
+            // A Mac has no Lock Screen card or Dynamic Island.
+            if !Diagnostics.isMac {
             Toggle(isOn: $lockScreenShortcut) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Lock Screen Shortcut")
@@ -267,7 +294,8 @@ struct SettingsView: View {
                 if !on { NowPlayingActivityController.shared.end() }
             }
             .contentRow()
-            if lockScreenShortcut {
+            }
+            if lockScreenShortcut && !Diagnostics.isMac {
                 LockScreenCardPreview()
                     .contentRow()
             }
@@ -458,22 +486,26 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.activity")
             // His 27 Sep ask: see on the Lock Screen whether ads are still
             // being found (pass 21).
+            if !Diagnostics.isMac {
             Toggle("Show Progress on Lock Screen", isOn: $processingCard)
                 .onChange(of: processingCard) { _, on in
                     if on { ProcessingActivityController.shared.jobStarted() }
                     else { ProcessingActivityController.shared.endNow() }
                 }
                 .contentRow()
+            }
             Toggle("Only while charging", isOn: $settings.processOnlyWhileCharging)
             .contentRow()
             // Pass 31 (his 6 Oct question about the repeated "keep going?"
             // prompts with the phone locked): iOS asks that itself, and has
             // no "always allow".
+            if !Diagnostics.isMac {
             Text("When you lock the \(Diagnostics.deviceName), iOS shows the job's progress on the Lock Screen. If it thinks the job is going slower than it should, iOS itself asks whether to keep going: tap Continue to let it carry on. iOS has no setting to allow this for good, and an app can't answer for you. PodSkipper reports every downloaded byte, transcribed second and model token so the progress keeps moving. If the job is stopped, nothing is lost: it carries on from where it was when you open PodSkipper.")
             .font(.subheadline).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("processing.backgroundExplanation")
             .contentRow()
+            }
             Toggle("Measure silence and loudness", isOn: $settings.analyzeSilence)
             .contentRow()
             Text("Needed for Smart Speed and volume levelling. Adds about 8% to processing time.")
@@ -501,7 +533,7 @@ struct SettingsView: View {
                 .contentRow()
 
             if notificationsDenied {
-                Text("iOS declined. Turn notifications on for PodSkipper in the Settings app first.")
+                Text("\(Diagnostics.systemName) declined. Turn notifications on for PodSkipper in \(Diagnostics.isMac ? "System Settings" : "the Settings app") first.")
                     .font(.footnote).foregroundStyle(.orange)
                     .contentRow()
             }
@@ -541,7 +573,8 @@ struct SettingsView: View {
             // setting of its own right under the finder (it was a switch at
             // the bottom of the MLX page). The graphics chip and, on
             // battery, Apple Intelligence aren't available then.
-            if choice == .model || choice == .coreAI || choice == .apple {
+            // Not on the Mac: a Mac app keeps the graphics chip in the background, so the chosen finder reads on.
+            if (choice == .model || choice == .coreAI || choice == .apple) && !Diagnostics.isMac {
                 Picker("When Locked or in the Background", selection: $backgroundCPU) {
                     Text("The CPU model reads").tag(true)
                     Text("Wait for the screen").tag(false)
@@ -1275,6 +1308,12 @@ private struct SettingsLabelStyle: LabelStyle {
 
 /// The top level of Settings: a short list of named groups. Each opens a
 /// page with what used to be part of one very long list.
+/// Pass 89: a page of the Mac's Settings window.
+enum SettingsPane: Hashable {
+    case overview
+    case group(SettingsGroup)
+}
+
 enum SettingsGroup: String, CaseIterable, Identifiable, Hashable {
     // Pass 35 (his request): each thing where a person would look for it.
     // Statistics, Bookmarks, Stations and published episodes live in the
@@ -1306,6 +1345,16 @@ enum SettingsGroup: String, CaseIterable, Identifiable, Hashable {
         case .devices: .cyan; case .publishing: .indigo
         }
     }
+    /// Pass 89: the groups the Mac has. iCloud sync, Home Screen widgets and CarPlay are the phone's (the Mac build
+    /// carries no iCloud entitlement and no widget extension).
+    static var onThisDevice: [SettingsGroup] {
+        #if targetEnvironment(macCatalyst)
+        allCases.filter { $0 != .devices }
+        #else
+        allCases
+        #endif
+    }
+
     /// One short line under the name, so a group can be found by what is in it.
     var blurb: String {
         switch self {

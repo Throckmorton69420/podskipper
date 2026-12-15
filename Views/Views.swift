@@ -6,6 +6,9 @@ import UIKit
 
 @main
 struct PodSkipperApp: App {
+    #if targetEnvironment(macCatalyst)
+    @UIApplicationDelegateAdaptor(MacMenus.self) private var macMenus
+    #endif
     /// Restore/recovery must succeed before any live database is opened.
     /// A failed swap shows a recoverable screen instead of creating an empty
     /// replacement library or crashing during SwiftData initialization.
@@ -70,10 +73,21 @@ struct PodSkipperApp: App {
                 .modelContainer(container)
                 .environment(settings)
                 .environment(ProcessingPipeline.shared)
+                #if targetEnvironment(macCatalyst)
+                // Pass 89: room for the sidebar, a page and the player bar.
+                .frame(minWidth: 780, minHeight: 560)
+                #endif
                 // Every switch in the app ticks when it flips (task 10).
                 .toggleStyle(.feel)
                 .task {
+                    // Pass 89: once per process. Each Mac window is a scene of this group, and iOS can reconnect a
+                    // scene it discarded; neither may configure the pipeline or restore the last session twice.
+                    guard !LaunchSetup.done else { return }
+                    LaunchSetup.done = true
                     LaunchTiming.firstScreen()
+                    #if targetEnvironment(macCatalyst)
+                    AudioOutputWarmup.start()
+                    #endif
                     let setupStarted = Date.now
                     let context = container.mainContext
                     #if DEBUG
@@ -90,9 +104,13 @@ struct PodSkipperApp: App {
                     // unfinished download carries on. A few seconds after
                     // the first screen is up, not during launch; its disk
                     // and network work runs off the main thread.
-                    Task.detached(priority: .utility) {
-                        try? await Task.sleep(for: .seconds(5))
-                        await ModelStore.shared.startAtLaunch()
+                    // Not in the demo library (Pass 89): it needs no network, and on the Mac its first launch
+                    // started a 1.9 GB model download into the test copy's container.
+                    if !DemoData.isEnabled {
+                        Task.detached(priority: .utility) {
+                            try? await Task.sleep(for: .seconds(5))
+                            await ModelStore.shared.startAtLaunch()
+                        }
                     }
                     NowPlayingActivityController.shared.start()
                     // Counts and catalogue indexing, in their own background
@@ -275,6 +293,28 @@ struct PodSkipperApp: App {
         .backgroundTask(.urlSession(ModelStore.cellularSessionID)) {
             await ModelStore.shared.handleBackgroundEvents(ModelStore.cellularSessionID)
         }
+        #if targetEnvironment(macCatalyst)
+        // Pass 89: the Mac's Settings window (PodSkipper › Settings…, ⌘,), as Apple Podcasts for Mac has one; the
+        // sidebar has no Settings page there. Keyed on one value so ⌘, again brings the open window forward.
+        WindowGroup("Settings", id: SettingsWindow.id, for: String.self) { _ in
+            Group {
+                if let container = startup.container {
+                    SettingsWindow()
+                        .modelContainer(container)
+                        .environment(settings)
+                        .environment(ProcessingPipeline.shared)
+                        .toggleStyle(.feel)
+                } else {
+                    // Restored at launch, before the library has opened: an empty window sized itself to its title
+                    // bar (32 points) and stayed that way.
+                    ProgressView().preferredColorScheme(.dark)
+                }
+            }
+            .frame(minWidth: 680, minHeight: 520)
+        }
+        .defaultSize(width: 860, height: 760)
+        .windowResizability(.contentMinSize)
+        #endif
     }
 }
 
@@ -492,6 +532,75 @@ private struct LibraryRecoveryView: View {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// Pass 89: UIKit gives a Mac Catalyst app File › Duplicate, Move, Rename… and Export As… (its document group);
+/// Apple Podcasts for Mac has none, and PodSkipper has no documents for them to act on. SwiftUI's commands can't
+/// reach that group, nor did `UIMainMenuSystem`'s document preference.
+final class MacMenus: UIResponder, UIApplicationDelegate {
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        guard builder.system == .main else { return }
+        builder.remove(menu: .document)
+    }
+}
+#endif
+
+/// Pass 89: the launch setup's once-per-process flag (see the WindowGroup's task).
+@MainActor
+enum LaunchSetup {
+    static var done = false
+}
+
+#if targetEnvironment(macCatalyst)
+/// Pass 89: the Mac's Settings window — the same Settings pages as on iPhone and iPad, with the groups in a sidebar
+/// beside the page (as the Mac's own System Settings), Diagnostics last.
+struct SettingsWindow: View {
+    static let id = "settings"
+    @State private var selection: SettingsWindowPage? = .pane(.overview)
+
+    enum SettingsWindowPage: Hashable {
+        case pane(SettingsPane)
+        case diagnostics
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $selection) {
+                NavigationLink(value: SettingsWindowPage.pane(.overview)) {
+                    SettingsGroupLabel(title: "PodSkipper", symbol: "waveform", tint: Theme.accentHot)
+                }
+                Section {
+                    ForEach(SettingsGroup.onThisDevice) { group in
+                        NavigationLink(value: SettingsWindowPage.pane(.group(group))) {
+                            SettingsGroupLabel(title: group.title, symbol: group.symbol, tint: group.tint)
+                        }
+                        .accessibilityIdentifier("settings.group.\(group.rawValue)")
+                        .accessibilityHint(group.blurb)
+                    }
+                }
+                Section {
+                    NavigationLink(value: SettingsWindowPage.diagnostics) {
+                        SettingsGroupLabel(title: "Diagnostics", symbol: "stethoscope", tint: .gray)
+                    }
+                    .accessibilityIdentifier("DiagnosticsLink")
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 300)
+            .navigationTitle("Settings")
+        } detail: {
+            NavigationStack {
+                switch selection ?? .pane(.overview) {
+                case .pane(let pane): SettingsView(page: pane).id(pane).episodeDestinations()
+                case .diagnostics: DiagnosticsView()
+                }
+            }
+        }
+        .tint(Theme.accentHot)
+        .preferredColorScheme(.dark)
+    }
+}
+#endif
+
 struct RootView: View {
     @Environment(\.dynamicTypeSize) private var systemTypeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -501,6 +610,23 @@ struct RootView: View {
     @State private var activeSheet: ActiveSheet?
     @State private var router = AppRouter.shared
     @Environment(AppSettings.self) private var settings
+    @Environment(\.modelContext) private var modelContext
+
+    /// The sheet shows everything `activeSheet` can be, except Now Playing on the Mac (its own cover, below).
+    private var sheetItem: Binding<ActiveSheet?> {
+        Binding(get: {
+            #if targetEnvironment(macCatalyst)
+            if activeSheet == .player { return nil }
+            #endif
+            return activeSheet
+        }, set: { new in
+            #if targetEnvironment(macCatalyst)
+            // A sheet closing as Now Playing takes over says nil; that must not close Now Playing too.
+            if new == nil, activeSheet == .player { return }
+            #endif
+            activeSheet = new
+        })
+    }
     /// Held here, outside the view that is rebuilt when the interface size
     /// changes, so changing it in Settings leaves you in Settings.
     @State private var selectedTab = "home"
@@ -637,9 +763,11 @@ struct RootView: View {
             }
             .defaultVisibility(.hidden, for: .tabBar)
             }
+            #if !targetEnvironment(macCatalyst)
             Tab("Settings", systemImage: "gearshape", value: "settings") {
                 NavigationStack(path: path("settings")) { SettingsView().episodeDestinations() }
             }
+            #endif
             Tab("Search", systemImage: "magnifyingglass", value: "discover", role: .search) {
                 NavigationStack(path: path("discover")) { DiscoverView(mode: .search, active: selectedTab == "discover").episodeDestinations() }
             }
@@ -659,10 +787,21 @@ struct RootView: View {
         // regardless, so the app carried an empty glass bar across the bottom
         // of every screen. `MiniPlayer` always has something to say instead —
         // what is playing, or what would play next.
+        #if targetEnvironment(macCatalyst)
+        // Pass 89: on the Mac the player bar comes with an episode, as Apple Podcasts for Mac's ("when an episode
+        // plays, the playback controls and show art appear at the bottom of the window"), and the accessory can
+        // be switched off whole there.
+        .tabViewBottomAccessory(isEnabled: player.currentEpisode != nil) {
+            MiniPlayer(onTap: { activeSheet = .player })
+        }
+        #else
         .tabViewBottomAccessory {
             MiniPlayer(onTap: { activeSheet = .player })
         }
-        // Never, not on scroll down.
+        #endif
+        // On scroll down, as Apple Podcasts (B42, Pass 4: what the Podcasts
+        // binary sets). It was `.never` before that, for the reasons below,
+        // which B42 overrode:
         //
         // Collapsing is what made both reports from the phone: scrolled, the
         // tab bar shrank to a button and the now-playing bar was squeezed into
@@ -670,8 +809,8 @@ struct RootView: View {
         // (B16); and every scroll up and down animated the whole bottom stack
         // — and the translucent band behind it — between two heights (B17).
         // A screen recording of the simulator shows the pill clearly. With
-        // this the bottom of the screen is one size, always, and the
-        // now-playing bar is always the full-width one with cover and controls.
+        // `.never` the bottom of the screen was one size, always, and the
+        // now-playing bar always the full-width one with cover and controls.
         .tabBarMinimizeBehavior(.onScrollDown)
         // One sheet modifier, not three.
         //
@@ -682,7 +821,8 @@ struct RootView: View {
         // pressing play on an unprocessed episode did nothing at all: the
         // request was raised, the sheet was never shown, and playback waited
         // forever for an answer nobody could give. It was never an audio bug.
-        .sheet(item: $activeSheet) { sheet in
+        .sheet(item: sheetItem) { sheet in
+            Group {
             switch sheet {
             case .player:
                 PlayerView()
@@ -692,8 +832,28 @@ struct RootView: View {
                 PlaybackPromptView(request: playbackRequest, episode: episode)
             case .episodeStatus(let guid):
                 EpisodeStatusView(guid: guid)
+            case .newStation(let station):
+                NavigationStack { FilterEditor(filter: station) }.glassSheet()
             }
+            }
+            // Handed on by name (Pass 89): on the Mac this sheet's content came up without the settings the window
+            // has, and Now Playing stopped the app ("No Observable object of type AppSettings").
+            .environment(settings)
+            .environment(ProcessingPipeline.shared)
+            .modelContext(modelContext)
         }
+        #if targetEnvironment(macCatalyst)
+        // Pass 89: on the Mac, Now Playing covers the window, as it takes the whole window on iPad. A sheet there is
+        // a window of its own: page-sized it ran past the bottom of a 768-point window, and sized to the window it
+        // had no window to measure.
+        .fullScreenCover(isPresented: Binding(get: { activeSheet == .player },
+                                              set: { if !$0, activeSheet == .player { activeSheet = nil } })) {
+            PlayerView()
+                .environment(settings)
+                .environment(ProcessingPipeline.shared)
+                .modelContext(modelContext)
+        }
+        #endif
         // Narrowed to compact (Split View, Slide Over) on a sidebar Library
         // page: those tabs go with the sidebar, so land on the Library tab.
         .onChange(of: sizeClass) { _, size in
@@ -710,6 +870,21 @@ struct RootView: View {
         }
         .onChange(of: router.nowPlayingRequests) { _, _ in
             if activeSheet == nil, player.currentEpisode != nil { activeSheet = .player }
+        }
+        #if targetEnvironment(macCatalyst)
+        .onChange(of: activeSheet == .player) { _, shown in router.nowPlayingShown = shown }
+        .onChange(of: router.hideNowPlayingRequests) { _, _ in
+            if activeSheet == .player { activeSheet = nil }
+        }
+        #endif
+        // File › New Station (⌘N): made, then edited, as the Library's own New Station does.
+        .onChange(of: router.newStationRequests) { _, _ in
+            guard activeSheet == nil || activeSheet == .player else { return }
+            let count = (try? modelContext.fetchCount(FetchDescriptor<SmartFilter>())) ?? 0
+            let station = SmartFilter(name: "New Station", order: count)
+            modelContext.insert(station)
+            modelContext.saveOrReport()
+            activeSheet = .newStation(station)
         }
         // A notification about one episode was tapped.
         .onChange(of: router.statusEpisodeGUID) { _, guid in openStatus(guid) }
@@ -787,6 +962,7 @@ struct RootView: View {
         case onboarding
         case playPrompt(Episode)
         case episodeStatus(String)
+        case newStation(SmartFilter)
 
         var id: String {
             switch self {
@@ -794,6 +970,7 @@ struct RootView: View {
             case .onboarding:            return "onboarding"
             case .playPrompt(let episode): return "prompt-\(episode.guid)"
             case .episodeStatus(let guid): return "status-\(guid)"
+            case .newStation(let station): return "station-\(station.persistentModelID.hashValue)"
             }
         }
 
@@ -1023,6 +1200,13 @@ func formatMinutes(_ seconds: Double) -> String {
     return "\(minutes / 60)h \(minutes % 60)m"
 }
 
+/// Pass 89: time left, a part minute counted as a minute — 59 seconds to go read "0m left" on Continue Playing,
+/// the words his report had for an episode that was over.
+func formatMinutesLeft(_ seconds: Double) -> String {
+    guard seconds.isFinite, seconds > 0, seconds < Double(Int.max) / 2 else { return formatMinutes(seconds) }
+    return formatMinutes((seconds / 60).rounded(.up) * 60)
+}
+
 /// How long the app takes to open, for Settings → Diagnostics' log (task 09).
 enum LaunchTiming {
     /// When iOS started the process — before any of the app's own code, so
@@ -1062,7 +1246,7 @@ enum LaunchTiming {
         logged = true
         var text = "Launch: first screen in \(milliseconds(since: windowOpened ?? processStart)) ms"
         if let windowOpened, windowOpened.timeIntervalSince(processStart) > 5 {
-            text += " (iOS had started the app in the background \(Int(windowOpened.timeIntervalSince(processStart))) s earlier)"
+            text += " (\(Diagnostics.systemName) had started the app in the background \(Int(windowOpened.timeIntervalSince(processStart))) s earlier)"
         }
         if recoveryShown { text += ", after Library Recovery" }
         BackgroundLog.shared.note(text)

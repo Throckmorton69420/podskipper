@@ -177,8 +177,15 @@ final class StreamEngine: NSObject, PlaybackEngine {
     /// Only the level reaches a stream (see the type's note): normalisation
     /// as a plain gain, as video does.
     func apply(settings: AppSettings, sound: SoundSettings) {
-        let gain = Float(pow(10, sound.normalizationDB / 20))
-        player.volume = max(0.1, min(2, gain))
+        gain = max(0.1, min(2, Float(pow(10, sound.normalizationDB / 20))))
+        player.volume = gain * listenerVolume
+    }
+
+    private var gain: Float = 1
+    private var listenerVolume: Float = 1
+    func setListenerVolume(_ volume: Float) {
+        listenerVolume = max(0, min(1, volume))
+        player.volume = gain * listenerVolume
     }
 
     private func seek(to seconds: Double) {

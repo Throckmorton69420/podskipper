@@ -334,7 +334,7 @@ private struct StepLine: View {
             lines.append(d.phase.isEmpty ? "Comparing with the ad-free copy and repeated audio" : d.phase)
             var counts = "\(d.fresh) answer\(d.fresh == 1 ? "" : "s") from the on-device model"
             if d.reused > 0 { counts += ", \(d.reused) kept from before" }
-            if d.waits > 0 { counts += " · iOS made it wait \(d.waits)×" }
+            if d.waits > 0 { counts += " · \(Diagnostics.systemName) made it wait \(d.waits)×" }
             lines.append(counts)
             let quiet = Date().timeIntervalSince(JobHeartbeat.shared.last)
             if quiet > 20, JobHeartbeat.shared.last != .distantPast {

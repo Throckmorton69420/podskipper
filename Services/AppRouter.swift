@@ -38,8 +38,29 @@ final class AppRouter {
     var requestedTab: String?
     /// Counts up for each Show Now Playing (⌘L); RootView opens the player.
     var nowPlayingRequests = 0
+    /// Pass 89 (the Mac): whether a window shows Now Playing, so Controls can offer to hide it with Esc, and the
+    /// requests that hide it. The Mac's full-window cover can't be swiped away, and a button's Esc shortcut inside
+    /// it never fired; a menu item's does.
+    var nowPlayingShown = false
+    var hideNowPlayingRequests = 0
+    /// Pass 89 (the Mac): what Now Playing opens with when the player bar's Transcript or Playing Next button
+    /// opened it, as Apple Podcasts for Mac's bar does. Taken (and cleared) by the player as it appears.
+    enum NowPlayingPanel { case transcript, playingNext }
+    var nowPlayingPanel: NowPlayingPanel?
     /// Find (⌘F): the Search page puts the cursor in its field and clears it.
     var focusSearchPending = false
+
+    /// Pass 89: File › New Station (⌘N), as Apple Podcasts for Mac has it. Counts up; RootView makes the station
+    /// and opens its editor over whatever page is showing.
+    var newStationRequests = 0
+
+    func newStation() { newStationRequests += 1 }
+
+    /// Go to Current Show (⌘L on the Mac): the playing show's page in the tab behind the player.
+    func goToCurrentShow() {
+        guard let podcast = PlayerEngine.shared.currentEpisode?.podcast else { return }
+        open(ShowRoute(podcast))
+    }
 
     /// Find, as Apple Podcasts on iPad has it: to Search, cursor in the field.
     func find() {

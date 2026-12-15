@@ -48,8 +48,15 @@ enum SignedEntitlements {
     /// the app leaves the screen, even inside a continued-processing task.
     static let backgroundGPUKey = "com.apple.developer.background-tasks.continued-processing.gpu"
 
-    /// Whether the ad model may keep using the GPU off screen.
-    static var backgroundGPU: Bool { granted.contains(backgroundGPUKey) }
+    /// Whether the ad model may keep using the GPU off screen. Always on the Mac (Pass 89): a Mac app keeps the GPU
+    /// behind other windows or minimized, with no entitlement — only iOS takes it away off screen.
+    static var backgroundGPU: Bool {
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        return granted.contains(backgroundGPUKey)
+        #endif
+    }
 
     private static func read(_ executable: URL? = Bundle.main.executableURL) -> [String: Any]? {
         // Mapped, not loaded: only the header and signature pages are touched.

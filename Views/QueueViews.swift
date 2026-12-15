@@ -530,7 +530,7 @@ struct PlayingNextView: View {
                 Artwork(url: episode.artworkURL ?? episode.podcast?.artworkURL, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(episode.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                    Text([episode.podcast?.title ?? "", formatMinutes(episode.remainingSeconds)]
+                    Text([episode.podcast?.title ?? "", formatMinutesLeft(episode.remainingSeconds)]
                             .filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                 }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Pass 89: the Mac build (Scripts/mac-build.sh). Sandboxed like Apple Podcasts for Mac, so its library, downloads and
+     models live in its own container (~/Library/Containers/com.yourname.podskipper), not loose in the home folder.
+     Needs no provisioning profile; signed ad hoc to run on this Mac. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Feeds, episodes, artwork, the Apple Podcasts directory. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Import / export / backups and models from a drive, through the open and save panels. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- Remembering a chosen models folder on an external drive between launches. -->
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+</dict>
+</plist>

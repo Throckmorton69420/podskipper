@@ -118,3 +118,76 @@ final class Pass89ContinuePlayingTests: XCTestCase {
         XCTAssertEqual(shown.first, "e11")
     }
 }
+
+/// Pass 89 (the Mac app): a show's hover Play, and the listener volume behind the Mac's slider and ⌘↑/⌘↓.
+@MainActor
+final class Pass89MacTests: XCTestCase {
+    private var container: ModelContainer!
+
+    override func tearDown() {
+        container = nil
+        super.tearDown()
+    }
+
+    private func show(_ episodes: [(guid: String, day: Double, played: Bool)]) throws -> Podcast {
+        container = try ModelContainer(for: Podcast.self, Episode.self, AdSegment.self, Chapter.self, Bookmark.self,
+                                       SmartFilter.self, ListeningSession.self,
+                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let podcast = Podcast(feedURL: "https://example.invalid/show.xml", title: "Show")
+        container.mainContext.insert(podcast)
+        for item in episodes {
+            let e = Episode(guid: item.guid, title: item.guid, episodeDescription: "",
+                            audioURL: "https://example.invalid/\(item.guid).mp3",
+                            publishedAt: Date(timeIntervalSince1970: item.day * 86_400), duration: 1_800)
+            e.podcast = podcast
+            e.isPlayed = item.played
+            container.mainContext.insert(e)
+        }
+        try container.mainContext.save()
+        return podcast
+    }
+
+    func testShowPlayStartsTheNewestUnplayedEpisode() throws {
+        let podcast = try show([("old", 1, false), ("newest", 3, true), ("middle", 2, false)])
+        XCTAssertEqual(podcast.episodeToPlay?.guid, "middle")
+    }
+
+    func testShowPlayWithEverythingPlayedStartsTheNewest() throws {
+        let podcast = try show([("old", 1, true), ("newest", 3, true)])
+        XCTAssertEqual(podcast.episodeToPlay?.guid, "newest")
+    }
+
+    func testShowWithNoEpisodesHasNothingToPlay() throws {
+        XCTAssertNil(try show([]).episodeToPlay)
+    }
+
+    func testVolumeStaysBetweenSilentAndFullAndIsKept() {
+        let player = PlayerEngine.shared
+        let before = player.volume
+        defer { player.volume = before }
+        player.volume = 1.4
+        XCTAssertEqual(player.volume, 1)
+        player.volume = -0.3
+        XCTAssertEqual(player.volume, 0)
+        player.volume = 0.35
+        XCTAssertEqual(player.volume, 0.35, accuracy: 1e-9)
+        XCTAssertEqual(UserDefaults.standard.double(forKey: PlayerEngine.volumeKey), 0.35, accuracy: 1e-9)
+    }
+}
+
+/// Pass 89: time left rounds a part minute up, so an unfinished episode never reads "0m left".
+final class Pass89TimeLeftTests: XCTestCase {
+    func testAPartMinuteLeftCountsAsAMinute() {
+        XCTAssertEqual(formatMinutesLeft(59), "1m")
+        XCTAssertEqual(formatMinutesLeft(1), "1m")
+        XCTAssertEqual(formatMinutesLeft(60), "1m")
+        XCTAssertEqual(formatMinutesLeft(61), "2m")
+        XCTAssertEqual(formatMinutesLeft(3_599), "1h 0m")
+        XCTAssertEqual(formatMinutesLeft(3_601), "1h 1m")
+    }
+
+    func testNothingLeftIsZero() {
+        XCTAssertEqual(formatMinutesLeft(0), "0m")
+        XCTAssertEqual(formatMinutesLeft(.nan), "—")
+    }
+}

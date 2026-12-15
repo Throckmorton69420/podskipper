@@ -236,7 +236,7 @@ final class AudioEngine: PlaybackEngine {
     /// For diagnostics: what the engine itself reports.
     var stateDescription: String {
         "engine \(engine.isRunning ? "running" : "stopped"), node \(player.isPlaying ? "playing" : "not playing")"
-            + ", output \(Int(engine.outputNode.outputFormat(forBus: 0).sampleRate)) Hz"
+            + (outputOpened ? ", output \(Int(engine.outputNode.outputFormat(forBus: 0).sampleRate)) Hz" : ", output not opened yet")
             + feedDescription
     }
 
@@ -409,6 +409,7 @@ final class AudioEngine: PlaybackEngine {
         engine.connect(equalizer, to: leveller, format: format)
         engine.connect(leveller, to: downmix, format: format)
 
+        guard outputOpened else { return }
         let outputFormat: AVAudioFormat?
         if wantsMono, let format {
             outputFormat = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate,
@@ -417,6 +418,22 @@ final class AudioEngine: PlaybackEngine {
             outputFormat = format
         }
         engine.connect(downmix, to: engine.mainMixerNode, format: outputFormat)
+    }
+
+    /// Pass 89: whether the graph has been joined to the output device. Not at launch: the main mixer is the
+    /// engine's way to the device, and asking for it opens the device then and there, on the main thread. On
+    /// his Mac, with a remote-desktop virtual device as the output, that held the first window back for three
+    /// minutes. The device is opened when there is first something to play (`load`, `adopt`, a start).
+    private(set) var outputOpened = false
+
+    /// Joins the graph to the output device, the first time, and wires it for `format`.
+    private func openOutput(format: AVAudioFormat?) {
+        if !outputOpened {
+            outputOpened = true
+            engine.mainMixerNode.pan = 0
+            engine.mainMixerNode.outputVolume = listenerVolume
+        }
+        rebuildConnections(format: format)
     }
 
     // MARK: - Effects
@@ -442,8 +459,17 @@ final class AudioEngine: PlaybackEngine {
         // Pass 33: resolved for the show, like the rest of the sound.
         applyLeveller(on: sound.levelling, strength: sound.levellingStrength)
 
-        engine.mainMixerNode.pan = 0
-        engine.mainMixerNode.outputVolume = 1.0
+        if outputOpened {
+            engine.mainMixerNode.pan = 0
+            engine.mainMixerNode.outputVolume = listenerVolume
+        }
+    }
+
+    /// Pass 89: the listener's volume sits on the main mixer, after the levelling and the per-show level.
+    private var listenerVolume: Float = 1
+    func setListenerVolume(_ volume: Float) {
+        listenerVolume = max(0, min(1, volume))
+        if outputOpened { engine.mainMixerNode.outputVolume = listenerVolume }
     }
 
     /// A slow, gentle compressor for speech: it turns loud passages down
@@ -486,7 +512,7 @@ final class AudioEngine: PlaybackEngine {
         lastMeasuredTime = 0
 
         // Reconnect at the file's own rate so nothing gets resampled twice.
-        rebuildConnections(format: audioFile.processingFormat)
+        openOutput(format: audioFile.processingFormat)
     }
 
     /// Open the file without blocking whoever asked.
@@ -515,7 +541,7 @@ final class AudioEngine: PlaybackEngine {
         totalFrames = audioFile.length
         scheduleOriginFrame = 0
         lastMeasuredTime = 0
-        rebuildConnections(format: audioFile.processingFormat)
+        openOutput(format: audioFile.processingFormat)
     }
 
     var duration: Double {
@@ -828,6 +854,7 @@ final class AudioEngine: PlaybackEngine {
             return
         }
         if engine.isRunning { engine.stop() }
+        if !outputOpened { openOutput(format: currentFormat) }
         engine.prepare()
         try engine.start()
         guard engine.isRunning else { throw PlaybackError.engineWouldNotStart }
@@ -958,3 +985,41 @@ enum PlaybackError: LocalizedError {
         }
     }
 }
+
+#if targetEnvironment(macCatalyst)
+/// Pass 89e: wakes the Mac's sound output at launch, off the main thread.
+///
+/// `AudioEngine` opens the output on the main actor at the first play, and AVAudioEngine isn't safe to drive from two
+/// threads, so it can't simply open there in the background. On his Mac the default output is a remote-desktop
+/// virtual device ("Jump Desktop Audio") that took 76 s to open after sitting idle and 0.08 s once awake (measured 15
+/// Dec with a bare output unit, no sound): the first Play would have held the whole window that long. A throwaway
+/// output unit, initialised and released here on a utility queue, wakes the device without playing anything, so the
+/// engine's own open later is quick. Not on iPhone or iPad, where the output opens in a fraction of a second.
+enum AudioOutputWarmup {
+    @MainActor private static var started = false
+
+    @MainActor static func start() {
+        guard !started else { return }
+        started = true
+        DispatchQueue.global(qos: .utility).async {
+            var description = AudioComponentDescription(
+                componentType: kAudioUnitType_Output, componentSubType: kAudioUnitSubType_RemoteIO,
+                componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0)
+            guard let component = AudioComponentFindNext(nil, &description) else { return }
+            var unit: AudioUnit?
+            guard AudioComponentInstanceNew(component, &unit) == noErr, let unit else { return }
+            let began = Date()
+            let status = AudioUnitInitialize(unit)
+            let seconds = Date().timeIntervalSince(began)
+            if status == noErr { AudioUnitUninitialize(unit) }
+            AudioComponentInstanceDispose(unit)
+            // Only a slow wake is worth a line in Diagnostics.
+            guard seconds >= 2 || status != noErr else { return }
+            let text = status == noErr
+                ? String(format: "The Mac's sound output took %.0f s to wake at launch.", seconds)
+                : "The Mac's sound output didn't open at launch (error \(status))."
+            Task { @MainActor in BackgroundLog.shared.note(text) }
+        }
+    }
+}
+#endif
