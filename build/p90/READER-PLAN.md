@@ -152,3 +152,9 @@ add something only when they carry information the model doesn't already have:
   audio hour. Scoring decision: eval-v9 cost (heard + 2×cut, s/h) on the same 160 episodes, the generalist's cuts after
   the app's own check vs the pair at its cross-fitted operating point, its new disputed regions judged blind first —
   PR-AUC needs per-sentence scores, which a generalist does not give.
+- **15 Dec 17:10 — P5 labeller ready.** `ft.py` LABEL=name:corpus:checkpoint labels every stage-1 shard on the TPU:
+  4 windows per call at one fixed shape ([4, 2048] ids, 1,280 rows), centre window per sentence, chips take every 8th
+  shard → `t6-<name>-k<g>.npz` (have_labels.py's contract). B smoke (17M, CPU): 20 episodes, 115 windows, one shape,
+  every sentence covered, rows sum to 1. Estimate on A: 408,889 episodes ≈ 2.35 M windows ≈ 1.5–2 h of v5e-8.
+  Stage-1 data on A: `throck/p90-stage1`. P7 scorer `build/p90/p7/score.py` (app check rebuilt from today's sources;
+  Reader's operating point cross-fitted on all 941, subset rows taken); dry run of the Reader side works.

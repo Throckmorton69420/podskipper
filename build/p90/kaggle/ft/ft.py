@@ -9,11 +9,17 @@ one window per chip, eight chips = global batch 8; bf16 autocast for the encoder
 loss in fp32. Runs (RUNS, in order): base = Ettin-400M (the control: same pipeline, so G2 compares inits only), dapt =
 the p90-dapt kernel's dapt-400m. Each run predicts the 941 eval-v9 episodes exactly as tagger.predict does (centre
 window per sentence, weights rounded to fp16) → <run>-logp.npz for build/p85/diag.py, and saves <run>.pt (fp16).
-On a machine without a TPU: a code smoke with Ettin-17M, 4 steps, 3 episodes."""
+On a machine without a TPU: a code smoke with Ettin-17M, 4 steps, 3 episodes.
+
+LABEL=name:corpus:checkpoint instead labels every stage-1 shard (new6-episodes-<g>.json among the inputs) with
+<checkpoint>.pt (an earlier run's output, attached as a kernel source): four windows per call at fixed shapes, each
+sentence from its centre window as tagger.predict does, chips taking every eighth shard → t6-<name>-k<g>.npz
+(episode key → [sentences, 6] float16 log-probs, the labout contract of build/p89/have_labels.py)."""
 import glob, json, os, subprocess, sys, time, traceback
 W = "/kaggle/working"; KIN = "/kaggle/input"; TMP = "/kaggle/tmp"; R = {"t0": time.time()}
 BUDGET = float(os.environ.get("BUDGET_H", "8.6")) * 3600
 ROWS = 1280; L = 2048
+LABEL = os.environ.get("LABEL", "")
 def save():
     json.dump(R, open(f"{W}/ft.json", "w"), indent=1, default=str)
 def say(*a):
@@ -207,14 +213,87 @@ def _worker(index, cfg):
         json.dump(res, open(cfg["out"], "w"), default=str)
 
 
+def label_worker(index, cfg):
+    try:
+        _label_worker(index, cfg)
+    except Exception:
+        with open(f"{W}/worker-error-{index}.txt", "w") as fh: fh.write(traceback.format_exc())
+        raise
+
+
+def _label_worker(index, cfg):
+    dev = DEVICE(); world = xr.world_size(); rank = xr.global_ordinal()
+    global CORPUS_DIR
+    CORPUS_DIR = cfg["corpus_dir"]
+    T = tagger_module(cfg["backbone"])
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(cfg["tokenizer"])
+    model = T.build_model(cfg["backbone"])
+    sd = torch.load(cfg["checkpoint"], map_location="cpu")
+    model.load_state_dict({k: v.float() for k, v in sd.items()})
+    model = T.half_rounded(model.to(dev)).eval()
+    cls, sep, pad = tok.cls_token_id, tok.sep_token_id, tok.pad_token_id
+    B = cfg["batch"]; done = []; stats = {"episodes": 0, "windows": 0, "calls": 0, "shapes": set()}
+
+    def block(rows):
+        """Log-probs of a block of episodes: their windows four to a call, each sentence from its centre window."""
+        metas, jobs = [], []
+        for ei, row in enumerate(rows):
+            ep = {"sents": row["sents"], "labels": [None] * len(row["sents"]), "weight": 1.0}
+            sid = T.encode_episode(ep, tok); wins = T.windows(sid, T.MAXLEN - 2)
+            metas.append((T.centre_window(wins, sid), np.zeros((len(sid), len(T.LABELS)), dtype=np.float32)))
+            jobs += [(ei, w, a, b, T.window_item(ep, a, b, cls, sep)) for w, (a, b) in enumerate(wins)]
+        with torch.no_grad():
+            for j in range(0, len(jobs), B):
+                chunk = jobs[j:j + B]; items = [c[4] for c in chunk]
+                items += [items[0]] * (B - len(items))                      # a fixed batch: repeat the first window
+                ids, mask, spans, side, _, _ = T.collate(items, pad, dev)
+                stats["shapes"].add((tuple(ids.shape), tuple(spans.shape)))
+                with autocast(dev):
+                    logits = model(ids, mask, spans, side)
+                probs = torch.softmax(logits.float(), dim=1).cpu().numpy(); r = 0
+                for ei, w, a, b, it in chunk:
+                    n = len(it["spans"]); assert n == b - a, (n, a, b)
+                    centre, P = metas[ei]
+                    for k, si in enumerate(range(a, b)):
+                        if centre[si] == w: P[si] = probs[r + k]
+                    r += n
+                stats["calls"] += 1
+        stats["episodes"] += len(rows); stats["windows"] += len(jobs)
+        return {row["k"]: np.log(np.clip(m[1].astype(np.float64), 1e-6, 1.0)).astype(np.float16) for row, m in zip(rows, metas)}
+
+    t0 = time.time()
+    for path in cfg["shards"][rank::world]:
+        if time.time() - R_T0 > BUDGET - cfg["reserve"]:
+            break
+        g = os.path.basename(path).split("-")[-1].split(".")[0]
+        rows = json.load(open(path))[:cfg.get("eps_n") or None]; out = {}
+        for k in range(0, len(rows), 64):
+            out.update(block(rows[k:k + 64]))
+        np.savez_compressed(f"{W}/t6-{cfg['name']}-k{g}.npz", **out); done.append(g)
+        if rank == 0 or cfg.get("smoke"):
+            say(f"rank {rank} shard {g}: {len(out)} episodes, {stats['windows']} windows, {stats['calls']} calls, "
+                f"{(time.time() - t0) / max(1, stats['episodes']):.3f} s/episode")
+        del rows, out
+    json.dump({"rank": rank, "done": done, **{k: (sorted(v) if isinstance(v, set) else v) for k, v in stats.items()},
+               "s": round(time.time() - t0)}, open(f"{TMP}/label-{rank}.json", "w"), default=str)
+    xm.rendezvous("labelled")
+    if rank == 0:
+        parts = [json.load(open(f"{TMP}/label-{r}.json")) for r in range(world)]
+        json.dump({"name": cfg["name"], "shards": sorted(g for p in parts for g in p["done"]),
+                   "episodes": sum(p["episodes"] for p in parts), "windows": sum(p["windows"] for p in parts),
+                   "shapes": sorted({str(x) for p in parts for x in p["shapes"]}), "s": max(p["s"] for p in parts),
+                   "of": len(cfg["shards"])}, open(cfg["out"], "w"))
+
+
 R_T0 = R["t0"]
 
 
-def spawn(cfg):
+def spawn(cfg, fn=None):
     import torch_xla.distributed.xla_multiprocessing as xmp
     try:
         if os.path.exists(cfg["out"]): os.remove(cfg["out"])
-        xmp.spawn(worker, args=(cfg,))
+        xmp.spawn(fn or worker, args=(cfg,))
         return json.load(open(cfg["out"]))
     except Exception:
         errs = "".join(open(p).read()[-1500:] for p in sorted(glob.glob(f"{W}/worker-error-*.txt"))[:1])
@@ -259,6 +338,18 @@ CORPUS_DIR = None
 if __name__ == "__main__":
     dev_type = xr.device_type(); R["xla_device_type"] = dev_type; tpu = dev_type == "TPU"; say("device type", dev_type); save()
     base = "jhu-clsp/ettin-encoder-400m"
+    if LABEL:
+        name, corpus, ckpt = LABEL.split(":")
+        shards = sorted(glob.glob(f"{KIN}/**/new6-episodes-*.json", recursive=True),
+                        key=lambda p: int(os.path.basename(p).split("-")[-1].split(".")[0]))
+        if not tpu: os.environ["CPU_NUM_DEVICES"] = "1"
+        cfg = {"name": name, "backbone": base if tpu else "jhu-clsp/ettin-encoder-17m", "corpus_dir": unpack_corpus(corpus),
+               "checkpoint": find(f"{ckpt}.pt"), "shards": shards, "batch": 4, "reserve": 900, "out": f"{W}/{name}-label.json"}
+        cfg["tokenizer"] = cfg["backbone"]
+        if not tpu: cfg.update(eps_n=20, smoke=1)
+        say("label", name, "with", cfg["checkpoint"], len(shards), "shards")
+        r = spawn(cfg, label_worker); R[f"label-{name}"] = r; R["total_s"] = round(time.time() - R["t0"]); save()
+        say("label", r if "error" not in r else r["error"][-800:]); say("done"); sys.exit(0)
     # RUNS: name:init:corpus:steps, in order. init base | dapt (p90-dapt's dapt-400m); corpus t400 | s3b.
     spec = os.environ.get("RUNS", "base:base:t400:9939,dapt:dapt:t400:9939")
     runs = []
