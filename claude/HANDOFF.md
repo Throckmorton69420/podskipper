@@ -4,6 +4,17 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z26. Pass 90 set-up (15 Dec; his direction: learn from every episode, beat every on-device model, background-safe)
+- **His goal:** the Reader is the specialist ("one kick 10,000 times"). It is trained on everything available, beats
+  any on-device general model, may take minutes per episode, and must never stop in the background. He delegates every
+  route decision. Program: `build/p90/READER-PLAN.md`; memory `reader-north-star`, `own-the-route`, `signing-profile`;
+  skill `/opus-execution` rewritten from Anthropic's Opus 5.5 prompting guide and skill-authoring guide.
+- **Found:** his signing profile has no `background-tasks.continued-processing.gpu` entitlement → no GPU off screen,
+  so the Reader runs on the Neural Engine or CPU. The Kaggle CLI's OAuth sign-in lapsed on both accounts (15 Dec 10:35).
+- **Why volume didn't help (S4):** SPoRC has no ad labels. Pseudo-labels from a teacher barely above the student carry
+  almost no new information. The plan makes all ~695k episodes count by pretraining (DAPT) on them, using a stronger
+  teacher, and training a noisy student at least as large as its teacher.
+
 ## 1z25. Pass 89 (14 Dec; his iPad report: finished episodes in Continue Playing, long press lifting the whole row, iPad design vs Apple Podcasts 27.3 on iPad; "why no background monitoring / why stop early")
 - **Source:** his 14 Dec message + iPad screenshot + `PodSkipper-diagnostics-1797278041.json`. Catalog X89-01…04.
 - **Monitoring:** `build/p88/supervisor.sh` (detached via `Tools/ReaderData/detach.py`; pid in

@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-15, Pass 89e: S4 fails gate 1 → S5 stopped, Mac app, 27.3 UI tests pass)
+# STATE — PodSkipper (updated 2026-12-15, Pass 90 set up: the Reader program; Pass 89e closed, all pushed)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -9,7 +9,12 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 1. **Phone pass (his):** PHONE-CHECKLIST on the 726243e IPA, plus Pass 76's four fixes: position after a call / AirPods
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
-2. **Reader quality (D05):** Ettin-68M **S3b** (Pass 86, code e09d588) at operating point **0.00**, detector v72 (span
+2. **Reader program — Pass 90 (his 15 Dec direction; `build/p90/READER-PLAN.md`):** a Reader that learns from every
+   usable episode (~695k transcribed SPoRC), beats any on-device model on eval v9, runs in the background on the NE/CPU
+   within ~2 min per audio hour. Route decisions are mine. First: P1 NE-faithful 400M + app runner (Mac) ∥ P3 TPU proof
+   + DAPT probe (Kaggle) → R1 = T400+S3b pair ships after G1. **Blocked on him: `kaggle auth login` for A and for B**
+   (CLI sign-in lapsed 15 Dec 10:35). Supervisor PID 3642 still running (Kaggle watch; restarts nothing).
+   **Reader quality (D05), shipped:** Ettin-68M **S3b** (Pass 86, code e09d588) at operating point **0.00**, detector v72 (span
    decoder τ 10, 5 s floor). v9 vs S2: PR-AUC 99.28 → 99.43 [Δ +0.04, +0.26], cost 9.67 → 8.83 s/h [Δ −3.7, +1.0].
    Open: phone check (IPA run 48485324318 ✓); iPhone CPU/thermal (Mac 4.8 s per audio hour, 264 MB); S4 (below).
 3. **Labels lever:** mid-episode Gemma merged from Account A only (A 2,248 + B-on-A 2,432 = 4,680 of 6,648 windows,

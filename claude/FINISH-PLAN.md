@@ -66,10 +66,13 @@ Where things stand today, honestly:
 - **Phone-only, open (his):** the ~120 built-but-unseen checks in [PHONE-CHECKLIST](PHONE-CHECKLIST.md) (through 21w, plus one Diagnostics export); screenshots of Apple Podcasts on iOS 27.3 for the episode hero header and video toggle; App Store vs personal sideload (below).
 - **Waiting for his approval:** the next Reader step — Gemma-4-31B + Qwen3.6-35B-A3B agreement labels on Kaggle's reset 30 GPU-h quota aimed at the three failing patterns (recommended), or re-weighting the gates. Nothing is uploaded until he says so.
 
-## Phase 0 — the Reader (running now)
+## Phase 0 — the Reader (Pass 90 program, 15 Dec 2026)
 
-- 02:38 → ~03:30 pretraining on 457 SponsorBlock episodes; → ~05:30 both seeds trained on your episodes (log `build/p58/reader-ext-full.log`).
-- Then the rule written before any results (`build/p58/ship-rule-4.txt`): both seeds must cut less show than today's Reader at the same ads heard, by ≥ 2 s/h on average. If yes, a final pair is trained without your 11 test episodes and must also win on those through the app's own Swift code. Either outcome is reported with numbers against your goals (≤ 10 s/h ads heard, ≤ 5 s/h show cut).
+- His goal: the Reader learns from every usable episode, beats every on-device model on eval v9, keeps running in the
+  background (Neural Engine/CPU; no background GPU in his profile), minutes per episode acceptable. Route decisions are
+  mine. The program, gates and order: [`build/p90/READER-PLAN.md`](../build/p90/READER-PLAN.md). First ship: R1 = the
+  T400+S3b pair on the Neural Engine (passes Amendment C), then DAPT + noisy-student rounds over all ~695k episodes.
+- Superseded: the Pass 58 schedule that stood here (its ship rule and outcomes are in HANDOFF).
 - **Licensing, before anything is published:** SponsorBlock's data is CC BY-NC-SA (non-commercial, share-alike) and the audio came from YouTube. A Reader trained on it is fine for your own builds; an App Store release needs your call (free app with attribution, or ship the Reader trained only on your episodes).
 
 ## Phase 1 — defects in code (Mac)
