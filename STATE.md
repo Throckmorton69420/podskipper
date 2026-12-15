@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-15 18:35, Pass 91: round-1 students run unattended — build/p91/PLAN.md)
+# STATE — PodSkipper (updated 2026-12-15 18:55, Pass 91: whole corpus labelled + students, unattended — build/p91/PLAN.md)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -26,19 +26,21 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
-## Pass 91 (15 Dec 18:30) — round 1 runs with no session needed ([PLAN](build/p91/PLAN.md))
-Compute is the limit (2×T4 = 2.17 windows/s; ~200k windows per account-week), so: the pair labels stage-1 shards
-(Mac NE + T4s), windows are built as labels land, and three 400M students (T400 init, noisy, seeds 1–3) train on
-accounts C/A/B in chained 10.8 h sessions, each scored on eval v9 the moment it finishes. Rule fixed in the PLAN.
-- **Driver** `build/p91/driver.py` (log `build/p91/logs/driver.log`, state `driver-state.json`): starts a student when
-  shards 0–7 are built (or ≥ 4 after the 19 Dec 00:30 UTC quota refresh), uploads its frozen data, chains sessions,
-  fetches + scores (`build/p91/diag-*.json`), fetches Qwen4 + runs the app check, probes C's TPU. Restarted by the
-  supervisor (`build/p90/supervisor.sh`, log `build/p90/logs/supervisor.log`) if it dies.
-- **Labels:** B `ionisger/p91-lab7` T400 on shards 3–6 (RUNNING 18:16, STOP 7.8 h; `logs/lab7.log`); C shards 1 2 7
-  (`logs/lab7-c.log`; C is "too new to run notebooks", push retries every 30 min); Mac NE shard 0 then 8…74
-  (`logs/label-ne.log`, ~17 h a shard). Windows: `logs/r1-data.log` → SSD p91/items.
-- **Quotas** (refresh Sat 19 Dec 00:00 UTC): A 9.2 h (Qwen4 using it), B 8.5 h (lab7), C 30 h + TPU 20 h.
-- Check: `tail -5 build/p91/logs/driver.log build/p91/logs/label-ne.log build/p91/logs/r1-data.log`.
+## Pass 91 (15 Dec 18:50) — the whole corpus, unattended ([PLAN](build/p91/PLAN.md), "Pass 91b")
+622,782 usable episodes (of 701,630 transcribed; < 40 sentences, his shows and eval shows excluded): 110,928 already
+trained on, 408,889 stage 1 (shards 0–74), 102,965 stage 1b (75–92). Labels = T400+S3b (S3b whole episode, T400 on
+its most ad-heavy 120-sentence span) on A/B/C's T4s + the Mac NE; three 400M students (C/A/B, a third of the shards
+each + T400's gold corpus) start once all shards are labelled (or 23 Dec); each is scored on eval v9 by the PLAN's
+rule. Qwen4-35B is measured, not the bulk labeller (PLAN: accuracy + cost).
+- **Driver** `build/p91/driver.py` (log `build/p91/logs/driver.log`, state `driver-state.json`): pushes lab8 label
+  sessions (`p91-lab8-<k>`, shards per session adapt) to free accounts, marks labelled shards (`labout/ready-<g>`),
+  freezes + uploads each student's data, chains sessions, scores (`build/p91/diag-*.json`), fetches Qwen4 + app check,
+  C's TPU probe (pushed 18:46). Supervised by `build/p90/supervisor.sh` (log `build/p90/logs/supervisor.log`).
+- **Running:** A `throck/p90-q4-teacher` (Qwen4, ≤ 10.5 h from 18:00); B `ionisger/p91-lab7` (T400 full, shards 3–6,
+  STOP 7.8 h from 18:16); Mac NE shard 0 then 74→8 (`logs/label-ne.log`, ~17 h a shard); stage-1b build + upload
+  (`logs/build-1b.log`); dataset uploads (`logs/upload-all.log`); windows `logs/r1-data.log` → SSD p91/items.
+- **Quotas** (refresh Sat 19 Dec 00:00 UTC): A 9.2 h, B 8.5 h, C 30 h + TPU 20 h (C can run notebooks since 18:46).
+- Check: `tail -5 build/p91/logs/driver.log build/p91/logs/label-ne.log build/p91/logs/r1-data.log build/p91/logs/build-1b.log`.
 
 ## Pass 90 (15 Dec) — Reader program, live status
 - **R1 shipped (code 519dc8c, IPA run 49646301051 ✓, release `latest`):** T400 on the Neural Engine beside S3b. G1 passed (eval v9 PR-AUC

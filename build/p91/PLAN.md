@@ -33,6 +33,37 @@ background on his iPhone's Neural Engine or CPU within ~2 min per audio hour.
 5. **Qwen4-35B-A3B** keeps running on A's T4s (his request); the driver collects it and runs the app check; its
    disputed regions are judged in a later session, then the rule in `build/p90/q4/q4teacher.py` decides.
 
+## Pass 91b — the whole corpus, not shards 0–7 (15 Dec 18:50; supersedes route items 1–2 where they differ)
+**Accounting** (`build/p88/stage1/plan.py`, live counts): 701,630 SPoRC episodes have transcripts on the SSD.
+78,517 have < 40 sentences (under ~3 min: trailers, clips; audit.py's floor), 2 are not English, 613 are his shows
+(kept for his report), and eval-v9 shows never train. That leaves 622,782: 110,928 already trained on (Passes 66–86),
+408,889 in stage 1 (shards 0–74) and 102,965 in stage 1b (shards 75–92, `SEL=selection-6.json`: the < 10 min,
+< 80-sentence, > 4 h and over-cap episodes stage 1 had filtered out; `build/p91/build-1b.sh`). Every one gets labels.
+
+**Labels = T400+S3b, one window per episode** (`build/p91/kaggle/lab8/lab8.py`). Measured on 9,000 stage-1 episodes'
+S3b labels: 79 % have a sentence S3b calls ad/promo ≥ 0.5, so screening whole episodes saves nothing. Instead S3b reads
+every episode in full and T400 reads one 120-sentence span (≈ one 2,048-token window): the most ad-heavy one, or a
+seeded one when S3b sees no ad. Cost ≈ S3b + a third of T400 per episode. Shards the Mac NE (`label-ne.sh`, now 74
+downwards) or B's lab7 label in full keep every window. The driver gives the next shards in plan order to whichever
+account is free (A, B, C), sized to finish inside one session; `r1-data.sh` turns each labelled shard into windows.
+
+**Students** = three Ettin-400M (stu1/2/3 on C/A/B), each on a third of the shards (g % 3) plus T400's gold corpus,
+one pass, capped at 400k windows, chained sessions; they start once every shard is labelled (or 23 Dec).
+
+**Qwen4-35B-A3B is not the bulk labeller** — two measured reasons, not caution: (1) accuracy: the largest general
+LLM checked so far (27B) scored 83.0 against the Reader's 91.6 on the app check, and the Reader's teacher pair is at
+PR-AUC 99.5 on eval v9; students copy their teacher's mistakes, so labels from a weaker model make the Reader worse
+(north star: pseudo-labels only from a teacher clearly better). (2) cost: its 160-episode measurement is budgeted at up
+to 10.5 h of A's 2×T4; at even 30 s an episode, 512k episodes would need ~4,300 T4-hours ≈ a year of all three
+accounts. Its measurement finishes tonight; if it beats the pair under `build/p90/q4/q4teacher.py`'s rule, it
+labels the episodes where S3b and T400 disagree most (what the quota allows) and its spans enter the students' targets
+through `build/p90/q4/fuse.py`.
+
+**Budget** (to be re-measured from lab8's first session): labels ≈ 0.45 s/episode/session → ~64 session-hours for
+512k episodes; students ≈ 3 × 36 h. Quota: ~40 h left this week (C 30, A after Qwen4, B after lab7), 90 h a week from
+19 Dec 00:00 UTC. Labels finish ~21–22 Dec, students ~28–30 Dec. A TPU slot (C's probe is queued) would cut the
+student time ~10×, and is the only place a 1B can train.
+
 ## Decision rule for round 1 (fixed 15 Dec 18:30, before any student number exists)
 - Candidates, per finished student s: s, s+s3b, s+t400+s3b; once ≥ 2 finished: S+s3b and S+t400+s3b (S = all
   finished students); all log-averages. Reference: t400+s3b. Instrument: `build/p85/diag.py`, eval v9 (941 episodes,
