@@ -74,6 +74,12 @@ enum Diagnostics {
         }
     }
 
+    /// Pass 89: the word for this device in what the app says — "iPad" on an
+    /// iPad, "iPhone" otherwise. The app was written for the phone and said
+    /// "this iPhone" on his iPad too ("Made on your iPhone" under a transcript
+    /// made on the iPad). From the model identifier, so any thread can read it.
+    static let deviceName: String = deviceModel.hasPrefix("iPad") ? "iPad" : "iPhone"
+
     /// Everything in one JSON file, for sharing: the timings, the device,
     /// and every MetricKit report kept.
     /// Pass 35 (his request): an export of chosen parts over a chosen time.
@@ -144,7 +150,7 @@ enum Diagnostics {
             let complete = dates.count < limit || reachesStart
             var entry: [String: Any] = ["kept": dates.count, "keptAtMost": limit, "complete": complete]
             if let oldest { entry["oldestKept"] = iso.string(from: oldest) }
-            if !complete { entry["note"] = "Only the newest \(limit) entries are kept on the iPhone; the requested period starts before the oldest one." }
+            if !complete { entry["note"] = "Only the newest \(limit) entries are kept on the \(Diagnostics.deviceName); the requested period starts before the oldest one." }
             return entry
         }
         var coverageBlock: [String: Any] = [:]

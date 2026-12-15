@@ -336,7 +336,7 @@ struct StorageView: View {
                 if loading {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if visible.isEmpty {
-                    Text(search.isEmpty ? "Nothing of this kind is saved on this iPhone." : "No episodes match.")
+                    Text(search.isEmpty ? "Nothing of this kind is saved on this \(Diagnostics.deviceName)." : "No episodes match.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(visible) { item in

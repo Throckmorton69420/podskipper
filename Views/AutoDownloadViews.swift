@@ -117,7 +117,7 @@ struct ShowAutoDownloadView: View {
                 } header: {
                     Text("Filters")
                 } footer: {
-                    Text("Keeps trailers, bonus clips and reruns off your phone. For example: trailer, rerun, best of.")
+                    Text("Keeps trailers, bonus clips and reruns off your \(Diagnostics.deviceName). For example: trailer, rerun, best of.")
                 }
                 .listRowBackground(Color.white.opacity(0.06))
 

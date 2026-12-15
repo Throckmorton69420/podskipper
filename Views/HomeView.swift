@@ -192,7 +192,7 @@ private struct ContinueCard: View {
     /// Pass 89: bigger covers with an iPad's width, as Apple's shelves have.
     private var side: CGFloat { UIScale.pt(sizeClass == .regular ? 196 : 150) }
     private var fraction: Double {
-        let total = episode.duration > 0 ? episode.duration : episode.publishedDuration
+        let total = episode.playableLength
         return total > 0 ? min(1, max(0, episode.playbackPosition / total)) : 0
     }
 

@@ -1674,7 +1674,7 @@ struct LiveTranscript: View {
                     ForEach(Array(layout.blocks.enumerated()), id: \.element.id) { index, block in
                         blockView(index, block)
                     }
-                    Text("Transcript created on this iPhone")
+                    Text("Transcript made on device")
                         .font(.footnote)
                         .foregroundStyle(.tertiary)
                         .frame(maxWidth: .infinity)
@@ -1841,7 +1841,7 @@ struct LiveTranscript: View {
                 .font(.system(size: UIScale.pt(40))).foregroundStyle(.tertiary)
             Text("No transcript for this episode")
                 .font(.headline)
-            Text("Transcription runs on your iPhone when an episode is processed. It takes a few minutes for an hour of audio.")
+            Text("Transcription runs on your \(Diagnostics.deviceName) when an episode is processed. It takes a few minutes for an hour of audio.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

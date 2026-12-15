@@ -64,7 +64,7 @@ struct ReaderLearningView: View {
             }
             Section {
             } footer: {
-                Text("Your confirmations, edits, locks, added cuts and Not an Ad teach the reader the most. Reads by an on-device model that scored 70 % or more on its test teach it too. Each change is checked against labelled episodes and your own earlier corrections before it is used; if it does worse, the previous version stays. Everything stays on this iPhone and is included in backups.")
+                Text("Your confirmations, edits, locks, added cuts and Not an Ad teach the reader the most. Reads by an on-device model that scored 70 % or more on its test teach it too. Each change is checked against labelled episodes and your own earlier corrections before it is used; if it does worse, the previous version stays. Everything stays on this \(Diagnostics.deviceName) and is included in backups.")
             }
             // Pass 46: what each episode taught, and from whom — the listener's
             // corrections, two different models agreeing on what each found
@@ -107,8 +107,8 @@ struct ReaderLearningView: View {
                 Text("The reader goes back to how it came with this version. Your corrections stay on your episodes and shows.")
             }
         }
-        .navigationTitle("Learned on This iPhone")
-        .watchName("Learned on This iPhone")
+        .navigationTitle("Learned on This \(Diagnostics.deviceName)")
+        .watchName("Learned on This \(Diagnostics.deviceName)")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             status = await OnDeviceReaderLearner.shown.currentStatus()
@@ -120,7 +120,7 @@ struct ReaderLearningView: View {
         // A training that finishes while this screen is open shows at once.
         .onChange(of: monitor.status) { _, new in if let new { status = new } }
         .refreshable { status = await OnDeviceReaderLearner.shown.currentStatus() }
-        .confirmationDialog("Forget what the reader learned on this iPhone?", isPresented: $confirmReset, titleVisibility: .visible) {
+        .confirmationDialog("Forget what the reader learned on this \(Diagnostics.deviceName)?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Forget What It Learned", role: .destructive) {
                 Task {
                     await OnDeviceReaderLearner.shown.reset()

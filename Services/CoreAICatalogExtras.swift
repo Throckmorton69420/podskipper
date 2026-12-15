@@ -115,13 +115,13 @@ enum CoreAICompatibility {
             if size > budget { return (false, nil) }
             // Within a gigabyte of the most it can hold: said before he downloads it.
             return (true, size > budget - 1_000
-                    ? "Its \(gigabytes(size)) of weights are close to the most iOS lets PodSkipper hold on this iPhone (about \(gigabytes(budget))); it may close PodSkipper while it reads."
+                    ? "Its \(gigabytes(size)) of weights are close to the most iOS lets PodSkipper hold on this \(Diagnostics.deviceName) (about \(gigabytes(budget))); it may close PodSkipper while it reads."
                     : nil)
         }
         func tooLarge(_ build: Build, usesMacBuild: Bool = false) -> Resolution {
             Resolution(path: build.path, sizeMB: build.sizeMB, compatible: false, usesMacBuild: usesMacBuild,
-                       reason: "Too large for this iPhone: \(build.sizeMB.map(gigabytes) ?? "its") of weights, and iOS lets PodSkipper hold about \(gigabytes(budget))",
-                       note: "You can download or import it, but it is heavier than iOS lets PodSkipper hold on this iPhone: reading with it will likely close PodSkipper.",
+                       reason: "Too large for this \(Diagnostics.deviceName): \(build.sizeMB.map(gigabytes) ?? "its") of weights, and iOS lets PodSkipper hold about \(gigabytes(budget))",
+                       note: "You can download or import it, but it is heavier than iOS lets PodSkipper hold on this \(Diagnostics.deviceName): reading with it will likely close PodSkipper.",
                        heavy: true)
         }
         // The Mac's build is one the iPhone can prepare itself when it is a
@@ -150,7 +150,7 @@ enum CoreAICompatibility {
         let room = memory(portable)
         guard room.fits else { return tooLarge(portable, usesMacBuild: true) }
         return Resolution(path: portable.path, sizeMB: portable.sizeMB, compatible: true, usesMacBuild: true,
-                          note: ["Published for the Mac only. PodSkipper uses that GPU build, which Core AI prepares on this iPhone the first time it loads. Not yet tested on this iPhone.", room.note]
+                          note: ["Published for the Mac only. PodSkipper uses that GPU build, which Core AI prepares on this \(Diagnostics.deviceName) the first time it loads. Not yet tested on this \(Diagnostics.deviceName).", room.note]
                             .compactMap { $0 }.joined(separator: " "))
     }
 }

@@ -77,6 +77,30 @@ final class Pass89ContinuePlayingTests: XCTestCase {
         XCTAssertTrue(try episode("b", duration: 180, position: 166).isEssentiallyFinished)
     }
 
+    func testTheFilesOwnLengthBeatsTheFeeds() throws {
+        // The feed says 80 minutes; the file the player opened runs 2 minutes
+        // (ads stitched per download change it). Stopped 4 s from the file's
+        // end: finished, nothing left, the bar at the end — not "1h 20m left".
+        let e = try episode(duration: 4_800, position: 116)
+        e.audioFileLength = 120
+        XCTAssertEqual(e.playableLength, 120)
+        XCTAssertTrue(e.isEssentiallyFinished)
+        XCTAssertEqual(e.rowRemainingSeconds, 4, accuracy: 0.001)
+        XCTAssertEqual(e.progressFraction, 116.0 / 120, accuracy: 0.0001)
+        XCTAssertTrue(HomeShelves.continuePlaying([e], removals: .init()).isEmpty)
+        // A file longer than the feed claims keeps real listening on the shelf.
+        let longer = try episode("long", duration: 3_000, position: 3_000)
+        longer.audioFileLength = 3_600
+        XCTAssertFalse(longer.isEssentiallyFinished)
+        XCTAssertEqual(longer.rowRemainingSeconds, 600, accuracy: 0.001)
+    }
+
+    func testNeverOpenedUsesTheFeedsLength() throws {
+        let e = try episode(duration: 4_800, position: 116)
+        XCTAssertEqual(e.playableLength, 4_800)
+        XCTAssertFalse(e.isEssentiallyFinished)
+    }
+
     func testUnknownLengthIsNeverFinished() throws {
         let e = try episode(duration: 0, position: 500)
         XCTAssertFalse(e.isEssentiallyFinished)

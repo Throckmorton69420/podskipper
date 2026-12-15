@@ -130,7 +130,7 @@ enum ModelFinder {
         func logLine(totalSeconds: Double) -> String {
             let seconds = Int(totalSeconds.rounded())
             if byModel {
-                let how = mode == Mode.fast.rawValue ? "fast read, phone locked"
+                let how = mode == Mode.fast.rawValue ? "fast read, \(Diagnostics.deviceName) locked"
                     : mode == Mode.focused.rawValue ? "read the flagged stretches" : "full read"
                 var speed = "read \(Int(tokensPerSecond.rounded())) tok/s"
                 if let writeTokensPerSecond, let generatedTokens {

@@ -72,7 +72,7 @@ struct LogFilesView: View {
     var body: some View {
         List(selection: $selection) {
             Section {
-                LabeledContent("Logs on this iPhone", value: "\(files.count) · \(formattedBytes(files.reduce(0) { $0 + $1.bytes }))")
+                LabeledContent("Logs on this \(Diagnostics.deviceName)", value: "\(files.count) · \(formattedBytes(files.reduce(0) { $0 + $1.bytes }))")
                     .accessibilityIdentifier("diagnostics.logSize")
                 Button("Remove Logs Older Than…") { showsOlderThan = true }
                     .accessibilityIdentifier("diagnostics.deleteOlder")

@@ -376,7 +376,7 @@ final class ModelStore: NSObject {
             return true
         }
         // Pass 27g (his call): never refused — iOS decides. Only a note.
-        memoryNote = "This iPhone had \(Self.gigabytes(available)) free just now, and \(spec.name) needs about \(Self.gigabytes(spec.memoryNeeded)) while it reads. Closing other apps first helps."
+        memoryNote = "This \(Diagnostics.deviceName) had \(Self.gigabytes(available)) free just now, and \(spec.name) needs about \(Self.gigabytes(spec.memoryNeeded)) while it reads. Closing other apps first helps."
         return true
     }
 
@@ -994,7 +994,7 @@ extension ModelStore {
 
     /// The plain refusal for the experimental model.
     nonisolated static func memoryRefusal(spec: LocalModelSpec, available: Int64) -> String {
-        "\(spec.name) won't fit in this iPhone's memory: it needs about \(gigabytes(spec.memoryNeeded)) free and only \(gigabytes(available)) is. Choose \(LocalModelSpec.preferred.name) instead."
+        "\(spec.name) won't fit in this \(Diagnostics.deviceName)'s memory: it needs about \(gigabytes(spec.memoryNeeded)) free and only \(gigabytes(available)) is. Choose \(LocalModelSpec.preferred.name) instead."
     }
 
     nonisolated static func gigabytes(_ bytes: Int64) -> String {

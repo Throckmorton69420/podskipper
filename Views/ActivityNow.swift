@@ -257,7 +257,7 @@ private struct StepLine: View {
     private var title: String {
         switch step {
         case .downloading: return "Download"
-        case .transcribing: return "Transcribe on your iPhone"
+        case .transcribing: return "Transcribe on your \(Diagnostics.deviceName)"
         case .analyzing: return "Measure silences and loudness"
         case .detecting: return "Find the ads"
         case .saving: return "Save the cuts"
@@ -306,7 +306,7 @@ private struct StepLine: View {
         case .downloading:
             return [pipeline.waitingForConnection ? "Waiting for the connection to come back" : "Getting the audio file"]
         case .transcribing:
-            return ["Turning the speech into text on the phone; kept for good once made"]
+            return ["Turning the speech into text on the \(Diagnostics.deviceName); kept for good once made"]
         case .analyzing:
             return ["Finding the pauses, so cuts land between words"]
         case .detecting:
@@ -318,9 +318,9 @@ private struct StepLine: View {
             if let wait = ThermalPacing.waitLine(now: now) {
                 lines.append(wait)
                 lines.append(ThermalPacing.policy == .restBetweenParts
-                    ? "Waiting isn't counted as progress. PodSkipper rests between parts while iOS reports the phone as hot."
-                    : "Waiting isn't counted as progress. PodSkipper pauses only while iOS reports the phone as too hot.")
-                if let status = pipeline.finderStatus, !status.hasPrefix("Waiting for iPhone"), !status.hasPrefix("Paused: iPhone") {
+                    ? "Waiting isn't counted as progress. PodSkipper rests between parts while iOS reports the \(Diagnostics.deviceName) as hot."
+                    : "Waiting isn't counted as progress. PodSkipper pauses only while iOS reports the \(Diagnostics.deviceName) as too hot.")
+                if let status = pipeline.finderStatus, !status.hasPrefix("Waiting for \(Diagnostics.deviceName)"), !status.hasPrefix("Paused: \(Diagnostics.deviceName)") {
                     lines.append(status)
                 }
                 return lines

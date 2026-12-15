@@ -28,7 +28,7 @@ struct DiagnosticsView: View {
                     ProgressView()
                 }
             } header: {
-                Text("This iPhone Now")
+                Text("This \(Diagnostics.deviceName) Now")
             }
 
             Section("Work") {
@@ -119,8 +119,8 @@ struct DeviceResourcesPage: View {
             }
             BottomClearance()
         }
-        .navigationTitle("This iPhone")
-        .watchName("This iPhone")
+        .navigationTitle("This \(Diagnostics.deviceName)")
+        .watchName("This \(Diagnostics.deviceName)")
         .navigationBarTitleDisplayMode(.inline)
         .task { resources = DeviceResources.measure() }
         .refreshable { resources = DeviceResources.measure() }
@@ -190,7 +190,7 @@ struct PerformancePage: View {
                 Text("Model tests · reading (prompt) and writing (answer) speed")
             }
             Section {
-                Picker("When the iPhone is hot", selection: $heatPolicy) {
+                Picker("When the \(Diagnostics.deviceName) is hot", selection: $heatPolicy) {
                     ForEach(ThermalPacing.Policy.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
                 }
                 let heat = HeatLog.timeline(from: HeatLog.launchedAt)
@@ -203,10 +203,10 @@ struct PerformancePage: View {
             } header: {
                 Text("Heat")
             } footer: {
-                Text("Keep reading lets iOS set the pace and pauses only when the iPhone is too hot. The 20-second rest is the earlier behaviour, kept so the two can be compared on the same episode. Every read records which one it used.")
+                Text("Keep reading lets iOS set the pace and pauses only when the \(Diagnostics.deviceName) is too hot. The 20-second rest is the earlier behaviour, kept so the two can be compared on the same episode. Every read records which one it used.")
             }
             Section {
-                LabeledContent("Waiting for the phone to cool, this launch", value: "\(Int(ThermalPacing.cooledSeconds())) s")
+                LabeledContent("Waiting for the \(Diagnostics.deviceName) to cool, this launch", value: "\(Int(ThermalPacing.cooledSeconds())) s")
                 let background = entries.filter { !$0.foreground }.count
                 LabeledContent("Episodes finished in the background", value: "\(background) of \(entries.count)")
                 NavigationLink("Each Episode") { EpisodesProcessedPage() }
@@ -413,7 +413,7 @@ struct EpisodeProcessingDetail: View {
                 }
             }
             Section("Download") {
-                LabeledContent("Audio on this iPhone", value: episode.isDownloaded ? "Yes" : "No (streams)")
+                LabeledContent("Audio on this \(Diagnostics.deviceName)", value: episode.isDownloaded ? "Yes" : "No (streams)")
                 if episode.audioFileLength > 0 { LabeledContent("File length", value: formatDuration(episode.audioFileLength)) }
                 if episode.duration > 0, episode.audioFileLength > episode.duration + 5 {
                     LabeledContent("Longer than the feed says", value: "+" + formatDuration(episode.audioFileLength - episode.duration))

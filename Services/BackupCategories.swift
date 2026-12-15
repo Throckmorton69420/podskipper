@@ -36,7 +36,7 @@ enum BackupCategory: String, CaseIterable, Codable, Sendable, Identifiable {
         case .transcripts: "Transcripts and partly finished transcriptions. Without them, finding ads again needs a new transcription."
         case .processing: "Where unfinished ad finding and publishing jobs got to, and saved model answers, so they continue instead of starting over."
         case .adPrints: "Audio fingerprints of ads already heard, used to recognise the same ad in other episodes."
-        case .readerLearning: "What PodSkipper's reader has learned on this iPhone from your corrections and checked model reads."
+        case .readerLearning: "What PodSkipper's reader has learned on this \(Diagnostics.deviceName) from your corrections and checked model reads."
         case .audio: "Downloaded episode audio. Large; it can be downloaded again."
         case .diagnostics: "Logs, timings, iOS reports and model test history kept for working out problems."
         case .artwork: "Saved show and episode artwork. It is fetched again when missing."

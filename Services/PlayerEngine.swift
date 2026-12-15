@@ -2072,7 +2072,7 @@ final class PlayerEngine {
             seekedWhilePaused = true
             // Pass 43: paused, and says why, rather than a plain pause he
             // didn't ask for.
-            phase = .failed("Paused: the sound kept stopping while the iPhone was busy. Play to carry on.")
+            phase = .failed("Paused: the sound kept stopping while the \(Diagnostics.deviceName) was busy. Play to carry on.")
             ticker?.cancel()
             persistProgress(force: true)
             updateNowPlaying()

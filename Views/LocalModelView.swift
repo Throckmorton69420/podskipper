@@ -71,7 +71,7 @@ struct ModelCatalogContent: View {
         Text(mode == .coreAI
              ? "Core AI uses compiled Apple-runtime files. MLX versions of the same models use separate weights and need their own download."
              : mode == .cpu
-             ? "A CPU model is its own download (one GGUF file), separate from the MLX and Core AI copies of the same model. The one you select reads for the other finders when the iPhone is locked, and everywhere when CPU models are chosen in Find Ads With."
+             ? "A CPU model is its own download (one GGUF file), separate from the MLX and Core AI copies of the same model. The one you select reads for the other finders when the \(Diagnostics.deviceName) is locked, and everywhere when CPU models are chosen in Find Ads With."
              : "MLX uses GPU weights. A Core AI download of the same model cannot be used by this runtime.")
             .font(.subheadline).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true).contentRow()
@@ -92,7 +92,7 @@ struct ModelCatalogContent: View {
             let folded = all.filter { coreAIFolded($0) }
             ForEach(all.filter { !coreAIFolded($0) }) { entry in coreAIRow(entry) }
             if !folded.isEmpty {
-                FoldRow(title: "Unsupported or Heavy on This iPhone (\(folded.count))", key: "catalog.heavy.coreAI",
+                FoldRow(title: "Unsupported or Heavy on This \(Diagnostics.deviceName) (\(folded.count))", key: "catalog.heavy.coreAI",
                         identifier: "model.coreAI.heavy")
                 if BenchDisclosure.shared.isOpen("catalog.heavy.coreAI") {
                     ForEach(folded) { entry in coreAIRow(entry) }
@@ -129,9 +129,9 @@ struct ModelCatalogContent: View {
                     downloaded: coreAI.isDownloaded(entry), compatible: entry.isCompatible, heavy: entry.isHeavy,
                     selected: coreAI.selectedID == entry.id, downloading: coreAI.downloadingID == entry.id, removing: coreAI.removingIDs.contains(entry.id),
                     inUse: coreAI.deleteWaits(entry), unsupported: entry.unsupportedReason,
-                    note: [fromDrive ? "Reads the copy compiled on your Mac for this iPhone from your external drive." : nil,
+                    note: [fromDrive ? "Reads the copy compiled on your Mac for this \(Diagnostics.deviceName) from your external drive." : nil,
                            CoreAILoadGate.needsCompiledCopy.contains(entry.id) && compiled == nil && !fromDrive
-                           ? "Preparing it on this iPhone closed PodSkipper before: it runs best from a copy compiled on your Mac. Import it from your external drive, or try preparing it here anyway from its test." : nil,
+                           ? "Preparing it on this \(Diagnostics.deviceName) closed PodSkipper before: it runs best from a copy compiled on your Mac. Import it from your external drive, or try preparing it here anyway from its test." : nil,
                            compiled.map { "Loads the copy compiled on a Mac (\($0))." },
                            CoreAIStability.summary(for: entry.id), preparedNote(entry), entry.portableNote, entry.memoryNote, entry.canRun ? entry.readsAtATime : nil]
                         .compactMap { $0 }.joined(separator: " ").nilIfEmpty,
@@ -170,7 +170,7 @@ struct ModelCatalogContent: View {
     /// Pass 66: what to say before a heavy model runs or is chosen.
     static func heavyConfirmation(_ entry: CoreAIModelDescriptor, doing: String, perform: @escaping @MainActor () -> Void) -> Confirmation {
         Confirmation(title: "\(doing) \(entry.name)?",
-                     message: "\(entry.name)'s \(CoreAIModelLibrary.displaySize(entry)) of weights are more than iOS lets PodSkipper hold on this iPhone. Reading with it will likely close PodSkipper; nothing else is lost.",
+                     message: "\(entry.name)'s \(CoreAIModelLibrary.displaySize(entry)) of weights are more than iOS lets PodSkipper hold on this \(Diagnostics.deviceName). Reading with it will likely close PodSkipper; nothing else is lost.",
                      actionTitle: doing == "Choose" ? "Choose Anyway" : "Test Anyway", destructive: false) { perform() }
     }
 
@@ -179,9 +179,9 @@ struct ModelCatalogContent: View {
     /// lets Core AI prepare it on the phone this once (only with room for it:
     /// the gate still refuses without).
     static func preparationConfirmation(_ entry: CoreAIModelDescriptor, perform: @escaping @MainActor () -> Void) -> Confirmation {
-        Confirmation(title: "Prepare \(entry.name) on this iPhone?",
-                     message: "Preparing \(entry.name) on this iPhone closed PodSkipper before, and Core AI's compiler can use many gigabytes while it works. The safer way is a copy compiled on your Mac (Scripts/ssd_models.sh), imported from your external drive. Try preparing it here anyway? Keep PodSkipper open until it finishes.",
-                     actionTitle: "Try Preparing on iPhone", destructive: false) {
+        Confirmation(title: "Prepare \(entry.name) on this \(Diagnostics.deviceName)?",
+                     message: "Preparing \(entry.name) on this \(Diagnostics.deviceName) closed PodSkipper before, and Core AI's compiler can use many gigabytes while it works. The safer way is a copy compiled on your Mac (Scripts/ssd_models.sh), imported from your external drive. Try preparing it here anyway? Keep PodSkipper open until it finishes.",
+                     actionTitle: "Try Preparing on \(Diagnostics.deviceName)", destructive: false) {
             CoreAILoadGate.allowOnPhonePreparation(entry.id)
             perform()
         }
@@ -268,7 +268,7 @@ struct ModelCatalogContent: View {
             let folded = all.filter(mlxFolded)
             ForEach(all.filter { !mlxFolded($0) }) { spec in mlxRow(spec) }
             if !folded.isEmpty {
-                FoldRow(title: "Heavy on This iPhone (\(folded.count))", key: "catalog.heavy.mlx", identifier: "model.mlx.heavy")
+                FoldRow(title: "Heavy on This \(Diagnostics.deviceName) (\(folded.count))", key: "catalog.heavy.mlx", identifier: "model.mlx.heavy")
                 if BenchDisclosure.shared.isOpen("catalog.heavy.mlx") {
                     ForEach(folded) { spec in mlxRow(spec) }
                 }
@@ -328,10 +328,10 @@ struct ModelCatalogContent: View {
     private func preparedNote(_ entry: CoreAIModelDescriptor) -> String? {
         guard entry.isCompatible, coreAI.isDownloaded(entry) else { return nil }
         switch coreAI.prepared(entry) {
-        case true?: return "Prepared for this iPhone."
+        case true?: return "Prepared for this \(Diagnostics.deviceName)."
         case false?:
             let last = CoreAIPreparation.shared.lastDuration(entry.id).map { " It took " + CoreAIPreparation.clock($0) + " last time." } ?? ""
-            return "Not prepared for this iPhone yet: its first test or Find Ads prepares it once (minutes for large models; keep PodSkipper open until it finishes)." + last
+            return "Not prepared for this \(Diagnostics.deviceName) yet: its first test or Find Ads prepares it once (minutes for large models; keep PodSkipper open until it finishes)." + last
         case nil: return nil
         }
     }
@@ -572,8 +572,8 @@ struct ModelCatalogContent: View {
         .disabled(disabled)
         .accessibilityLabel(importing ? "Stop importing " + name
                             : "Import " + name + (fromDrive ? " from your external drive" : " from Files"))
-        .accessibilityHint(importing ? "" : fromDrive ? "Copies it from the drive into this iPhone, without downloading"
-                           : "Choose " + target.wanted + " in Files: on this iPhone, in iCloud Drive, another app or a drive")
+        .accessibilityHint(importing ? "" : fromDrive ? "Copies it from the drive into this \(Diagnostics.deviceName), without downloading"
+                           : "Choose " + target.wanted + " in Files: on this \(Diagnostics.deviceName), in iCloud Drive, another app or a drive")
         .accessibilityIdentifier("model.\(prefix).import." + id)
     }
 
@@ -661,9 +661,9 @@ struct ModelRowState: Equatable {
             ? (unsupported ?? "Unavailable on iOS") + (downloaded ? " · downloaded" : "")
             : downloading ? "Downloading"
             : importing ? "Importing from your drive"
-            : !downloaded ? (heavy ? "Heavy for this iPhone · " : "") + (onDrive ? "Not downloaded · on your drive" : "Not downloaded")
+            : !downloaded ? (heavy ? "Heavy for this \(Diagnostics.deviceName) · " : "") + (onDrive ? "Not downloaded · on your drive" : "Not downloaded")
             : !local ? (enabled ? "Ready · on your drive" : "Turned off · on your drive")
-            : (enabled ? "Ready" : "Turned off") + (heavy ? " · heavy for this iPhone" : "")
+            : (enabled ? "Ready" : "Turned off") + (heavy ? " · heavy for this \(Diagnostics.deviceName)" : "")
         return ModelRowState(
             // Pass 70 (his 25 Nov request): Import is always beside Download —
             // from the drive when it holds the model, otherwise from Files.
@@ -688,7 +688,7 @@ enum ModelBadge: String, Equatable, CaseIterable {
 
     var title: String {
         switch self {
-        case .onIPhone: "On iPhone"
+        case .onIPhone: "On \(Diagnostics.deviceName)"
         case .compiled: "Compiled"
         case .onDrive: "On Drive"
         case .notDownloaded: "Not Downloaded"
@@ -808,13 +808,13 @@ private struct ModelRowImports: ViewModifier {
                     .accessibilityIdentifier("model.importChoice.portable")
                 Button("Cancel", role: .cancel) { external.graphChoice = nil }
             } message: { choice in
-                Text("The compiled copy was built on your Mac for \(Self.chip(choice.compiled.graph)) and loads without preparing. The portable build is smaller; Core AI prepares it on this iPhone the first time.")
+                Text("The compiled copy was built on your Mac for \(Self.chip(choice.compiled.graph)) and loads without preparing. The portable build is smaller; Core AI prepares it on this \(Diagnostics.deviceName) the first time.")
             }
     }
 
     static func chip(_ graph: CoreAIGraph?) -> String {
         if case .compiled(let chip)? = graph { return chip }
-        return "this iPhone"
+        return "this \(Diagnostics.deviceName)"
     }
 
     /// What Files offers for a row: a CPU model's file, or a folder

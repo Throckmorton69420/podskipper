@@ -15,7 +15,7 @@ struct ExternalModelLibraryView: View {
 
     var body: some View {
         List {
-            Text("Keep models on an external drive and use them without downloading over Wi‑Fi. CPU and MLX models read straight from the drive while it’s connected; Import copies any model, including a Core AI model compiled on your Mac for this iPhone, into this iPhone so it works without the drive.")
+            Text("Keep models on an external drive and use them without downloading over Wi‑Fi. CPU and MLX models read straight from the drive while it’s connected; Import copies any model, including a Core AI model compiled on your Mac for this \(Diagnostics.deviceName), into this \(Diagnostics.deviceName) so it works without the drive.")
                 .font(.subheadline).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
             folderRow
@@ -123,7 +123,7 @@ struct ExternalModelLibraryView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).font(.subheadline.weight(.semibold))
                 Text(([Self.kind(item.kind), Self.graph(item.graph), ModelStore.gigabytes(item.bytes),
-                       item.imported ? "on this iPhone" : item.readsInPlace ? "reads from the drive" : "import to use"] as [String?])
+                       item.imported ? "on this \(Diagnostics.deviceName)" : item.readsInPlace ? "reads from the drive" : "import to use"] as [String?])
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -152,7 +152,7 @@ struct ExternalModelLibraryView: View {
     static func graph(_ graph: CoreAIGraph?) -> String? {
         switch graph {
         case .compiled(let chip)?: "compiled on a Mac for \(chip) (only the compiled copy is imported)"
-        case .portable?: "portable build (Core AI prepares it on this iPhone)"
+        case .portable?: "portable build (Core AI prepares it on this \(Diagnostics.deviceName))"
         case nil: nil
         }
     }

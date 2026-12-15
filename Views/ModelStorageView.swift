@@ -92,7 +92,7 @@ struct ModelStorageView: View {
             LabeledContent("Temporary files", value: formattedBytes(report.temporaryBytes))
             FreeSpaceRow(free: report.freeBytes)
         } footer: {
-            Text("Measured from the files just now. iPhone Storage in Settings can take a few minutes to catch up after something is removed.")
+            Text("Measured from the files just now. \(Diagnostics.deviceName) Storage in Settings can take a few minutes to catch up after something is removed.")
         }
     }
 
@@ -101,7 +101,7 @@ struct ModelStorageView: View {
         let items = report.models(engine)
         Section {
             if items.isEmpty {
-                Text("No \(engine.rawValue) models are on this iPhone.").foregroundStyle(.secondary)
+                Text("No \(engine.rawValue) models are on this \(Diagnostics.deviceName).").foregroundStyle(.secondary)
             }
             ForEach(items) { item in
                 modelRow(item)
@@ -170,7 +170,7 @@ struct ModelStorageView: View {
         } header: {
             Text("Model Caches")
         } footer: {
-            Text("Core AI prepares each model for this iPhone the first time it loads and keeps the result, so later loads are quick. A model's prepared copy is removed when you delete that model; PodSkipper doesn't clear them all at once, because which file belongs to which model can't be told from the files.")
+            Text("Core AI prepares each model for this \(Diagnostics.deviceName) the first time it loads and keeps the result, so later loads are quick. A model's prepared copy is removed when you delete that model; PodSkipper doesn't clear them all at once, because which file belongs to which model can't be told from the files.")
         }
     }
 
@@ -233,10 +233,10 @@ struct ModelStorageView: View {
         if item.engine == .coreAI, item.status == .installed {
             if compiled[item.id] != nil {
                 let match = CoreAICompiledCopy.matchesDownload(in: item.url)
-                parts.append("loads a copy compiled for this iPhone" + (match == true ? " (made from this download)" : match == false ? " (made from another version)" : ""))
+                parts.append("loads a copy compiled for this \(Diagnostics.deviceName)" + (match == true ? " (made from this download)" : match == false ? " (made from another version)" : ""))
             }
             switch prepared[item.id] {
-            case true?: parts.append("prepared for this iPhone")
+            case true?: parts.append("prepared for this \(Diagnostics.deviceName)")
             case false?: parts.append("not prepared yet: its first use prepares it once (minutes for large models; keep PodSkipper open)")
             case nil: break
             }
@@ -276,7 +276,7 @@ struct ModelStorageView: View {
             message += " A CPU model's .gguf file goes, with its stopped download or import."
         }
         if items.contains(where: { $0.engine == .coreAI }) {
-            message += " For a Core AI model, only this copy goes, with any compiled copy installed in it, Core AI's prepared copy of it for this iPhone, and its own stopped download. Other versions or builds of the same model stay, each with its own Delete."
+            message += " For a Core AI model, only this copy goes, with any compiled copy installed in it, Core AI's prepared copy of it for this \(Diagnostics.deviceName), and its own stopped download. Other versions or builds of the same model stay, each with its own Delete."
         }
         message += " Your episodes, transcripts, corrections, other models and earlier test results are kept."
         if !chosen.isEmpty {
@@ -378,7 +378,7 @@ struct ModelStorageView: View {
     private func askRemovePrepared(_ report: ModelStorage.Report) {
         confirm = Confirmation(
             title: "Remove all prepared copies?",
-            message: "Removes every copy Core AI prepared for this iPhone (\(formattedBytes(report.compiledBytes)) measured), including those of models read from your external drive. Downloaded models stay; each is prepared again the next time it loads, which can take many minutes for large ones.",
+            message: "Removes every copy Core AI prepared for this \(Diagnostics.deviceName) (\(formattedBytes(report.compiledBytes)) measured), including those of models read from your external drive. Downloaded models stay; each is prepared again the next time it loads, which can take many minutes for large ones.",
             actionTitle: "Remove Prepared Copies") {
             let failures = await Task.detached(priority: .userInitiated) { CoreAIPreparation.removeAllPrepared() }.value
             await measure()
@@ -432,14 +432,14 @@ struct ModelStorageView: View {
         }.value
         await measure()
         note = failure.map { ResultNote(text: $0, failed: true) }
-            ?? ResultNote(text: "\(name(item)) now loads the copy compiled for this iPhone. Whether iOS accepts it is only known when the model next loads: run one Basic test. If it fails to load, Remove Compiled Copy goes back to the download.")
+            ?? ResultNote(text: "\(name(item)) now loads the copy compiled for this \(Diagnostics.deviceName). Whether iOS accepts it is only known when the model next loads: run one Basic test. If it fails to load, Remove Compiled Copy goes back to the download.")
         BackgroundLog.shared.note("Models and Caches: " + (note?.text ?? ""))
     }
 
     private func askRemoveCompiled(_ item: ModelStorage.Item) {
         confirm = Confirmation(
             title: "Remove the compiled copy?",
-            message: "\(name(item)) goes back to the download as it was, which Core AI compiles on this iPhone when first used. The download itself stays.",
+            message: "\(name(item)) goes back to the download as it was, which Core AI compiles on this \(Diagnostics.deviceName) when first used. The download itself stays.",
             actionTitle: "Remove Compiled Copy") {
             if busy(item) {
                 note = ResultNote(text: CoreAICompiledCopy.Failure.inUse(name(item)).localizedDescription, failed: true)

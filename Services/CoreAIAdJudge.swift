@@ -31,7 +31,7 @@ actor CoreAIAdJudge {
             case .notDownloaded:
                 return "The selected Core AI model isn't downloaded yet."
             case .needsForeground:
-                return "Core AI ad detection needs PodSkipper open on screen: the iPhone locked or another app opened, and Core AI can't use the graphics chip in the background."
+                return "Core AI ad detection needs PodSkipper open on screen: the \(Diagnostics.deviceName) locked or another app opened, and Core AI can't use the graphics chip in the background."
             case .unavailable(let message), .failed(let message):
                 return message
             case .allPartsFailed(let detail):
@@ -248,7 +248,7 @@ actor CoreAIAdJudge {
         // policy, and waited for even after Stop, which it can't honour
         // until Core AI returns. Already prepared: nothing happens here.
         if let bundle = await CoreAIModelLibrary.shared.cachedBundle(for: id) {
-            CoreAIInFlight.update(stage: "preparing the model for this iPhone")
+            CoreAIInFlight.update(stage: "preparing the model for this \(Diagnostics.deviceName)")
             do {
                 try await CoreAIPreparation.shared.prepare(modelID: id, name: entry.name, bundle: bundle.url, status: status)
             } catch let error as CoreAIPreparation.PreparationError {
@@ -886,10 +886,10 @@ enum CoreAIInFlight {
             return "Last time PodSkipper closed while Core AI \(note.name) was \(loading ? "being prepared for this iPhone" : "reading \(what)")\(stage), with only \(disk) MB of storage free at the lowest. Core AI's compiler writes gigabytes while it prepares a model, and fails when the space runs out. Free some space before trying this model again."
                 + memory
         }
-        let compiling = loading && !note.stage.contains("compiled for this iPhone")
+        let compiling = loading && !note.stage.contains("compiled for this \(Diagnostics.deviceName)")
         return "Last time PodSkipper closed while Core AI \(note.name) was reading \(what)\(stage)." + memory
             + (compiling
-               ? " Core AI was loading the model and preparing it for this iPhone, which Apple's runtime can abort. A copy compiled for this iPhone avoids that (Models and Caches → the model → Install Compiled Copy)."
+               ? " Core AI was loading the model and preparing it for this \(Diagnostics.deviceName), which Apple's runtime can abort. A copy compiled for this \(Diagnostics.deviceName) avoids that (Models and Caches → the model → Install Compiled Copy)."
                : " iOS sends its own report of why within about a day, when it makes one (Diagnostics → Reports From iOS).")
             + (note.episode.isEmpty ? "" : " The model gets one more try on this episode on its own, from the part it reached; if it closes PodSkipper there again, the episode waits for you to tap Find Ads Again.")
     }
@@ -995,13 +995,13 @@ enum CoreAILoadGate {
         // A model that closed PodSkipper while loading or preparing here before.
         let closedHere = closures.map { $0.count > 0 && ($0.stage.contains("loading") || $0.stage.contains("prepar")) } ?? false
         if (needsCompiledCopy.contains(id) || closedHere) && !allowsOnPhonePreparation(id, defaults: defaults) {
-            return "\(name) needs a copy compiled for this iPhone on a Mac: preparing it on the phone closes PodSkipper. " + importHint
-                + " Or test it from its row and choose Try Preparing on iPhone."
+            return "\(name) needs a copy compiled for this \(Diagnostics.deviceName) on a Mac: preparing it on the phone closes PodSkipper. " + importHint
+                + " Or test it from its row and choose Try Preparing on \(Diagnostics.deviceName)."
         }
         let needed = max(preparationFloor, StorageGuard.preparationBytes(modelBytes: facts.modelBytes) + StorageGuard.criticalThreshold)
         if let free = facts.plainFree, free < needed {
             let f = { (n: Int64) in ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
-            return "Not enough space to prepare \(name) on this iPhone: \(f(free)) is free and Core AI's compiler needs about \(f(needed)) while it works (it can fill the phone and stop your library from opening). Free some space, or " + importHint.prefix(1).lowercased() + importHint.dropFirst()
+            return "Not enough space to prepare \(name) on this \(Diagnostics.deviceName): \(f(free)) is free and Core AI's compiler needs about \(f(needed)) while it works (it can fill the phone and stop your library from opening). Free some space, or " + importHint.prefix(1).lowercased() + importHint.dropFirst()
         }
         return nil
     }
@@ -1062,7 +1062,7 @@ enum CoreAIStability {
         let times = entry.count == 1 ? "once" : "\(entry.count) times"
         let when = entry.last.formatted(.relative(presentation: .named))
         let what = entry.stage == "loading" ? "while loading" : (entry.duringTest ? "during a test" : "while reading an episode")
-        return "Closed PodSkipper \(times) on this iPhone, last \(when) \(what)."
+        return "Closed PodSkipper \(times) on this \(Diagnostics.deviceName), last \(when) \(what)."
     }
 
     /// Pass 35: the question asked before testing a model that has closed

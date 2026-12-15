@@ -11,7 +11,7 @@ struct PodTestSection: View {
 
     var body: some View {
         SectionHeader("The PodSkipper Test")
-        Text("Every ad finder reads your \(runner.pack?.episodes.count ?? 0) test episodes, the ones checked by hand that the Reader never learned from, using the transcripts already on your iPhone. The cuts you listen with don’t change. Each finder is scored beside the Reader on the same episodes: 100 means every ad, plug, intro and outro skipped and none of the show cut; 0 means no better than skipping nothing.")
+        Text("Every ad finder reads your \(runner.pack?.episodes.count ?? 0) test episodes, the ones checked by hand that the Reader never learned from, using the transcripts already on your \(Diagnostics.deviceName). The cuts you listen with don’t change. Each finder is scored beside the Reader on the same episodes: 100 means every ad, plug, intro and outro skipped and none of the show cut; 0 means no better than skipping nothing.")
             .font(.subheadline).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .contentRow()
@@ -250,7 +250,7 @@ struct PodTestRunPanel: View {
 
     static func timeLeftLine(_ left: PodTestRunner.TimeLeft?) -> String {
         guard let left else { return "Time left: measuring" }
-        let untimed = left.untimed > 0 ? " + \(left.untimed) finder\(left.untimed == 1 ? "" : "s") not timed on this iPhone yet" : ""
+        let untimed = left.untimed > 0 ? " + \(left.untimed) finder\(left.untimed == 1 ? "" : "s") not timed on this \(Diagnostics.deviceName) yet" : ""
         if left.seconds < 1 && left.untimed > 0 { return "Time left: measuring" + untimed.replacingOccurrences(of: " + ", with: " · ") }
         return "About " + clock(left.seconds) + " left" + untimed
     }
@@ -416,7 +416,7 @@ struct PodTestRunPage: View {
 
     /// The episode's title in this library, else its show's name.
     private func title(_ guid: String) -> String {
-        titles[guid] ?? (pack.episode(guid).map { "An episode of " + $0.show + " not on this iPhone" } ?? "An episode not on this iPhone")
+        titles[guid] ?? (pack.episode(guid).map { "An episode of " + $0.show + " not on this \(Diagnostics.deviceName)" } ?? "An episode not on this \(Diagnostics.deviceName)")
     }
 
     private func loadTitles() {

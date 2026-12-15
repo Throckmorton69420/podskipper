@@ -124,7 +124,9 @@ struct EpisodeDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(transcriptPreview).font(.subheadline).lineLimit(3)
                             .foregroundStyle(.secondary)
-                        Text("Made on your iPhone").font(.caption2).foregroundStyle(.tertiary)
+                        // Pass 89: not "your iPhone" — a backup brings transcripts made on
+                        // another device, and nothing records which one made it.
+                        Text("Made on device").font(.caption2).foregroundStyle(.tertiary)
                     }
                 }
                 .accessibilityIdentifier("episode.transcript")

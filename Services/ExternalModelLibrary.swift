@@ -234,7 +234,7 @@ struct ExternalModelInventory: Sendable, Equatable {
             let name = CoreAIExternal.name(forBundlePath: relative)
             let scan = CoreAIBundleScan.scan(url)
             if let compiled = scan.compiledMain {
-                let chip = CoreAIBundleLimits.aotChip(compiled) ?? "this iPhone"
+                let chip = CoreAIBundleLimits.aotChip(compiled) ?? "this \(Diagnostics.deviceName)"
                 out.append(Item(id: "coreai:" + relative, name: name, kind: .coreAI, source: url,
                                 bytes: CoreAIBundleScan.importBytes(url, graph: .compiled(chip: chip)),
                                 imported: phoneCompiled == compiled,
@@ -433,7 +433,7 @@ enum ChosenModel: Equatable {
                 return .refused("That Core AI bundle isn't in PodSkipper's catalog, or its folder isn't named repo/revision/build as the drive keeps it (Scripts/ssd_models.sh).")
             }
             let scan = CoreAIBundleScan.scan(url)
-            let graph: CoreAIGraph = scan.compiledMain.map { .compiled(chip: CoreAIBundleLimits.aotChip($0) ?? "this iPhone") } ?? .portable
+            let graph: CoreAIGraph = scan.compiledMain.map { .compiled(chip: CoreAIBundleLimits.aotChip($0) ?? "this \(Diagnostics.deviceName)") } ?? .portable
             return .item(.init(id: "coreai:" + match.path, name: match.name, kind: .coreAI, source: url,
                                bytes: CoreAIBundleScan.importBytes(url, graph: graph), imported: false, readsInPlace: false, graph: graph, scoped: true))
         }
@@ -526,7 +526,7 @@ extension ChosenModel {
                 guard scan.compiledMain != nil || scan.portableMain != nil else {
                     return .refused("That folder has no Core AI graph (.aimodel or .aimodelc) in it.")
                 }
-                let graph: CoreAIGraph = scan.compiledMain.map { .compiled(chip: CoreAIBundleLimits.aotChip($0) ?? "this iPhone") } ?? .portable
+                let graph: CoreAIGraph = scan.compiledMain.map { .compiled(chip: CoreAIBundleLimits.aotChip($0) ?? "this \(Diagnostics.deviceName)") } ?? .portable
                 return .item(.init(id: target.itemID, name: target.name, kind: .coreAI, source: url,
                                    bytes: CoreAIBundleScan.importBytes(url, graph: graph), imported: false, readsInPlace: false,
                                    graph: graph, scoped: true))
@@ -941,7 +941,7 @@ final class ExternalModelImport {
                 bundles.first { (try? CoreAICompiledCopy.validate(source, for: $0.1, machine: machine)) != nil }
             }.value
             guard let (entry, bundle) = target else {
-                message = "No model on this iPhone matches \(source.lastPathComponent) (it must be compiled for this iPhone from a model downloaded here). Download or import the model first."
+                message = "No model on this \(Diagnostics.deviceName) matches \(source.lastPathComponent) (it must be compiled for this \(Diagnostics.deviceName) from a model downloaded here). Download or import the model first."
                 progress = nil; task = nil
                 return
             }
@@ -977,7 +977,7 @@ final class ExternalModelImport {
         messageItemID = item.id
         let free = inventory.freeOnPhone
         guard free == 0 || item.bytes + 1_000_000_000 < free else {
-            message = "\(item.name) needs \(ModelStore.gigabytes(item.bytes)) and this iPhone has \(ModelStore.gigabytes(free)) free (1 GB is kept spare)."
+            message = "\(item.name) needs \(ModelStore.gigabytes(item.bytes)) and this \(Diagnostics.deviceName) has \(ModelStore.gigabytes(free)) free (1 GB is kept spare)."
             return
         }
         progress = Progress(itemID: item.id, name: item.name, done: 0, total: item.bytes, bytesPerSecond: 0)
@@ -1032,7 +1032,7 @@ final class ExternalModelImport {
                 }
                 try await withTaskCancellationHandler { try await copier.value } onCancel: { copier.cancel() }
                 BackgroundLog.shared.note("Imported \(item.name) from the external drive (\(ModelStore.gigabytes(item.bytes)))")
-                message = "\(item.name) is on this iPhone now."
+                message = "\(item.name) is on this \(Diagnostics.deviceName) now."
             } catch is CancellationError {
                 message = "Import stopped; nothing was kept."
             } catch {

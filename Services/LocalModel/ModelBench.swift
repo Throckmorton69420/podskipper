@@ -248,7 +248,7 @@ final class ModelBench {
             BackgroundLog.shared.note("Last time iOS closed PodSkipper while \(LocalModelSpec.named(killed.model).name) was reading (\(killed.window)-token parts). From now on it reads parts of at most \(smaller) tokens.")
         }
         if recoverInterrupted, let preparing = CoreAIPreparation.staleFromEarlierLaunch() {
-            BackgroundLog.shared.note("Last time PodSkipper closed while Core AI was preparing \(preparing.name) for this iPhone (\(CoreAIPreparation.clock(Date.now.timeIntervalSince(preparing.started))) after it started, or less). Core AI doesn't resume a preparation; the next load starts it again. No crash report means it was most likely closed by hand or by iOS; see Reports from iOS.")
+            BackgroundLog.shared.note("Last time PodSkipper closed while Core AI was preparing \(preparing.name) for this \(Diagnostics.deviceName) (\(CoreAIPreparation.clock(Date.now.timeIntervalSince(preparing.started))) after it started, or less). Core AI doesn't resume a preparation; the next load starts it again. No crash report means it was most likely closed by hand or by iOS; see Reports from iOS.")
         }
         if recoverInterrupted, let stopped = CoreAIInFlight.staleFromEarlierLaunch() {
             // Pass 43: said as it was (his 19 Oct notes blamed an on-phone
@@ -499,9 +499,9 @@ final class ModelBench {
             switch self {
             case .queued: "Queued"
             case .preparing: "Preparing"
-            case .preparingModel: "Preparing the model for this iPhone"
+            case .preparingModel: "Preparing the model for this \(Diagnostics.deviceName)"
             case .loading: "Loading the model"
-            case .cooling: "Paused while iPhone cools down"
+            case .cooling: "Paused while \(Diagnostics.deviceName) cools down"
             case .reading: "Reading the sample"
             case .writing: "Writing its answer"
             }

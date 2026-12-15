@@ -80,7 +80,7 @@ struct LibraryIndexRow: View {
             return "New episodes couldn't be stored this time. PodSkipper tries again at the next refresh; nothing you've played is affected."
         }
         if saves.isRecent {
-            return "PodSkipper keeps trying. If this keeps happening, free up some storage on your iPhone."
+            return "PodSkipper keeps trying. If this keeps happening, free up some storage on your \(Diagnostics.deviceName)."
         }
         if status.pausedReason != nil {
             return "It carries on by itself when it can. \(status.indexedShows) of \(status.totalShows) shows are done."

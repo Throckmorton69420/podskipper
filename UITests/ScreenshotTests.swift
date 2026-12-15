@@ -6713,6 +6713,13 @@ final class ScreenshotTests: XCTestCase {
                       || app.staticTexts["All Episodes"].firstMatch.waitForExistence(timeout: 2),
                       "One tap on a cover didn't open the show.")
         capture("p89-sidebar-show")
+        // Choosing Shows again goes back to its covers, as Apple's sidebar does
+        // (it left the show page open; SwiftUI only did this for Home).
+        XCTAssertTrue(tapAnything("Shows"), "No Shows in the sidebar.")
+        XCTAssertTrue(app.buttons["ShowTile"].firstMatch.waitForExistence(timeout: 6),
+                      "Choosing Shows again didn't go back to its covers.")
+        XCTAssertFalse(app.staticTexts["All Episodes"].firstMatch.exists, "The show page is still open.")
+        capture("p89-sidebar-shows-again")
     }
 
     // MARK: Pass 58 — Apple Podcasts 27.3 parity

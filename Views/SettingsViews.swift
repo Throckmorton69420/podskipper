@@ -205,7 +205,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 // Pass 58: on by default, so the iPhone's text size reaches
                 // PodSkipper (accessibility audit).
-                Toggle("Match iPhone Text Size", isOn: $settings.interfaceSizeFollowsSystem)
+                Toggle("Match \(Diagnostics.deviceName) Text Size", isOn: $settings.interfaceSizeFollowsSystem)
                     .tint(Theme.accentHot)
                 HStack {
                     Text("Text and Icon Size")
@@ -232,7 +232,7 @@ struct SettingsView: View {
                         .accessibilityHidden(true)
                 }
                 .opacity(follows ? 0.45 : 1)
-                Text(follows ? "Follows the text size in the iPhone's Settings › Display & Brightness. Turn off to choose PodSkipper's own size."
+                Text(follows ? "Follows the text size in the \(Diagnostics.deviceName)'s Settings › Display & Brightness. Turn off to choose PodSkipper's own size."
                              : "Scales text, icons, covers and buttons together.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -469,7 +469,7 @@ struct SettingsView: View {
             // Pass 31 (his 6 Oct question about the repeated "keep going?"
             // prompts with the phone locked): iOS asks that itself, and has
             // no "always allow".
-            Text("When you lock the phone, iOS shows the job's progress on the Lock Screen. If it thinks the job is going slower than it should, iOS itself asks whether to keep going: tap Continue to let it carry on. iOS has no setting to allow this for good, and an app can't answer for you. PodSkipper reports every downloaded byte, transcribed second and model token so the progress keeps moving. If the job is stopped, nothing is lost: it carries on from where it was when you open PodSkipper.")
+            Text("When you lock the \(Diagnostics.deviceName), iOS shows the job's progress on the Lock Screen. If it thinks the job is going slower than it should, iOS itself asks whether to keep going: tap Continue to let it carry on. iOS has no setting to allow this for good, and an app can't answer for you. PodSkipper reports every downloaded byte, transcribed second and model token so the progress keeps moving. If the job is stopped, nothing is lost: it carries on from where it was when you open PodSkipper.")
             .font(.subheadline).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("processing.backgroundExplanation")
@@ -548,7 +548,7 @@ struct SettingsView: View {
                 }.feel(.selection, trigger: backgroundCPU).contentRow()
                     .accessibilityIdentifier("model.background")
                 Text(backgroundCPU
-                     ? "The CPU model you select reads the episode on the processor while the iPhone is locked or another app is open."
+                     ? "The CPU model you select reads the episode on the processor while the \(Diagnostics.deviceName) is locked or another app is open."
                      : "PodSkipper Reader’s cuts are used meanwhile, and \(choice == .apple ? "Apple Intelligence" : "your chosen model") reads the episode when PodSkipper is next on screen.")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true).contentRow()
@@ -571,7 +571,7 @@ struct SettingsView: View {
                   systemImage: SentenceTagger.isBundled ? "checkmark.circle" : "exclamationmark.triangle")
                 .font(.body).foregroundStyle(SentenceTagger.isBundled ? .green : .orange).contentRow()
             NavigationLink { ReaderLearningView() } label: {
-                Label("Learned on This iPhone", systemImage: "brain")
+                Label("Learned on This \(Diagnostics.deviceName)", systemImage: "brain")
             }.contentRow().accessibilityIdentifier("readerLearning.link")
             Text("Transcription downloads a separate speech model the first time it is needed. Use Wi-Fi for the initial download.")
                 .font(.subheadline).foregroundStyle(.secondary)

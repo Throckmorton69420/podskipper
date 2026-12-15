@@ -102,7 +102,7 @@ enum NotificationService {
         guard await isAuthorized() else { return }
         let content = UNMutableNotificationContent()
         content.title = "Ads found by the reader for now"
-        content.body = "\(episode.title) — the on-device model couldn't run while the phone was locked. It will re-check when you open PodSkipper."
+        content.body = "\(episode.title) — the on-device model couldn't run while the \(Diagnostics.deviceName) was locked. It will re-check when you open PodSkipper."
         content.sound = .default
         content.userInfo = ["episode": episode.guid]
         content.threadIdentifier = "jobs"

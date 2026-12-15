@@ -296,6 +296,6 @@ struct SoundOutput: Codable, Hashable, Sendable {
     var isBuiltIn: Bool { kind == "Speaker" || kind == "Receiver" }
 
     /// "Shower Speaker", or "iPhone Speaker" for the phone's own.
-    var displayName: String { isBuiltIn ? "iPhone Speaker" : name }
+    var displayName: String { isBuiltIn ? "\(Diagnostics.deviceName) Speaker" : name }
 }
 

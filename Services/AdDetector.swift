@@ -286,7 +286,7 @@ actor AdDetector {
             case .appleIntelligenceNotEnabled:
                 return "Apple Intelligence is off. Turn it on in Settings → Apple Intelligence & Siri."
             case .modelNotReady:
-                return "Apple Intelligence is still downloading. Leave the phone on Wi-Fi and charging, then try again."
+                return "Apple Intelligence is still downloading. Leave the \(Diagnostics.deviceName) on Wi-Fi and charging, then try again."
             case .deviceNotEligible:
                 return "This device can't run Apple Intelligence, which finding ads needs."
             @unknown default:
@@ -735,7 +735,7 @@ actor AdDetector {
             if giveUpNow, !JobHeartbeat.shared.takeProbe() {
                 if JobHeartbeat.shared.noteSkipped() == 1 {
                     log.append("\(label) and the rest not asked: iOS has refused the model for \(Int(patience)) s (locked, on battery)")
-                    JobHeartbeat.shared.setPhase("Quick check: iOS isn't letting Apple Intelligence answer while the phone is locked on battery")
+                    JobHeartbeat.shared.setPhase("Quick check: iOS isn't letting Apple Intelligence answer while the \(Diagnostics.deviceName) is locked on battery")
                 }
                 return nil
             }

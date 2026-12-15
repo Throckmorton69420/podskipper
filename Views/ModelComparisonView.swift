@@ -189,7 +189,7 @@ struct ModelComparisonView: View {
             #if targetEnvironment(simulator)
             return "Core AI inference requires a physical device."
             #else
-            return coreAI.isReady ? nil : "Download and switch on a model this iPhone can run to test it."
+            return coreAI.isReady ? nil : "Download and switch on a model this \(Diagnostics.deviceName) can run to test it."
             #endif
         case .cpu:
             let model = CPUReading.model(id: cpuChosenID) ?? CPUReading.selected
@@ -611,7 +611,7 @@ struct ModelScoreboard: View {
             withAnimation(.smooth(duration: 0.2)) { open.toggle() }
         } label: {
             HStack(alignment: .firstTextBaseline) {
-                Text("Scores on This iPhone").font(.system(size: Metrics.titleSize, weight: .bold))
+                Text("Scores on This \(Diagnostics.deviceName)").font(.system(size: Metrics.titleSize, weight: .bold))
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")

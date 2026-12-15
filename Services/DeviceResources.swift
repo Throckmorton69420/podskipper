@@ -35,7 +35,7 @@ struct DeviceResources: Sendable {
             os_proc_available_memory() > 0
                 ? Line(title: "Memory this app may still use", value: f(Int64(os_proc_available_memory())), source: .measured)
                 : Line(title: "Memory this app may still use", value: "—", source: .unavailable),
-            Line(title: "Memory in this iPhone", value: f(Int64(ProcessInfo.processInfo.physicalMemory)), source: .measured),
+            Line(title: "Memory in this \(Diagnostics.deviceName)", value: f(Int64(ProcessInfo.processInfo.physicalMemory)), source: .measured),
             Line(title: "Heat", value: Diagnostics.thermalName.capitalized, source: .measured),
             Line(title: "Low Power Mode", value: ProcessInfo.processInfo.isLowPowerModeEnabled ? "On" : "Off", source: .measured),
         ]
@@ -53,7 +53,7 @@ struct DeviceResources: Sendable {
             lines.append(Line(title: "Free storage", value: "—", source: .unavailable))
         }
         let uptime = ProcessInfo.processInfo.systemUptime
-        lines.append(Line(title: "Since iPhone restarted", value: Duration.seconds(uptime).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)), source: .measured))
+        lines.append(Line(title: "Since \(Diagnostics.deviceName) restarted", value: Duration.seconds(uptime).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)), source: .measured))
         let present = SignedEntitlements.present
         func signed(_ title: String, _ key: String) {
             lines.append(Line(title: title, value: present.contains(key) ? "Yes" : (present.isEmpty ? "Unsigned build" : "No"), source: .fromSignature))

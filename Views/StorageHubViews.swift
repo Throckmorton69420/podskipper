@@ -161,7 +161,7 @@ struct TidyUpView: View {
         let freeAfter = ModelStorage.freeBytes() ?? 0
         var note = ResultNote.freed(freed, removed: removed, noun: "item", failures: failures)
         if freeAfter > freeBefore {
-            note.text += " Free on this iPhone: \(formattedBytes(freeAfter))."
+            note.text += " Free on this \(Diagnostics.deviceName): \(formattedBytes(freeAfter))."
         }
         result = note
         BackgroundLog.shared.note("Tidy Up: " + note.text)

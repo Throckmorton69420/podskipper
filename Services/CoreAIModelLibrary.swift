@@ -53,7 +53,7 @@ struct CoreAIModelDescriptor: Identifiable, Sendable, Equatable {
     var readsAtATime: String? {
         guard smallContext else { return nil }
         let gemma = id.hasPrefix("gemma-4")
-        return "Reads about \(gemma ? "750" : "1,500") words at a time on iPhone, so it reads in pieces."
+        return "Reads about \(gemma ? "750" : "1,500") words at a time on \(Diagnostics.deviceName), so it reads in pieces."
     }
 }
 
@@ -132,14 +132,14 @@ final class CoreAIModelLibrary {
         guard !inUse.contains(entry.id), CoreAIPreparation.shared.current?.modelID != entry.id else {
             return "\(entry.name) is in use right now; remove its compiled copy when that has finished."
         }
-        guard let bundle = localBundle(for: entry.id) else { return "\(entry.name) isn't on this iPhone." }
+        guard let bundle = localBundle(for: entry.id) else { return "\(entry.name) isn't on this \(Diagnostics.deviceName)." }
         let failure = await Task.detached(priority: .userInitiated) { () -> String? in
             do { try CoreAICompiledCopy.remove(from: bundle); return nil } catch { return error.localizedDescription }
         }.value
         refreshPresence()
         if let failure { return "Couldn't remove the compiled copy: " + failure }
         BackgroundLog.shared.note("Removed the compiled copy of \(entry.name); it uses its portable build again")
-        return "The compiled copy is removed; \(entry.name) uses its portable build, which Core AI prepares on this iPhone the first time."
+        return "The compiled copy is removed; \(entry.name) uses its portable build, which Core AI prepares on this \(Diagnostics.deviceName) the first time."
         #else
         return "Core AI models run on iPhone only."
         #endif
@@ -336,7 +336,7 @@ final class CoreAIModelLibrary {
                                                  sizeMB: $0.variants["macos"]?.sizeMB ?? $0.variants["ios"]?.sizeMB,
                                                  isCompatible: true, revision: $0.modelID?.revision, variant: gpu,
                                                  engineHint: $0.engine, unsupportedReason: nil,
-                                                 portableNote: "Uses the GPU build of the same model. Its iPhone build runs on the Neural Engine, which Core AI first compiles on the phone for a very long time (Qwen3 0.6B took 12 minutes on this iPhone; Qwen3 4B didn't finish in 16).")
+                                                 portableNote: "Uses the GPU build of the same model. Its iPhone build runs on the Neural Engine, which Core AI first compiles on the phone for a very long time (Qwen3 0.6B took 12 minutes on this \(Diagnostics.deviceName); Qwen3 4B didn't finish in 16).")
                 }
                 // Pass 37 (his request: make Gemma work rather than mark it
                 // unusable). Gemma 4 E2B is now loaded as CoreAIKit loads it:
@@ -359,7 +359,7 @@ final class CoreAIModelLibrary {
                                                  revision: $0.modelID?.revision, variant: decoder,
                                                  engineHint: $0.engine, unsupportedReason: nil,
                                                  portableNote: compiledHere ? nil
-                                                    : "Needs a copy compiled for this iPhone before it can run: its iPhone build is made only for the iPhone 17 Pro, and Core AI can't prepare it on this iPhone (it closed PodSkipper). In Models and Caches, touch and hold it and choose Install Compiled Copy.")
+                                                    : "Needs a copy compiled for this \(Diagnostics.deviceName) before it can run: its iPhone build is made only for the iPhone 17 Pro, and Core AI can't prepare it on this \(Diagnostics.deviceName) (it closed PodSkipper). In Models and Caches, touch and hold it and choose Install Compiled Copy.")
                 }
                 // Pass 63: one rule for every other model
                 // (`CoreAICompatibility`) — the iPhone build where it is made
@@ -413,7 +413,7 @@ final class CoreAIModelLibrary {
             // chosen automatically after its download) gives way to the best
             // ready one, so Find Ads doesn't keep failing on it.
             if let chosen = self.selectedEntry, !chosen.isCompatible {
-                self.selectReplacement(for: chosen.id, reason: "\(chosen.name) can't run on this iPhone")
+                self.selectReplacement(for: chosen.id, reason: "\(chosen.name) can't run on this \(Diagnostics.deviceName)")
             }
             #else
             guard let self else { return }

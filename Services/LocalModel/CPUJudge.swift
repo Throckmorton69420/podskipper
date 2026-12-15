@@ -14,7 +14,7 @@ actor CPUJudge {
     enum CPUError: LocalizedError {
         case unavailable(String)
         var errorDescription: String? {
-            switch self { case .unavailable(let name): "The CPU copy of \(name) isn't on this iPhone." }
+            switch self { case .unavailable(let name): "The CPU copy of \(name) isn't on this \(Diagnostics.deviceName)." }
         }
     }
 

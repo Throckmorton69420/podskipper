@@ -94,8 +94,8 @@ enum ModelStorage {
 
             var explanation: String {
                 switch self {
-                case .coreAIStore: "Core AI keeps its locks and work in progress here while it prepares a model for this iPhone. Which model each file belongs to can't be told from the files. Each model's prepared copy is removed with that model (Delete in Models and Caches), through Core AI itself."
-                case .compiledModels: "Prepared copies of models made by Apple's machine-learning runtime for this iPhone. They are reused: removing them makes the next load of each model prepare it again, which can take many minutes."
+                case .coreAIStore: "Core AI keeps its locks and work in progress here while it prepares a model for this \(Diagnostics.deviceName). Which model each file belongs to can't be told from the files. Each model's prepared copy is removed with that model (Delete in Models and Caches), through Core AI itself."
+                case .compiledModels: "Prepared copies of models made by Apple's machine-learning runtime for this \(Diagnostics.deviceName). They are reused: removing them makes the next load of each model prepare it again, which can take many minutes."
                 case .modelCompileScratch: "Files named like the work of Apple's graphics or model compilers. PodSkipper can't tell which model made them, whether they are reused, or whether something still needs them; that's only known by name, not proven."
                 case .interruptedDownload: "Partly received files from downloads iOS stopped or the app was closed during."
                 case .backupStaging: "Folders and part-written archives from making a backup. A finished backup is kept elsewhere."
@@ -688,14 +688,14 @@ enum StorageGuard {
     static func preparationMessage(for verdict: Verdict, name: String) -> String? {
         let f = { (n: Int64) in ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
         guard case .insufficient(let free, let needed) = verdict else { return nil }
-        return "Not enough space to prepare \(name) for this iPhone: \(f(free)) is free right now and Core AI's compiler needs about \(f(needed)) while it works. iOS may be holding space it can free later (Settings → General → iPhone Storage shows it). Free some space and try again."
+        return "Not enough space to prepare \(name) for this \(Diagnostics.deviceName): \(f(free)) is free right now and Core AI's compiler needs about \(f(needed)) while it works. iOS may be holding space it can free later (Settings → General → iPhone Storage shows it). Free some space and try again."
     }
 
     static func message(for verdict: Verdict, doing what: String) -> String? {
         let f = { (n: Int64) in ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
         switch verdict {
         case .ok: return nil
-        case .low(let free): return "Only \(f(free)) is free on this iPhone. Free some space in Downloads & Storage soon."
+        case .low(let free): return "Only \(f(free)) is free on this \(Diagnostics.deviceName). Free some space in Downloads & Storage soon."
         case .insufficient(let free, let needed):
             return "Not enough space to \(what): \(f(free)) is free and it needs about \(f(needed)), including room for your library. Free some space in Downloads & Storage first."
         }

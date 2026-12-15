@@ -74,9 +74,9 @@ struct FreeSpaceRow: View {
     let free: Int64?
     var body: some View {
         if let free {
-            LabeledContent("Free on this iPhone", value: formattedBytes(free))
+            LabeledContent("Free on this \(Diagnostics.deviceName)", value: formattedBytes(free))
             if free < StorageGuard.lowThreshold {
-                Label("This iPhone is nearly full. Model downloads, model preparation and backups are paused until more space is free, and iOS can fail to open the library when space runs out.",
+                Label("This \(Diagnostics.deviceName) is nearly full. Model downloads, model preparation and backups are paused until more space is free, and iOS can fail to open the library when space runs out.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline)
                     .foregroundStyle(.orange)
@@ -131,7 +131,7 @@ enum SharePresenter {
 /// be done with it. The whole row shares; Delete asks first.
 struct FileResultRow: View {
     let url: URL
-    var location = "On My iPhone → PodSkipper"
+    var location = "On My \(Diagnostics.deviceName) → PodSkipper"
     var onDelete: (() -> Void)? = nil
     @State private var bytes: Int64 = 0
     @State private var confirm: Confirmation?

@@ -2069,7 +2069,7 @@ final class ProcessingPipeline {
                     return try await offScreen()
                 }
                 if error is ThermalPacing.TooHot {
-                    BackgroundLog.shared.note("On-device model stopped: iPhone stayed too hot for 5 min. The reader's cuts stand for now — \(episode.title)")
+                    BackgroundLog.shared.note("On-device model stopped: \(Diagnostics.deviceName) stayed too hot for 5 min. The reader's cuts stand for now — \(episode.title)")
                     run.deferred = true
                     run.failure = error.localizedDescription
                     run.seconds = Date().timeIntervalSince(started)
@@ -2361,7 +2361,7 @@ final class ProcessingPipeline {
                 if error is ThermalPacing.TooHot {
                     run.deferred = true
                     run.failure = error.localizedDescription
-                    BackgroundLog.shared.note("Core AI stopped: iPhone stayed too hot for 5 min. The reader's cuts stand for now — \(episode.title)")
+                    BackgroundLog.shared.note("Core AI stopped: \(Diagnostics.deviceName) stayed too hot for 5 min. The reader's cuts stand for now — \(episode.title)")
                     if !quiet { finderPhase = .readerForNow(Self.whyNotModel(run)) }
                     return (nil, run)
                 }
@@ -2465,7 +2465,7 @@ final class ProcessingPipeline {
         case .reading(let fast):
             if let finderRuntimeStatus { return finderModelLabel.map { $0 + ": " + finderRuntimeStatus } ?? finderRuntimeStatus }
             if monitor.isRunning, total == 0 { return "Loading " + who }
-            return (fast ? "Fast check of suspicious parts (phone locked)" : "Reading with " + who) + part + speed
+            return (fast ? "Fast check of suspicious parts (\(Diagnostics.deviceName) locked)" : "Reading with " + who) + part + speed
         case .retrying(let attempt):
             return "Retrying (\(attempt) of \(ModelFinder.attempts))"
         case .readerForNow(let why):
@@ -3401,7 +3401,7 @@ final class ProcessingPipeline {
         if UIApplication.shared.applicationState == .background { return "Waiting until you open PodSkipper" }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { return "Waiting — Low Power Mode is on" }
         switch ProcessInfo.processInfo.thermalState {
-        case .serious, .critical: return "Waiting for the phone to cool down"
+        case .serious, .critical: return "Waiting for the \(Diagnostics.deviceName) to cool down"
         default: return nil
         }
     }
@@ -3481,7 +3481,7 @@ final class ProcessingPipeline {
         // start on the next.
         switch ProcessInfo.processInfo.thermalState {
         case .serious, .critical:
-            BackgroundLog.shared.note("Not getting the next one ready: the phone is hot")
+            BackgroundLog.shared.note("Not getting the next one ready: the \(Diagnostics.deviceName) is hot")
             return
         default: break
         }

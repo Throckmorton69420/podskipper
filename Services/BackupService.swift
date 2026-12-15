@@ -717,7 +717,7 @@ extension BackupService {
             $0.resolvingSymlinksInPath().path.replacingOccurrences(of: home, with: "")
         }
         if !hidden.isEmpty {
-            let line = "Stored backup data outside On My iPhone → PodSkipper: \(hidden.prefix(6).joined(separator: ", "))"
+            let line = "Stored backup data outside On My \(Diagnostics.deviceName) → PodSkipper: \(hidden.prefix(6).joined(separator: ", "))"
             if let log { log(line) } else { Task { @MainActor in BackgroundLog.shared.note(line) } }
         }
         if wanted.contains(.previous) { remove(locations.restoreRoot.appending(path: "previous")) }

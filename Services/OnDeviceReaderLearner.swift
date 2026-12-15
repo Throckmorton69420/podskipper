@@ -171,7 +171,7 @@ actor OnDeviceReaderLearner {
             if silverExamples > 0 { parts.append("\(silverExamples.formatted()) where two models agreed") }
             parts.append("\(episodes) episode\(episodes == 1 ? "" : "s")")
             let what = parts.joined(separator: ", ")
-            return inUse ? "Learned on this iPhone from \(what)." : "Collected \(what); still using the reader as shipped."
+            return inUse ? "Learned on this \(Diagnostics.deviceName) from \(what)." : "Collected \(what); still using the reader as shipped."
         }
     }
 

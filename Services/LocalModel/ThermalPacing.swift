@@ -34,7 +34,7 @@ import Foundation
 enum ThermalPacing {
     struct TooHot: LocalizedError {
         var errorDescription: String? {
-            "iPhone stayed too hot to run the ad model; the reader's cuts are kept and the model reads it again later"
+            "\(Diagnostics.deviceName) stayed too hot to run the ad model; the reader's cuts are kept and the model reads it again later"
         }
     }
 
@@ -122,7 +122,7 @@ enum ThermalPacing {
     /// "Waiting for iPhone to cool · 0:42 so far · carries on in 8 s".
     static func waitLine(now: Date = .now) -> String? {
         guard let wait else { return nil }
-        var parts = [wait.tooHot ? "Paused: iPhone is too hot" : "Waiting for iPhone to cool",
+        var parts = [wait.tooHot ? "Paused: \(Diagnostics.deviceName) is too hot" : "Waiting for \(Diagnostics.deviceName) to cool",
                      clock(now.timeIntervalSince(wait.since)) + " so far"]
         if let resumes = wait.resumesAt, resumes > now {
             parts.append("carries on in \(Int(resumes.timeIntervalSince(now).rounded(.up))) s")
@@ -148,7 +148,7 @@ enum ThermalPacing {
         case .critical:
             let started = Date()
             lock.withLock { _tooHot = true; _restUntil = nil }
-            status("Paused: iPhone is too hot · carries on when it cools")
+            status("Paused: \(Diagnostics.deviceName) is too hot · carries on when it cools")
             var coolTicks = 0
             while coolTicks < resumeTicks {
                 try Task.checkCancellation()
@@ -159,7 +159,7 @@ enum ThermalPacing {
                     coolTicks += 1
                 }
                 JobHeartbeat.shared.beat()
-                status("Paused: iPhone is too hot · \(clock(Date().timeIntervalSince(started))) so far · carries on when it cools")
+                status("Paused: \(Diagnostics.deviceName) is too hot · \(clock(Date().timeIntervalSince(started))) so far · carries on when it cools")
                 try await sleep(.seconds(1))
             }
             lock.withLock { _tooHot = false }
@@ -201,7 +201,7 @@ enum ThermalPacing {
             try Task.checkCancellation()
             // Cooled during the rest: no need to finish it.
             if state != .serious && state != .critical { return }
-            status("Waiting for iPhone to cool · carries on in \(left) s")
+            status("Waiting for \(Diagnostics.deviceName) to cool · carries on in \(left) s")
             JobHeartbeat.shared.beat()
             try await sleep(.seconds(1))
         }

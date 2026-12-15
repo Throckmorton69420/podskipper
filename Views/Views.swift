@@ -406,7 +406,7 @@ private struct AppStartup {
             // on the library's shared-memory file): when storage is the
             // likely reason, say so and what to do.
             if let free = LibraryStore.shortOfSpace() {
-                var startup = AppStartup(settings: settings, error: "Your iPhone is almost out of storage (\(ByteCountFormatter.string(fromByteCount: free, countStyle: .file)) free right now), so your library can’t be opened just now. Nothing has been deleted or replaced. Free some space in Settings → General → iPhone Storage; PodSkipper opens your library by itself when there’s room.")
+                var startup = AppStartup(settings: settings, error: "Your \(Diagnostics.deviceName) is almost out of storage (\(ByteCountFormatter.string(fromByteCount: free, countStyle: .file)) free right now), so your library can’t be opened just now. Nothing has been deleted or replaced. Free some space in Settings → General → iPhone Storage; PodSkipper opens your library by itself when there’s room.")
                 startup.failure = (error as? LibraryStore.OpenFailure)?.report ?? LibraryStore.describe(error)
                 startup.lowStorage = true
                 return startup
@@ -512,6 +512,19 @@ struct RootView: View {
         Binding(get: { paths[tab] ?? NavigationPath() }, set: { paths[tab] = $0 })
     }
 
+    /// Pass 89: choosing the tab (or sidebar page) you are already on goes
+    /// back to its first page, as Apple's tab bars and sidebars do. SwiftUI did
+    /// it for Home but not for the Library's pages, so on the iPad choosing
+    /// Shows again left an episode page open.
+    private var tabSelection: Binding<String> {
+        Binding(get: { selectedTab }, set: { tab in
+            if tab == selectedTab, !(paths[tab]?.isEmpty ?? true) {
+                paths[tab] = NavigationPath()
+            }
+            selectedTab = tab
+        })
+    }
+
     /// The Library's order and hidden pages (its Edit), for the sidebar.
     @AppStorage("libraryCollectionOrder") private var libraryOrder = ""
     @AppStorage("libraryCollectionHidden") private var libraryHidden = ""
@@ -581,7 +594,7 @@ struct RootView: View {
     }
 
     private var content: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: tabSelection) {
             // Pass 58 (Apple Podcasts 27.2–27.3): Home first — Continue
             // Playing and New Episodes, with PodSkipper's Up Next queue under
             // them — then New and Library, as Apple orders its tabs.

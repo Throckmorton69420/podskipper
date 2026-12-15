@@ -202,7 +202,7 @@ struct BackupSection: View {
             }
             .accessibilityIdentifier("backup.manage")
             .contentRow()
-            Text("A backup is one file with your shows, what you've played and how far, stars and bookmarks, transcripts, every ad found and your edits to them, diagnostics and settings. It's saved in the Files app under On My iPhone → PodSkipper. To move to a new copy of PodSkipper, open that copy and choose Restore from Backup (or tap the file in Files).")
+            Text("A backup is one file with your shows, what you've played and how far, stars and bookmarks, transcripts, every ad found and your edits to them, diagnostics and settings. It's saved in the Files app under On My \(Diagnostics.deviceName) → PodSkipper. To move to a new copy of PodSkipper, open that copy and choose Restore from Backup (or tap the file in Files).")
                 .font(.footnote).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
@@ -369,7 +369,7 @@ struct RestoreInventory: View {
             }
             .frame(maxHeight: 320)
             Text(chosen.isEmpty ? "Choose at least one part."
-                 : "Chosen parts replace what is on this iPhone; everything else stays. What is replaced is kept once, so the restore can be undone. PodSkipper closes to put it in place.")
+                 : "Chosen parts replace what is on this \(Diagnostics.deviceName); everything else stays. What is replaced is kept once, so the restore can be undone. PodSkipper closes to put it in place.")
                 .font(.footnote).foregroundStyle(.secondary)
             if let error { Text(error).font(.footnote).foregroundStyle(.orange) }
             HStack {
@@ -412,7 +412,7 @@ struct BackupComposer: View {
                     LabeledContent("Selected", value: formattedBytes(total) + " before compression")
                     FreeSpaceRow(free: ModelStorage.freeBytes())
                 } footer: {
-                    Text("Library: \(counts.shows) shows and \(counts.episodes) episodes. A backup of some parts restores only those parts; everything else on the phone stays as it is.")
+                    Text("Library: \(counts.shows) shows and \(counts.episodes) episodes. A backup of some parts restores only those parts; everything else on the \(Diagnostics.deviceName) stays as it is.")
                 }
                 Section {
                     ForEach(BackupCategory.allCases) { part in
@@ -474,7 +474,7 @@ struct ManageBackupsView: View {
             }
             if let note { Section { ResultNoteRow(note: note) } }
             Section("Backup Files") {
-                if stored.backups.isEmpty { Text("No backups on this iPhone.").foregroundStyle(.secondary) }
+                if stored.backups.isEmpty { Text("No backups on this \(Diagnostics.deviceName).").foregroundStyle(.secondary) }
                 ForEach(stored.backups, id: \.self) { file in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(file.deletingPathExtension().lastPathComponent).lineLimit(2)
@@ -545,7 +545,7 @@ struct ManageBackupsView: View {
         guard !files.isEmpty else { return }
         let bytes = files.reduce(Int64(0)) { $0 + (stored.backupSizes[$1] ?? 0) }
         confirm = Confirmation(title: files.count == 1 ? "Delete this backup?" : "Delete \(files.count) backups?",
-                               message: "Removes \(files.count == 1 ? files[0].deletingPathExtension().lastPathComponent : "\(files.count) backup files") from On My iPhone → PodSkipper (\(formattedBytes(bytes))). Your library isn't touched, and copies you've saved elsewhere stay.",
+                               message: "Removes \(files.count == 1 ? files[0].deletingPathExtension().lastPathComponent : "\(files.count) backup files") from On My \(Diagnostics.deviceName) → PodSkipper (\(formattedBytes(bytes))). Your library isn't touched, and copies you've saved elsewhere stay.",
                                actionTitle: "Delete \(formattedBytes(bytes))") { await remove([.backups], backups: Set(files)) }
     }
 

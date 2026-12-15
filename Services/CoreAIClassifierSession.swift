@@ -360,9 +360,9 @@ enum CoreAIGemmaReadiness {
         // on-device compile, then, and nothing PodSkipper can change: off the
         // publisher's own iPhone build it isn't started.
         if compiledCopyInstalled {
-            return "\(name) can't run on this iPhone yet: even compiled for it, Apple's Core AI stops while reading the first part, which closes PodSkipper. It runs on iPhone 17 Pro, which has the publisher's own build."
+            return "\(name) can't run on this \(Diagnostics.deviceName) yet: even compiled for it, Apple's Core AI stops while reading the first part, which closes PodSkipper. It runs on iPhone 17 Pro, which has the publisher's own build."
         }
-        return "\(name) needs a copy compiled for this iPhone. Core AI can't prepare this model on the phone itself — trying closes PodSkipper. In Settings › Models and Caches, touch and hold \(name) and choose Install Compiled Copy."
+        return "\(name) needs a copy compiled for this \(Diagnostics.deviceName). Core AI can't prepare this model on the \(Diagnostics.deviceName) itself — trying closes PodSkipper. In Settings › Models and Caches, touch and hold \(name) and choose Install Compiled Copy."
     }
 }
 
@@ -700,7 +700,7 @@ actor CoreAIClassifierSession {
         steps = StaticPrefill.usesSteps(engineName: runtimeEngine) && !precompiled
         hybrid = CoreAIArchitecture.isHybrid(family + " " + url.lastPathComponent) || engine.supportsCheckpoint
         engineName = runtimeEngine
-            + (precompiled ? " · compiled for this iPhone" : " · compiled on this iPhone when first used")
+            + (precompiled ? " · compiled for this \(Diagnostics.deviceName)" : " · compiled on this \(Diagnostics.deviceName) when first used")
             + (tablesMode.map { " · word tables \($0)" } ?? "")
             + (steps ? " · prompt in \(StaticPrefill.width)-token steps" : "")
             + (tablesURL == nil ? CoreAIBundleLimits.heldMemory(bundleContext: bundle.maxContextLength, route: route, iOS: Self.iOSCaps)

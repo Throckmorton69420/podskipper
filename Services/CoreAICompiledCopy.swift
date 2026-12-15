@@ -29,7 +29,7 @@ enum CoreAICompiledCopy {
         var errorDescription: String? {
             switch self {
             case .notACompiledModel: "That folder isn't a compiled Core AI model (a folder ending in .aimodelc with metadata.json and a .mlirb inside)."
-            case .wrongChip(let chip): "That copy is compiled for \(chip), not for this iPhone's chip."
+            case .wrongChip(let chip): "That copy is compiled for \(chip), not for this \(Diagnostics.deviceName)'s chip."
             case .wrongModel(let name): "That copy is a different model (\(name)) from this download."
             case .wrongSource: "That copy was compiled from a different version of this model than the one downloaded here, so it isn't used. Download the matching version, or compile this download again."
             case .inUse(let name): "\(name) is being used or prepared right now; try again when that has finished."
@@ -222,7 +222,7 @@ enum CoreAICompiledCopy {
     /// would leave nothing to load; deleting the model removes it.
     static func remove(from bundle: URL) throws {
         guard hasPortableGraph(in: bundle) else {
-            throw Failure.unreadable("this copy holds only the graph compiled for this iPhone. Delete the model to remove it.")
+            throw Failure.unreadable("this copy holds only the graph compiled for this \(Diagnostics.deviceName). Delete the model to remove it.")
         }
         let fm = FileManager.default
         let kept = bundle.appending(path: portableMetadata)

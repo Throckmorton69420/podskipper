@@ -427,7 +427,7 @@ final class PodTestRunner {
             #if targetEnvironment(simulator)
             why = "Core AI models run on iPhone only."
             #else
-            if !entry.isCompatible { why = entry.unsupportedReason ?? "This iPhone can't run it." }
+            if !entry.isCompatible { why = entry.unsupportedReason ?? "This \(Diagnostics.deviceName) can't run it." }
             else if !library.isDownloaded(entry) { why = "Download it to include it." }
             else if !bench.isEnabled(CoreAIQwen3.benchmarkID(for: entry.id)) { why = "Switched off in Compare Models." }
             #endif
@@ -705,7 +705,7 @@ final class PodTestRunner {
     /// Why an episode can't be read on this iPhone, or nil.
     nonisolated static func skipReason(labelled: Double, phone: Double, inLibrary: Bool, hasTranscript: Bool) -> String? {
         guard inLibrary else { return "Not in your library" }
-        guard hasTranscript else { return "No transcript on this iPhone" }
+        guard hasTranscript else { return "No transcript on this \(Diagnostics.deviceName)" }
         let difference = phone - labelled
         guard abs(difference) <= durationTolerance else {
             return "A different version of the episode (\(Int(abs(difference).rounded())) s \(difference > 0 ? "longer" : "shorter") than the one checked by hand)"
@@ -1104,7 +1104,7 @@ final class PodTestRunner {
     /// engine the answer).
     static func inputs(for episode: Episode, settings: AppSettings) async throws -> PodTestInputs {
         let timed = await episode.loadTranscript()
-        guard timed.count >= 10 else { throw ReadStop.unavailable("No transcript on this iPhone") }
+        guard timed.count >= 10 else { throw ReadStop.unavailable("No transcript on this \(Diagnostics.deviceName)") }
         let segments = timed.map { TranscriptSegment(text: $0.text, start: $0.start, end: $0.end, words: $0.words ?? []) }
         let lines = timed.map { TimedLine(text: $0.text, start: $0.start, end: $0.end) }
         let evidenceDuration = episode.audioFileLength > 0 ? episode.audioFileLength : episode.duration

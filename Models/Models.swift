@@ -844,6 +844,16 @@ final class Episode {
         adSegments.filter { $0.userVerdict != .notAnAd && $0.canApplyAutomatically }.reduce(0) { $0 + $1.duration }
     }
 
+    /// Pass 89: the length the playhead moves through — the audio file's own,
+    /// once the player has opened it, else the feed's figure. Feeds state the
+    /// show's length, but hosts stitch ads in per download, so the file can
+    /// run minutes shorter or longer; measured from the feed, an episode
+    /// stopped at the file's end still had "1h 20m left" on Continue Playing.
+    var playableLength: Double {
+        if audioFileLength > 0 { return audioFileLength }
+        return duration > 0 ? duration : publishedDuration
+    }
+
     /// How much of the episode is left, ads already discounted.
     ///
     /// Pass 89: only the ads still AHEAD of the playhead are discounted. It
@@ -851,7 +861,7 @@ final class Episode {
     /// played past, so an hour-long show with eight minutes of ads read
     /// "0m left" at 52 minutes (his iPad's Continue Playing, 14 Dec).
     var remainingSeconds: Double {
-        let total = duration > 0 ? duration : publishedDuration
+        let total = playableLength
         let at = playbackPosition
         let adsAhead = adSegments.reduce(0.0) { sum, ad in
             guard ad.userVerdict != .notAnAd, ad.canApplyAutomatically else { return sum }
@@ -869,7 +879,7 @@ final class Episode {
     static func finishedWithin(total: Double) -> Double { min(60, max(10, total * 0.1)) }
 
     var isEssentiallyFinished: Bool {
-        let total = duration > 0 ? duration : publishedDuration
+        let total = playableLength
         guard !isPlayed, total > 0, playbackPosition > 0 else { return false }
         let outro = max(0, podcast?.skipOutroSeconds ?? 0)
         let limit = Self.finishedWithin(total: total)
@@ -889,15 +899,16 @@ final class Episode {
     /// so the row skips that read.
     var rowRemainingSeconds: Double {
         guard processingState == .ready else {
-            let total = duration > 0 ? duration : publishedDuration
+            let total = playableLength
             return max(0, total - playbackPosition)
         }
         return remainingSeconds
     }
 
     var progressFraction: Double {
-        guard duration > 0 else { return 0 }
-        return min(1, playbackPosition / duration)
+        let total = playableLength
+        guard total > 0 else { return 0 }
+        return min(1, playbackPosition / total)
     }
 
     /// Stripping HTML with four regex passes, on every render of every row in
@@ -1907,7 +1918,7 @@ enum AdFinderChoice: String, CaseIterable, Identifiable {
         case .reader: return "PodSkipper’s bundled ad classifier finds likely ads quickly, without a separate model download. It also runs first when a language model is selected."
         case .coreAI: return "Open models packaged for Apple’s Core AI runtime. Download and enable a compatible iOS model to judge context on this device."
         case .model: return "Open models run with MLX, Apple’s machine-learning framework. Download and enable a model to judge context on this device."
-        case .cpu: return "Open models run on the processor instead of the graphics chip, so they can read with the iPhone locked or another app open. Slower on screen than MLX or Core AI; the same model everywhere."
+        case .cpu: return "Open models run on the processor instead of the graphics chip, so they can read with the \(Diagnostics.deviceName) locked or another app open. Slower on screen than MLX or Core AI; the same model everywhere."
         }
     }
 }

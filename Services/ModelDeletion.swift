@@ -60,9 +60,9 @@ final class ModelDeletion {
     static func confirmation(for target: Target) -> String {
         let what: String
         switch target {
-        case .coreAI: what = "Its files on this iPhone are removed: the model, any compiled copy in it, Core AI's prepared copy of it, and any stopped download or import."
-        case .mlx: what = "Its files on this iPhone are removed, with any stopped download or import."
-        case .cpu: what = "Its .gguf file on this iPhone is removed, with any stopped download or import."
+        case .coreAI: what = "Its files on this \(Diagnostics.deviceName) are removed: the model, any compiled copy in it, Core AI's prepared copy of it, and any stopped download or import."
+        case .mlx: what = "Its files on this \(Diagnostics.deviceName) are removed, with any stopped download or import."
+        case .cpu: what = "Its .gguf file on this \(Diagnostics.deviceName) is removed, with any stopped download or import."
         }
         return what + " A copy on your external drive stays. Test history and results are kept."
     }

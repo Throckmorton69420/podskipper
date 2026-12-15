@@ -105,11 +105,11 @@ final class CoreAIPreparation {
     func run(modelID: String, name: String, bundle: URL, status: @escaping @Sendable (String) -> Void,
              work native: @escaping @Sendable () async -> String?) async throws {
         if current != nil { throw PreparationError.busy(name: current?.name ?? name) }
-        status("Preparing \(name) for this iPhone")
+        status("Preparing \(name) for this \(Diagnostics.deviceName)")
         let job = Job(modelID: modelID, name: name, started: .now)
         current = job
         Self.writeInFlight(job)
-        BackgroundLog.shared.note("Core AI is preparing \(name) for this iPhone (one time; it is kept for later loads)")
+        BackgroundLog.shared.note("Core AI is preparing \(name) for this \(Diagnostics.deviceName) (one time; it is kept for later loads)")
         let owningLease = coordinator.current
         let work = Task.detached(priority: .userInitiated) { await native() }
         // Pass 56: storage actually free while the compiler writes, every few
@@ -223,7 +223,7 @@ final class CoreAIPreparation {
         case busy(name: String)
         var errorDescription: String? {
             switch self {
-            case .failed(let name, let detail): "Core AI couldn't prepare \(name) for this iPhone: \(detail)"
+            case .failed(let name, let detail): "Core AI couldn't prepare \(name) for this \(Diagnostics.deviceName): \(detail)"
             case .busy(let name): "Core AI is still finishing preparing \(name); try again when it has finished."
             }
         }

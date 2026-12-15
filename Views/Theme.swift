@@ -1447,7 +1447,7 @@ struct DetailedProgressView: View {
             // A job he started asks iOS to carry on (continued processing,
             // `BackgroundWork`); iOS can still pause it, and then it resumes
             // from its saved answers when the app is open (pass 19).
-            Text("A job you start carries on when you lock the phone or leave the app, "
+            Text("A job you start carries on when you lock the \(Diagnostics.deviceName) or leave the app, "
                  + "with its progress on the Lock Screen. If iOS pauses it, nothing is lost: "
                  + "it carries on by itself when you open PodSkipper.")
                 .font(.footnote)
