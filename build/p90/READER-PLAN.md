@@ -147,3 +147,8 @@ add something only when they carry information the model doesn't already have:
   S3b 99.430 and 97.70. Agreement (`g1-agreement.json`): 0 non-finite windows, max |Δp| 0.073, 50 argmax flips over
   1,188,465 sentences (4.2e-5). Mac NE 10.4 s/episode while other work ran. Code 519dc8c pushed (IPA run 49646301051 ✓);
   `ReaderT400.aar` copied to his iCloud Drive › PodSkipper. Phone acceptance (background, locked, timing) is his step.
+- **15 Dec 16:50 — P7 started; R1 row fixed (8c98fdb).** Generalist subset: 160 eval-v9 episodes, one per show
+  (seed 90; `build/p90/p7/subset.json`, 161 audio h). Qwen 3.5 4B through the app's current MLX read path; 120 s per
+  audio hour. Scoring decision: eval-v9 cost (heard + 2×cut, s/h) on the same 160 episodes, the generalist's cuts after
+  the app's own check vs the pair at its cross-fitted operating point, its new disputed regions judged blind first —
+  PR-AUC needs per-sentence scores, which a generalist does not give.

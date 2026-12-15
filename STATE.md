@@ -30,8 +30,10 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **R1 shipped (code 519dc8c, IPA run 49646301051 ✓, release `latest`):** T400 on the Neural Engine beside S3b. G1 passed (eval v9 PR-AUC
   99.501 NE = PyTorch; S3b 99.430). Settings › Add Larger Ad Reader… takes `ReaderT400.aar` (733,547,044 B, sha256
   cd0b28c2…; SSD p90/readers and his iCloud Drive › PodSkipper). Swift–Python parity 6.5e-5 / pair 1.8e-5; unit
-  Pass90NeuralReaderTests 8/8; Mac and device builds ✓. Not done: Settings row not visually inspected (simulator access
-  unanswered); phone acceptance = PHONE-CHECKLIST B16 (his).
+  Pass90NeuralReaderTests 8/8; Mac and device builds ✓; simulator add/ready/remove checked, two fixes in 8c98fdb (honest
+  CPU/Neural Engine label, Remove tap). Phone acceptance = PHONE-CHECKLIST B16 (his), on the IPA for 8c98fdb.
+- **P7 running (Mac GPU):** Qwen 3.5 4B on 160 eval-v9 episodes, `build/p90/logs/p7-q35-4b.log` (PID in .pid; resumable:
+  `~/Developer/pk-ml/bin/python -u build/p90/p7/generalist.py run q35-4b`), ETA ~22:20.
 - **P3 running:** A `throck/p90-dapt` (setup → parity → sizing → DAPT on bucket a, 1.29B tokens) QUEUED for a TPU since
   13:58; watcher `build/p90/logs/watch-dapt-a.log` → SSD p90/daptout. Code smoke-tested end to end on B's CPU image
   (B gets no TPU). Next on A after it: `build/p90/kaggle/ft` (`throck/p90-ft`: G2 base vs dapt with T400's recipe, then

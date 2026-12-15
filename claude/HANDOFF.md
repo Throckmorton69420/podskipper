@@ -16,8 +16,14 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
   foreground (`.ready`), then the pair reads (geometric blend + b +0.25, as scored). Background readings never compile
   the model; S3b alone until ready. Model files stay out of the repo (CLAUDE.md), so delivery is his iCloud Drive ›
   PodSkipper (copied). Swift–Python parity 6.5e-5 (T400) / 1.8e-5 (pair); unit 8/8; real archive installs in 2.4 s in
-  the simulator; Mac and device builds ✓. **Not verified:** the Settings row on screen (simulator access went
-  unanswered), anything on the phone — PHONE-CHECKLIST B16.
+  the simulator; Mac and device builds ✓. Simulator by hand (15 Dec): add → ready → remove → add works after two
+  fixes in **8c98fdb** — the row claimed "Neural Engine" where Core ML had none (the simulator; it now asks for the
+  Neural Engine only where Core ML lists one; Mac compute plan: 99.2 % of the cost on the Neural Engine) and Remove
+  ignored a tap on its own text (borderless buttons). **Not verified:** anything on the phone — PHONE-CHECKLIST B16.
+- **P7 started:** `build/p90/p7/generalist.py` — 160 eval-v9 episodes, one per show (seed 90, 161 audio h), read by
+  Qwen 3.5 4B through the app's MLX path (`mlx-lab` rebuilt from current sources: the 7 Dec binary predated Pass 84's
+  20-s block reading; macOS needs `MACOSX_DEPLOYMENT_TARGET=27.0`). ~120 s per audio hour on the Mac GPU. Scoring =
+  eval-v9 cost on the same episodes vs the Reader pair after the new disputed regions are judged blind.
 - **P3/P4/P5 staged (Kaggle):** DAPT corpus = 701,630 SPoRC episodes, 5.14B Ettin tokens (not 17B), leak-audited
   (`build/p90/p3/dapt_corpus.py`); bucket a (1.29B tokens) on both accounts. B's TPU kernels run on the CPU image (no TPU
   quota on B) → B smokes code only. `throck/p90-dapt` (setup, parity, sizing, DAPT with WSD + both checkpoints) is
