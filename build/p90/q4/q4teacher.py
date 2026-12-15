@@ -11,8 +11,9 @@ anything. It cannot run on the phone, so it is not a P7 generalist; it can only 
 Decision rule (written 15 Dec 2026 before any number): on the 160 episodes, all regions judged, with eval-v9 cost
 (heard + 2×show cut, s/h), show-cluster bootstrap:
   - Q4 ALONE beats the T400+S3b pair (Δcost CI upper < 0) → it becomes the P5 labeller (with the pair as a check);
-  - else Q4 fused with the pair (Q4's ad spans kept only where the pair's probability ≥ its cross-fitted operating
-    point / 2, plus the pair's own cuts) beats the pair → the fusion labels;
+  - else Q4 fused with the pair beats the pair (Δcost CI upper < 0) → the fusion labels. The fusion is fixed in
+    build/p90/q4/fuse.py (18:10, still before any answer; it replaces a looser first wording): +log 4 on the pair's ad
+    log-probability inside Q4's ad spans, decoded and cross-fitted like any Reader, its new regions judged first;
   - else it labels nothing, and the reason is recorded. Thinking stays off (a 2,048-token answer budget; Pass 66).
 """
 import json, os, sys
