@@ -182,3 +182,7 @@ add something only when they carry information the model doesn't already have:
   Gemma's turn markers; on a T4 that path can only be approximated (another engine, bf16, another grammar library), and
   Gemma is never run on this Mac. So Gemma is read on Kaggle only if the best of Qwen 4B / 4B Instruct / Bonsai 27B
   comes within the confidence interval of the Reader; otherwise the comparison set stands, with this reason recorded.
+- **15 Dec 18:05 — P7 regions judged as they come.** Preview pool for the 4B's first 28 episodes: +10 regions
+  (9 show-cut, 1 ad-missed; batch15 → out15, judged blind under RUBRIC: 2 ad, 1 mixed, 7 show). Re-scored (28 eps, all
+  regions judged): pair 20.47, S3b 30.13, 4B alone 50.25 (Δ vs pair +29.8 [+8.4, +54.7]), 4B checked 25.50
+  (+5.0 [−1.1, +11.9]). The full run adds only regions not already judged.

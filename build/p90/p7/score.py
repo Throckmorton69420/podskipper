@@ -66,8 +66,8 @@ def check(teacher):
 
 
 def pool(teacher):
-    import evalx, pool_v9
-    guids = {e["guid"] for e in subset()}
+    import pool_v9; evalx = pool_v9.evalx
+    guids = set(json.load(open(cuts_path(teacher, "alone"))))   # the episodes it was checked on
     every = evalx.episodes
     pool_v9.evalx.episodes = lambda: [e for e in every() if e["guid"] in guids]   # only the subset's episodes
     files = [cuts_path(teacher, "alone"), cuts_path(teacher, "checked")]
