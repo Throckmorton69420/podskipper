@@ -1,0 +1,1 @@
+{"id": "ionisger/p91-lab7", "title": "p91-lab7", "code_file": "lab7.py", "language": "python", "kernel_type": "script", "is_private": "true", "enable_gpu": "true", "enable_tpu": "false", "enable_internet": "true", "machine_shape": "NvidiaTeslaT4", "dataset_sources": ["ionisger/p91-l7data-b"], "competition_sources": [], "kernel_sources": []}

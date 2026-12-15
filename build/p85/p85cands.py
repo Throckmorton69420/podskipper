@@ -34,3 +34,7 @@ if "t400" in V.LOGITS and "s3b" in V.LOGITS:
 # Pass 90 G1: T400 with its encoder on the Mac's Neural Engine (build/p90/p1/convert_ne.py), paired with S3b as R1 ships
 if "t400ne" in V.LOGITS and "s3b" in V.LOGITS:
     V.LOGITS["t400ne+s3b"] = _avg("t400ne", "s3b")
+# Pass 91: any log-average named in P91_AVG ("a+b,c+d+e", set by build/p91/driver.py), once its members are registered
+for _n in filter(None, os.environ.get("P91_AVG", "").split(",")):
+    if all(m in V.LOGITS for m in _n.split("+")):
+        V.LOGITS[_n] = _avg(*_n.split("+"))
