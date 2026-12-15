@@ -86,8 +86,9 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
   Mac-GPU relabel is not started (scripts ready: `t400-coreml.sh`, `label-t400.sh`, `have_labels.py`, `s5a-data.sh
   TEACHER=`). Stopped 08:35 by PID: the Mac label loop (shards 0–7 full, 8 part-way) and S4's eval chain. Shipped
   Reader stays S3b. The pair T400+S3b beats S3b on separation (ΔPR +0.070 [+0.034, +0.123]; T400 alone doesn't) —
-  the one route to T400's gain is running it beside S3b on the device; its v9 cost is being measured
-  (`build/p89/pair-eval.sh`, then the pool's new regions judged, then `evalv9.py`). Next lever is his: labels with new information (in-app corrections, SponsorBlock-matched or
+  the one route to T400's gain is running it beside S3b on the device; v9 cost 8.18 vs 8.87 s/h, Δ −0.69
+  [−1.40, +0.00] → it passes PREREG Amendment C. Not shipped: faithful only on the GPU (background GPU entitlement), the
+  Neural Engine fp16 400M has a few overflowing tokens (score effect unmeasured), +755 MB. Next lever is his: labels with new information (in-app corrections, SponsorBlock-matched or
   adjudicated labels on new shows) or a teacher clearly above S3b on v9 first.
 - **Evidence limits:** simulator only (iPad Pro 11-inch (M4), iPhone 16 Pro); no iPad/iPhone acceptance yet.
 

@@ -137,9 +137,10 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   SponsorBlock-matched or adjudicated labels on new shows, or a teacher clearly above S3b on v9 before any relabel.
   The shipped Reader stays S3b. **The pair (T400 beside S3b) is the one route left to T400's separation:** vs S3b ΔPR
   +0.070 [+0.034, +0.123], Sens@Spec 99.8 97.98 vs 97.65 (`diag-ens-vs-s3b.json`); T400 alone +0.021 [−0.029, +0.075].
-  Cost path running: `build/p89/pair-eval.sh` (detached, log `build/p89/logs/pair-eval.log`: grid → pool extend), then
-  judge the new `adj/batch*.json` blind, then `EXTRA_SYS=S3BB,T400+S3BB EXTRA_REF=S3BB EVAL_GRID_MIN=-2
-  V9_SUFFIX=-pair evalv9.py`. On device: 400M GPU band ≈ 5.4 s/audio h (M1 Pro), 755 MB, ~2 GB peak; NE package unusable.
+  **v9 cost: pair 8.18 vs S3b 8.87 s/h, Δ −0.69 [−1.40, +0.00]** (27 new regions judged blind, `adj/out14.json`;
+  `decision-v9-pair.json`). **Passes PREREG Amendment C** (§1 and §2). Not shipped: the 400M runs faithfully only on
+  the GPU (background GPU needs an entitlement a sideloaded build may lack); the NE fp16 package has a few overflowing
+  tokens (mean cos 0.9985, min −0.27), effect on scores unmeasured; +755 MB. **His call** (RESULT-s4.md).
 - **27.3 UI failures, traced:** (1) iPad: `app.windows.firstMatch` is 0 pt wide on iPadOS 27.3 → `app.mainWindow`;
   (2) iPhone: the minimized tab bar's button isn't exposed and the old pull no longer restores it → tap where it sits;
   (3) playback tests crash in the simulator (`AURemoteIO::Initialize` RPC timeout → abort, 5 reports 03:43–03:47):
@@ -153,7 +154,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   iPad keys PASS, iPad video PASS (p89e4), twelve PASS (p89e6, 108.7 s), `testPass89eMiniPlayerOpensPlayer` (cover,
   title, middle) → p89e8 PASS on iPhone and iPad with the fix; p89e11 PASS on the committed code (55 s).
 - **Pushed 15 Dec 09:02:** `97f6c87..659542c` (89b iPad menus, 89c iPad wording + Continue Playing file, 89d Xcode 27.3,
-  89e Mac app + mini player fix + 27.3 UI tests). IPA run **49557834566** (659542c) started 14:02 UTC. No phone check yet.
+  89e Mac app + mini player fix + 27.3 UI tests). IPA run **49557834566** (659542c) **success**; release `latest` 14:24 UTC (PodSkipper.ipa 145 MB). No phone check yet.
 - **Mac player bar:** speed, skip, play, skip, sleep timer, episode (opens Now Playing), Transcript, Playing Next,
   AirPlay, volume (ViewThatFits; title area given an ideal width so the full row fits a 1024-pt window — **checked on the
   89e rebuild**: full row at 1024 pt; Transcript / Playing Next open Now Playing on their panels). Mac build at

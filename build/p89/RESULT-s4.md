@@ -61,3 +61,38 @@ EVAL_GRID_MIN=-2 V9_SUFFIX=-pair evalv9.py`.
 Neural Engine package loses fidelity (min token cosine −0.27; 400M fp16 on the NE is unusable as converted), the GPU
 band package holds (0.998) at 0.464 s/window → ≈ 5.4 s per audio hour on top of S3b's ~3 s; package 755 MB; peak
 ≈ 2 GB while it runs. Unmeasured on the phone (A18 Pro GPU, background limits, thermal).
+
+### The pair's own disputed regions (15 Dec 09:38–09:55)
+`pair-eval.sh` cut the pair's grid under the shipped decoder (v83b, b −2…+4, 25 points; v83 at −1/+2), and
+`pool_v9.py extend t400+s3b` added the regions no earlier system had raised: **27** (24 over-cut, 434 s; 3 missed, 54 s)
+→ `build/p84/adj/batch14.json`. Judged by Claude in this session under `RUBRIC.md`, from the batch file alone (shuffled,
+no system names, no labels). For five items the ±2 context lines were not enough, so wider transcript text (no labels)
+was read with `build/p89/judge_context.py`. Verdicts → `adj/out14.json`: SHOW 13, AD 8, MIXED 5, PLUG 1. Judgement
+calls worth a second look: the lead-in banter before an ad read counted as AD (#21 "paying the bills time", then the
+gold-sponsor read; #25 the SeatGeek skit's set-up; #26 the joke riffing on the ShipStation read), and the show's own
+contest (Mega Bowl) and network club (Hagerty Drivers Club) counted as PLUG.
+
+### The pair's v9 cost, and the ship rule (15 Dec 09:58)
+`EXTRA_SYS=S3BB,T400+S3BB EXTRA_REF=S3BB EVAL_GRID_MIN=-2 V9_SUFFIX=-pair evalv9.py` → `build/p84/decision-v9-pair.json`,
+log `build/p89/logs/evalv9-pair.log` (batch 14 judged; every pooled region judged, no "unjudged" warning):
+
+| v9, cross-fitted | cost s/h | heard | 2×cut | Sens | plateau (b) |
+|---|---|---|---|---|---|
+| S3b (shipped) | 8.87 | 5.81 | 1.53 | 96.24 | −0.50…+0.25 |
+| **T400 + S3b** | **8.18** | 5.61 | 1.29 | 96.37 | +0.00…+0.50 |
+| E150 teacher (EB) | 9.31 | 6.37 | 1.47 | 95.89 | |
+
+Pair vs S3b: **Δcost −0.69 [−1.40, +0.00]**, ΔSens +0.13, Δcut −0.24. Pair vs E150: −1.13 [−2.39, −0.11].
+
+**PREREG Amendment C, reference = shipped S3b: the pair PASSES.** §1 ΔPR +0.070 > 0 with lower bound +0.034; ΔSens@99.8
++0.33 > 0; ΔROC lower −0.01 ≥ −0.05. §2 cost point −0.69 ≤ +0.25 and upper +0.00 ≤ +1.0. Operating point: the
+pair's all-data plateau centre, b +0.25.
+
+**What stands between this and the phone (his decision first).** Today's Reader runs Swift on the CPU (16 Pro: 11.8 s/h
+on screen, 65.5 s off screen); the 400M on the CPU would be ~66 / ~367 s/h — not shippable. Core ML's GPU package is
+faithful (min/mean token cos 0.998 / 1.000) but iOS gives background work the GPU only through `BGContinuedProcessingTask`
+with `.gpu`, which needs an entitlement a sideloaded build may lack (`Services/BackgroundWork.swift` already asks for
+it and falls back). The Neural Engine runs in the background (M1 Pro: 7.3–10.8 s/h, 1.2 GB peak) but the fp16 400M
+package has a few overflowing tokens (mean cos 0.9985, min −0.27, ~7 of 2,048 punctuation tokens) — its effect on
+the Reader's scores is unmeasured; fixing it (fp32 for the overflowing ops) and measuring ΔPR on device-equivalent
+outputs is the first engineering step. Download +755 MB (fp16band).
