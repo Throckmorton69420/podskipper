@@ -46,6 +46,10 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - P7 chain on the Mac: Qwen 3.5 4B (log `build/p90/logs/p7-q35-4b.log`) → G4 → 4B Instruct (`p7-q35-4b-ins.log`) →
   Bonsai 27B (`p7-bonsai-27b.log`). Then per model: `score.py check|pool <t>`, judge `build/p84/adj/batchN.json`, `report`.
 - GPU DAPT hedge on B: `ionisger/p90-dapt-gpu` v2 (v1 out of GPU memory); output → SSD `p90/daptgpu-b`.
+- Qwen4-35B-A3B teacher check on A's 2×T4: `throck/p90-q4-teacher` (llama.cpp b13356, UD-Q4_K_XL; 535 windows of the
+  160 P7 episodes). When COMPLETE: `kaggle kernels output throck/p90-q4-teacher -p build/p90/q4/out`, then
+  `q4teacher.py collect build/p90/q4/out/batch-output.jsonl`, `score.py check|pool|report q4-35b`, judge,
+  `q4/fuse.py cuts|pool|report q4-35b`; decide by the rule in `build/p90/q4/q4teacher.py`.
 - Check: `tail -3 build/p90/logs/supervisor.log`; `~/Developer/pk-ml/bin/kaggle kernels status throck/p90-dapt`.
 
 ## Pass 89 (14 Dec) — his iPad report + background supervision (in progress)
