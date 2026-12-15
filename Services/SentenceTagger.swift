@@ -72,6 +72,12 @@ struct SentenceTagger: @unchecked Sendable {
         /// renormalised) and, read beside ELECTRA readers, its weight in their geometric blend (`combine`).
         var show_bias: Double? = nil
         var blend_weight: Double? = nil
+        /// Pass 90: "coreml" when the encoder is a Core ML model beside this file (`encoder_model`, a compiled
+        /// .mlmodelc run on the Neural Engine by `NeuralReaderEncoder`); the file then carries only the head and the
+        /// tokenizer. nil: the encoder's weights are in the file and run on the CPU.
+        var encoder: String? = nil
+        var encoder_model: String? = nil
+        var pad_id: Int? = nil
     }
 
     private struct TensorInfo: Decodable { var name: String; var shape: [Int]; var offset: Int }
@@ -95,6 +101,8 @@ struct SentenceTagger: @unchecked Sendable {
     private let tokenTable: Data
     private let half: [String: [UInt16]]
     private let bpe: ByteBPE?
+    /// Pass 90: the Core ML encoder, for a reader whose config says `encoder: "coreml"`.
+    let neural: NeuralReaderEncoder?
     var isModern: Bool { config.arch == "modernbert" }
 
     /// Whether this build carries the reader's weights, without loading them
@@ -131,7 +139,8 @@ struct SentenceTagger: @unchecked Sendable {
         for n in 2...4 {
             if let more = Bundle.main.url(forResource: "TaggerWeights-\(n)", withExtension: "bin") { urls.append(more) }
         }
-        return urls
+        // Pass 90: downloaded Neural Engine readers, once prepared in the foreground (`NeuralReaderStore`).
+        return urls + NeuralReaderStore.readyURLs()
     }
 
     /// Pass 38: each reader's `identity` without loading it (a hash of the
@@ -158,10 +167,13 @@ struct SentenceTagger: @unchecked Sendable {
         let results = Results(count: readers.count)
         DispatchQueue.concurrentPerform(iterations: readers.count) { r in
             let head = learned.flatMap { $0.head(for: r, base: readers[r].identity) }
-            results.set(r, readers[r].probabilities(sentences, head: head))
+            results.set(r, readers[r].readings(sentences, head: head) ?? [])
         }
-        return combine(results.values, modern: readers.map(\.isModern), configs: readers.map(\.config),
-                       showBias: operatingPoint)
+        // Pass 90: a reader that couldn't read this episode (Neural Engine model failed) is left out.
+        let read = zip(results.values, readers).filter { !$0.0.isEmpty || sentences.isEmpty }
+        guard !read.isEmpty else { return nil }
+        return combine(read.map(\.0), modern: read.map(\.1.isModern), configs: read.map(\.1.config),
+                       showBias: operatingPoint(for: read.map(\.1)))
     }
 
     /// Pass 83: the operating point the app reads at, in place of the `show_bias` written into the reader's file
@@ -176,6 +188,14 @@ struct SentenceTagger: @unchecked Sendable {
     /// cross-fitted plateau centre (plateau −0.50 to +0.25).
     static let operatingPoint: Double? = 0.0
 
+    /// Pass 90: with a Neural Engine reader in the ensemble (R1: T400 beside S3b) the app reads at the pair's own
+    /// operating point, written in that reader's file (`show_bias`, +0.25: the pair's eval v9 all-data plateau centre,
+    /// `build/p89/RESULT-s4.md`); S3b alone keeps `operatingPoint`.
+    static func operatingPoint(for readers: [SentenceTagger]) -> Double? {
+        if let pair = readers.first(where: { $0.neural != nil }), let b = pair.config.show_bias { return b }
+        return operatingPoint
+    }
+
     /// Pass 81: the readers' answers as one. ELECTRA readers are averaged (as since Pass 25); a ModernBERT reader beside
     /// them is blended geometrically — p ∝ p_modern^w · p_electra^(1−w), each clipped at 1e-6 (`blend_weight`, 0.5) —
     /// and the ModernBERT reader's `show_bias` moves the operating point: log p(show) + b, renormalised. Exactly what
@@ -189,8 +209,22 @@ struct SentenceTagger: @unchecked Sendable {
             let n = Double(group.count)
             return sum.map { $0.map { $0 / n } }
         }
+        /// Pass 90: ModernBERT readers together (the T400 + S3b pair) blend geometrically — their mean log-probability,
+        /// renormalised — exactly the pair the lab scored (`build/p85/p85cands.py` `_avg`, then `softmax_b`).
+        func geometric(_ group: [[[Double]]]) -> [[Double]]? {
+            guard let first = group.first else { return nil }
+            guard group.count > 1 else { return first }
+            let n = Double(group.count)
+            return first.indices.map { i in
+                let z = first[i].indices.map { k in group.reduce(0.0) { $0 + log(max($1[i][k], 1e-6)) } / n }
+                let top = z.max() ?? 0
+                let e = z.map { exp($0 - top) }
+                let total = e.reduce(0, +)
+                return e.map { $0 / total }
+            }
+        }
         let classic = mean(zip(all, modern).filter { !$0.1 }.map(\.0))
-        let modernMean = mean(zip(all, modern).filter { $0.1 }.map(\.0))
+        let modernMean = geometric(zip(all, modern).filter { $0.1 }.map(\.0))
         let modernConfig = zip(configs, modern).first { $0.1 }?.0
         let bias = modernConfig == nil ? 0 : (showBias ?? modernConfig?.show_bias ?? 0)
         guard let modernMean else { return classic ?? [] }
@@ -306,13 +340,23 @@ struct SentenceTagger: @unchecked Sendable {
             bpe = nil
         }
         config = header.config
+        if header.config.encoder == "coreml" {
+            guard let name = header.config.encoder_model, !name.contains("/"), !name.hasPrefix(".") else { return nil }
+            neural = NeuralReaderEncoder(modelURL: url.deletingLastPathComponent().appendingPathComponent(name),
+                                         hidden: header.config.hidden, length: header.config.maxlen,
+                                         padID: Int32(header.config.pad_id ?? 50283))
+        } else {
+            neural = nil
+        }
         self.vocab = vocab
         t = tensors
         half = halves
         tokenTable = table
         identity = Self.identity(of: data)
         guard t["mid.weight"] != nil, t["out.weight"] != nil else { return nil }
-        if header.config.arch == "modernbert" {
+        if neural != nil {
+            guard bpe != nil else { return nil }
+        } else if header.config.arch == "modernbert" {
             guard tokenTable.count == config.vocab_size * config.hidden * 2, t["embeddings.norm.weight"] != nil,
                   t["final_norm.weight"] != nil else { return nil }
         } else {
@@ -482,8 +526,16 @@ struct SentenceTagger: @unchecked Sendable {
     /// The probability of each label (`SentenceTagger.labels` order) for
     /// every sentence, by this one reader (through `head`, or its own).
     func probabilities(_ sentences: [Sentence], head: ReaderHead? = nil) -> [[Double]] {
+        readings(sentences, head: head) ?? []
+    }
+
+    /// Pass 90: each sentence's probabilities, or nil when this reader couldn't read the episode (its Neural Engine
+    /// model failed to load or returned non-finite states): the ensemble then reads without it.
+    func readings(_ sentences: [Sentence], head: ReaderHead? = nil) -> [[Double]]? {
         let use = head ?? baseHead
-        return features(sentences).map { use.probabilities($0) }
+        let rows = features(sentences)
+        guard rows.allSatisfy({ !$0.isEmpty }) else { return nil }
+        return rows.map { use.probabilities($0) }
     }
 
     /// Pass 38: each sentence as this reader's head sees it — its summary
@@ -518,6 +570,12 @@ struct SentenceTagger: @unchecked Sendable {
             let cpuStart = ReaderPacing.cpuSeconds(), wallStart = Date.now
             let hidden = encode(tokens)
             ReaderPacing.rest(after: cpuStart, wallStart: wallStart)
+            guard hidden.count == tokens.count * config.hidden else {
+                // Pass 90: the Neural Engine encoder failed: these sentences stay empty, which the ensemble and the
+                // learner both read as "no answer from this reader".
+                for i in wanted { out[i] = [] }
+                continue
+            }
             for i in wanted {
                 guard let span = spans[i] else { continue }
                 out[i] = pool(hidden, span: span) + side[i]
@@ -642,6 +700,7 @@ struct SentenceTagger: @unchecked Sendable {
 
     /// The last layer's state of every word-piece of one window.
     private func encode(_ tokens: [Int32]) -> [Float] {
+        if let neural { return neural.hiddenStates(tokens) ?? [] }
         if isModern { return encodeModern(tokens) }
         let T = tokens.count, E = config.emb_size, H = config.hidden, I = config.intermediate
         let eps = config.ln_eps

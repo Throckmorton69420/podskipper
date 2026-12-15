@@ -603,6 +603,7 @@ struct SettingsView: View {
             Label(SentenceTagger.isBundled ? "Ad reader ready" : "Ad reader missing from this build",
                   systemImage: SentenceTagger.isBundled ? "checkmark.circle" : "exclamationmark.triangle")
                 .font(.body).foregroundStyle(SentenceTagger.isBundled ? .green : .orange).contentRow()
+            NeuralReaderRow()
             NavigationLink { ReaderLearningView() } label: {
                 Label("Learned on This \(Diagnostics.deviceName)", systemImage: "brain")
             }.contentRow().accessibilityIdentifier("readerLearning.link")
