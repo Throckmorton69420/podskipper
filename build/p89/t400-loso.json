@@ -1,0 +1,19 @@
+{
+ "full": {
+  "d_pr": 0.0827,
+  "d_sens998": 0.527
+ },
+ "most_influential_pr": {
+  "show": "YouTube @UC4sEmXUuWIFlxRIFBRV6VXQ",
+  "d_pr": 0.0645,
+  "d_sens998": 0.377
+ },
+ "most_influential_sens": {
+  "show": "YouTube @UC4sEmXUuWIFlxRIFBRV6VXQ",
+  "d_pr": 0.0645,
+  "d_sens998": 0.377
+ },
+ "shows": 239,
+ "min_d_pr": 0.0645,
+ "min_d_sens998": 0.377
+}
