@@ -41,7 +41,7 @@ add something only when they carry information the model doesn't already have:
 - **Compute:**
   - Kaggle A and B: about 30 h/week of 2×T4 and 20 h/week of TPU v5e-8 each. The TPU path is unproven: smoke
     `throck/p88-tpu1` was queued since 14 Dec.
-  - **Kaggle CLI sign-in lapsed on both accounts (15 Dec 10:35)**; he re-runs `kaggle auth login` for A and for B.
+  - The Kaggle CLI refused both accounts briefly at 10:35 on 15 Dec, then worked again; a refusal is not proof of expiry.
   - The Mac: M1 Pro, 16 GB; GPU and Neural Engine for conversion, timing and labelling; CPU for eval-v9 scoring
     (`build/p83/evalx.py`).
 

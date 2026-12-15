@@ -11,4 +11,4 @@ You own every route decision: model size, data, labels, teachers, compute and or
 
 Don't ask me to choose. Decide, write why in the plan, and keep going. Stop only for things only I can do (installing and testing on my phone, my sign-ins, my settings) or when the finish line is verified.
 
-Start P1 (Neural-Engine-faithful 400M and the app's runner, on the Mac) and P3 (prove the Kaggle TPU path, then the DAPT probe) in parallel. Ship R1, the pair, as soon as G1 passes. I re-ran `kaggle auth login` for both accounts before starting. If the CLI still refuses, tell me once and carry on with the Mac work.
+Start P1 (Neural-Engine-faithful 400M and the app's runner, on the Mac) and P3 (prove the Kaggle TPU path, then the DAPT probe) in parallel. Ship R1, the pair, as soon as G1 passes. The Kaggle CLI works on both accounts. If it ever refuses, retry later; if it keeps refusing, tell me once and carry on with the Mac work.

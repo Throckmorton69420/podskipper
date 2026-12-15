@@ -10,7 +10,7 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
   route decision. Program: `build/p90/READER-PLAN.md`; memory `reader-north-star`, `own-the-route`, `signing-profile`;
   skill `/opus-execution` rewritten from Anthropic's Opus 5.5 prompting guide and skill-authoring guide.
 - **Found:** his signing profile has no `background-tasks.continued-processing.gpu` entitlement → no GPU off screen,
-  so the Reader runs on the Neural Engine or CPU. The Kaggle CLI's OAuth sign-in lapsed on both accounts (15 Dec 10:35).
+  so the Reader runs on the Neural Engine or CPU. The Kaggle CLI refused both accounts at 10:35; it was transient (both list kernels again).
 - **Why volume didn't help (S4):** SPoRC has no ad labels. Pseudo-labels from a teacher barely above the student carry
   almost no new information. The plan makes all ~695k episodes count by pretraining (DAPT) on them, using a stronger
   teacher, and training a noisy student at least as large as its teacher.
