@@ -46,9 +46,10 @@ final class NeuralReaderEncoder: @unchecked Sendable {
     private func loadedModel() -> MLModel? {
         if let model { return model }
         if failed { return nil }
-        // `LAB_NEURAL_UNITS=cpu`: the detection lab's parity check runs the encoder on the CPU only.
-        let order: [MLComputeUnits] = ProcessInfo.processInfo.environment["LAB_NEURAL_UNITS"] == "cpu"
-            ? [.cpuOnly] : [.cpuAndNeuralEngine, .cpuOnly]
+        // `LAB_NEURAL_UNITS=cpu`: the detection lab's parity check runs the encoder on the CPU only. Without a Neural
+        // Engine (the simulator) Core ML would quietly run `.cpuAndNeuralEngine` on the CPU, so ask for the CPU and say so.
+        let cpuOnly = ProcessInfo.processInfo.environment["LAB_NEURAL_UNITS"] == "cpu" || !Self.hasNeuralEngine
+        let order: [MLComputeUnits] = cpuOnly ? [.cpuOnly] : [.cpuAndNeuralEngine, .cpuOnly]
         for units in order {
             let configuration = MLModelConfiguration()
             configuration.computeUnits = units
@@ -176,6 +177,13 @@ enum NeuralReaderStore {
 }
 
 extension NeuralReaderEncoder {
-    /// Which hardware the loaded model runs on, for Diagnostics.
+    /// Which hardware the loaded model runs on, for Settings and Diagnostics. "Neural Engine" only where this device has
+    /// one: Core ML's compute plan for ReaderT400 on the Mac's Neural Engine puts 99.2 % of its cost there (1,665 of
+    /// 1,675 operations; `build/p90/p1/plan`). The plan isn't built on the phone: it compiles the model a second time.
     var unitsLabel: String { units == .cpuOnly ? "CPU" : "Neural Engine" }
+
+    /// Whether this device has a Neural Engine Core ML can use (none in the simulator).
+    static var hasNeuralEngine: Bool {
+        MLModel.availableComputeDevices.contains { if case .neuralEngine = $0 { true } else { false } }
+    }
 }

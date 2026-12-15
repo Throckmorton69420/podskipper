@@ -125,6 +125,11 @@ final class Pass90NeuralReaderTests: XCTestCase {
         XCTAssertEqual(NeuralReaderStore.readyURLs(in: readers), [], "not ready before the foreground load")
         XCTAssertTrue(NeuralReaderStore.prepare("ReaderT400", in: readers))
         XCTAssertEqual(NeuralReaderStore.readyURLs(in: readers).map(\.lastPathComponent), ["ReaderT400.bin"])
+        let label = try String(contentsOf: readers.appending(path: "ReaderT400.ready"), encoding: .utf8)
+        XCTAssertEqual(label, NeuralReaderEncoder.hasNeuralEngine ? "Neural Engine" : "CPU", "says where it really runs")
+        #if targetEnvironment(simulator)
+        XCTAssertEqual(label, "CPU", "the simulator has no Neural Engine")
+        #endif
         let names = try FileManager.default.contentsOfDirectory(atPath: readers.path).sorted()
         XCTAssertEqual(names, ["ReaderT400.bin", "ReaderT400.mlmodelc", "ReaderT400.ready"], "no staging left")
     }

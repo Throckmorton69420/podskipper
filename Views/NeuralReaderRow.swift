@@ -16,7 +16,10 @@ struct NeuralReaderRow: View {
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // Borderless: in a List row with other content the cell took the taps, and a tap on the button's
+                // own text did nothing (simulator, 15 Dec).
                 Button("Add Larger Ad Reader…") { choosing = true }
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("reader.larger.add")
                 Text("A larger reader finds ads more accurately, alongside the built-in one. Add its file (\(fileName), \(size)) from Files.")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -32,6 +35,7 @@ struct NeuralReaderRow: View {
                 Label("Larger ad reader on · \(units)", systemImage: "checkmark.circle")
                     .foregroundStyle(.green)
                 Button("Remove Larger Ad Reader", role: .destructive) { confirmingRemove = true }
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("reader.larger.remove")
             }
         }
