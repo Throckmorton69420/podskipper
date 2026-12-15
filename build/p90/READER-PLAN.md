@@ -158,3 +158,10 @@ add something only when they carry information the model doesn't already have:
   every sentence covered, rows sum to 1. Estimate on A: 408,889 episodes ≈ 2.35 M windows ≈ 1.5–2 h of v5e-8.
   Stage-1 data on A: `throck/p90-stage1`. P7 scorer `build/p90/p7/score.py` (app check rebuilt from today's sources;
   Reader's operating point cross-fitted on all 941, subset rows taken); dry run of the Reader side works.
+- **15 Dec 17:25 — DAPT hedge on B's GPUs (decision).** A's TPU has queued 3.5 h (it once queued > 24 h) and B's GPU
+  week (9.3 h) was idle, so `daptgpu.py` runs the same DAPT recipe on 2×T4 (DDP, fp16 + scaler, per-GPU batch sized
+  on GPU 0, total steps set from the measured step time so the WSD decay ends inside 8.3 h). Expect ~0.2–0.4B tokens vs
+  the TPU's 1.29B. Whichever DAPT model exists first goes into G2 (base vs dapt in the same `ft.py` pipeline); if both
+  exist, both are fine-tuned and the token count's effect is measured, not assumed. Mac CPU smoke (gloo, 17M) passed.
+  Kernel `ionisger/p90-dapt-gpu` RUNNING 17:21. Ettin-1B downloaded to the SSD; G4 (1B on the Neural Engine, ≤ 1.5 s
+  per window) queued behind P7 (`build/p90/p6/g4.sh`).
