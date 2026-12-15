@@ -178,3 +178,7 @@ add something only when they carry information the model doesn't already have:
   first DDP step (the batch probe's 1.8 GB stayed on GPU 0; DDP buckets on top of bs 8's 9.5 GB): probes now run in
   child processes, sizes need ≤ 11.5 GB alone, DDP shares gradient buckets. Measured T4 speed ~2,800 tokens/s per GPU,
   so a session gives ~0.15B DAPT tokens (12 % of the corpus) — a hedge only; the TPU run remains the real P3. v2 pushed.
+- **15 Dec 17:55 — Gemma in P7 (decision).** The app reads Gemma with grammar-constrained JSON, its own token biases and
+  Gemma's turn markers; on a T4 that path can only be approximated (another engine, bf16, another grammar library), and
+  Gemma is never run on this Mac. So Gemma is read on Kaggle only if the best of Qwen 4B / 4B Instruct / Bonsai 27B
+  comes within the confidence interval of the Reader; otherwise the comparison set stands, with this reason recorded.

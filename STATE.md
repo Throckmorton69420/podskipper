@@ -43,6 +43,9 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   `build/p90/logs/g4.log`) waits for P7, then converts Ettin-1B (on the SSD) for the Neural Engine and times a window.
 - Ready to push the moment A's TPU frees: `throck/p90-ft` (RUNS base,dapt → G2), then teacher v2, then the stage-1
   labelling (`ft.py` LABEL mode, smoke-tested on B).
+- P7 chain on the Mac: Qwen 3.5 4B (log `build/p90/logs/p7-q35-4b.log`) → G4 → 4B Instruct (`p7-q35-4b-ins.log`) →
+  Bonsai 27B (`p7-bonsai-27b.log`). Then per model: `score.py check|pool <t>`, judge `build/p84/adj/batchN.json`, `report`.
+- GPU DAPT hedge on B: `ionisger/p90-dapt-gpu` v2 (v1 out of GPU memory); output → SSD `p90/daptgpu-b`.
 - Check: `tail -3 build/p90/logs/supervisor.log`; `~/Developer/pk-ml/bin/kaggle kernels status throck/p90-dapt`.
 
 ## Pass 89 (14 Dec) — his iPad report + background supervision (in progress)
