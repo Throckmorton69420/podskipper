@@ -27,6 +27,10 @@ while IFS=$'\t' read -r g tr sh start n; do
     $PY -I -u build/p88/stage1/label_cm.py "$OUT" e150 "$K" > "build/p88/logs/label-cm-e150.log" 2>&1 & E=$!
     $PY -I -u build/p88/stage1/label_cm.py "$OUT" s3b "$K" > "build/p88/logs/label-cm-s3b.log" 2>&1 & S=$!
     wait $E; re=$?; wait $S; rs=$?
+    # 145 = 128 + SIGSTOP (17 on macOS): a test run paused the labellers (build/p89/ui-one.sh, unit-full.sh) and zsh
+    # keeps that status even after they carry on and finish (shard 1, 14 Dec). Then the labeller's own log decides.
+    fin() { grep -q "^$1 done " "build/p88/logs/label-cm-$1.log" && ! grep -q Traceback "build/p88/logs/label-cm-$1.log"; }
+    [ $re -eq 145 ] && fin e150 && re=0; [ $rs -eq 145 ] && fin s3b && rs=0
     grep -hE "done|Error|Traceback" build/p88/logs/label-cm-e150.log build/p88/logs/label-cm-s3b.log | tail -4
     [ $re -eq 0 ] && [ $rs -eq 0 ] || { echo "== label_cm failed on shard $g (e150 $re, s3b $rs)"; exit 1; }
   fi

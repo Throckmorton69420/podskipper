@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-14, Pass 89: his iPad — Continue Playing, long-press lift, iPad sidebar/player; supervisor)
+# STATE — PodSkipper (updated 2026-12-15, Pass 89e: S4 fails gate 1 → S5 stopped, Mac app, 27.3 UI tests pass)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -62,7 +62,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - Unit (`zsh build/p88/unit-focus.sh`, 17:50): 21 tests, 0 failures (Pass89ContinuePlayingTests 8/8).
 - Full unit suite on the final code (`zsh build/p89/unit-full.sh`, 18:32): 818 tests, 3 skipped, 0 failures
   (`build/p89/unit-full.log`). UI `testUnprocessedAudioPlayerGeometry` (iPhone) passed with the title tap (p89-player6, 30 s).
-- Code commit **d43c4e3** (local; not pushed — needs his OK).
+- Code commit **d43c4e3** pushed 18:36 with his OK (IPA run 49421056613); docs 97f6c87 follows once it succeeds.
   `testUnprocessedAudioPlayerGeometry` (iPhone) failed: the tap on the mini player went out at 94 s, but under this
   load a 3-s wait took 37 s, and the test's 5-s wait for the player ran out → checked by hand.
 - iPad rows now fill the column (`AdaptiveRow` cap only on compact width): portrait rows ended 54 pt short.
@@ -76,6 +76,88 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   mini player is untouched by Pass 89. Test now taps the title. (Baseline 120d2ee worktree's app hung at launch on
   the shared sim container → removed, no comparison.)
   Player sheet: whole-window sizing on iPad only; iPhone keeps `.page` (`PlayerSheetSizing`).
+
+### Pass 89b (14 Dec evening, after the push) — iPad menu bar + keyboard; S5 prep
+- **iPad menu bar / keyboard** (Apple Podcasts on iPad: 27.3 strings carry a Controls menu, Find, Refresh, key
+  commands): `Views/AppCommands.swift` — Controls (Play/Pause Space, Skip Back ⇧⌘←, Skip Forward ⇧⌘→ (Apple's Podcasts shortcuts), Playback Speed,
+  Show Now Playing ⌘L), View ⌘1–⌘4 (Home, New, Library, Search), Find ⌘F (replaces the system's Find: Search with
+  the cursor in the field), Refresh ⌘R, Settings… ⌘,. Routed through `AppRouter` (`requestedTab`,
+  `nowPlayingRequests`, `focusSearchPending`). Volume left out (an app can't set the system volume).
+  UI `testPass89KeyboardCommands` passed on iPad and iPhone (runs p89-keys4-*): Space both ways, ⌘L, ⇧⌘←/→ move
+  the position, ⌘2/⌘1/⌘3/⌘, switch pages, ⌘F focuses Search and a hardware space typed there stays in the field
+  without toggling playback. ⌘F in (or replacing) the Edit menu's `.textEditing` group was ignored by iPadOS →
+  Find lives in the View group. Code **c02746f** (local, not pushed).
+- **iPad wording + real file length** (found on the iPad simulator, X89-06): `Diagnostics.deviceName`; ~150 strings
+  that called the running device "this/your iPhone" or "the phone" name it now (producers + their prefix checks
+  together, incl. `Services/LocalModel`, `Services/PodTest`). Transcript notes: "Made on device". `Episode.playableLength`
+  (opened file's `audioFileLength`, else feed length) drives time left / finished / progress — a file shorter than its
+  feed (stitched ads) kept an episode on Continue Playing at its end. Builds (iPad sim); full unit run pending.
+- **iPad wording/length checks (27.2 sims, 19:08–19:27):** full unit 820 / 0 failures / 3 skipped (incl. the two new
+  Pass89ContinuePlayingTests); UI `testPass89CardMenuAndSidebar` passed on iPad incl. "choosing Shows again goes back".
+- **Xcode 27.3 (his upgrade, evening 14 Dec):** new simulators on the 27.3 runtime — iPhone 16 Pro `4244A908-1D13-466F-98A0-ECD414C93650`,
+  iPad Pro 11-inch (M4) `A64F7C4E-3141-46D5-B0F3-53075815313B` (Scripts/uitest.sh, local-build.sh pick iOS-27-3; build/p89 scripts).
+  The 27.2 simulators are retired (he deletes them + the 27.2 runtime/Metal toolchain). MLX breaks on the 27.3 SDK
+  (`Logger.isEnabled(type:)` iOS 26.4+) → `IPHONEOS_DEPLOYMENT_TARGET=27.0` on every xcodebuild (scripts + workflows).
+  PosterBoard crash reports (106, 13–14 Dec) were all the 27.2 iPhone simulator's lock-screen service; gone with it
+  (last one 19:23, none from the 27.3 simulators). 27.2 Metal toolchain = asset `e5b5544…` (27B47, 866 MB); Xcode 27.3
+  uses `1a650be…` (27C47). Commits 452e9ff (X89-06) + 2d10ec0 (27.3), local.
+  **27.3 unit suite (iPhone 16 Pro 27.3): 820 tests, 4 skipped, 0 failures** (22:47; +1 skip vs 27.2: the fresh
+  simulator has no sentence-embedding asset yet — `com.apple.linguisticdata` not downloaded).
+- **References:** `ApplePodcastsReference/ios27.3/` (release 24C69, 4027.300.28.1; vs beta 1 only Apple TV sync strings)
+  and `macos27.3/` (Podcasts 1.1.0, Mac Catalyst, Mac idiom; menus/settings/shortcuts from Apple's Mac guide —
+  computer use is policy-blocked for Podcasts). Mac build: `Scripts/mac-build.sh` (separate project, ad-hoc signed,
+  derived data on the SSD; no llama, no Lock Screen extension).
+- **Mac app (X89-09, 23:30):** menus/Settings window/hover Play/Now Playing cover/player bar as Apple's Mac app; hand
+  checks on the Mac (demo library) ✓. Mac-found fixes: Now Playing trapped (sheet without `AppSettings`), launch blocked
+  3 min on the "Jump Desktop Audio" default output (output now opened at first play), demo started the 3 GB MLX download
+  into the container (stopped; partial removed; demo now skips it), "0m left". Unit 826/0 (4 skipped) on 27.3 before the
+  last view edits; UI batch + unit rerun: `build/p89/ui-batch.sh` → `build/p89/ui-batch.log` (started 23:30).
+- **Labeller:** shard 1 labelled in full (5978 × 2) but label-loop exited "failed" (zsh wait 145 = SIGSTOP from the UI
+  pause); supervisor restart 2/3 → resumed, shard 2 running. label-loop.sh fixed (log decides on 145), swapped by mv.
+- Build note: `./Scripts/generate-project.sh` without `--simulator` makes the device project (llama.xcframework has
+  no simulator slice → simulator build fails). Always `--simulator` before a simulator xcodebuild.
+- **S5:** erratum in `build/p89/S5-PLAN.md` (tranche = 24 k episodes; S5a ≈ 120 k eps ≈ 1.06 M windows ≈ 35 h of
+  2×T4 — after the weekly GPU reset unless the TPU smoke passes). `build/p89/s5a-data.sh` (TEACHER=e150+s3b only)
+  builds S5a's windows per labelled shard; to start after the T400 decision (~01:00).
+
+### Pass 89e (15 Dec) — T400 decided, S4 trained, 27.3 UI failures traced, Mac player bar
+- **T400 (PREREG §1–§3 all hold; `build/p89/RESULT-t400.md`):** ΔPR(t400−e150) +0.086 [0.023, 0.171], Sens@99.8 97.89
+  vs 97.36; t400+s3b highest PR 99.496, +0.051 [0.019, 0.094] vs e150+s3b; most influential show dropped +0.066
+  [0.014, …]. **S5 labeller = t400+s3b.** T400 is ~5 s/episode on Kaggle T4 (S5a = ~167 T4-h, not feasible); the
+  Mac GPU route (Core ML 400M band 0.464 s/window vs e150 0.235) ≈ 5 shards/day → S5a's 20 shards in ~4 days.
+- **S4 → S5-PLAN gate 1 FAILS (`build/p89/RESULT-s4.md`):** S4 vs S3b on eval v9 (941 eps, show bootstrap 2000):
+  ΔPR −0.067 [−0.161, +0.007] (rule: lower ≥ −0.05), Sens@Spec 99.8 97.32 vs 97.65 — below S3b on every
+  threshold-free measure. 47,902 more episodes labelled by e150+S3b (a teacher barely above S3b: PR 99.445 vs 99.428)
+  carried nothing new; distillation lost more than the teacher's lead. T400+s3b's lead (+0.068 PR) is the size of that
+  loss, so a T400 relabel (~4 Mac-GPU days) is expected to land near S3b → **not started**; the scripts stay ready
+  (`t400-coreml.sh`, `label-t400.sh`, `have_labels.py`, `s5a-data.sh TEACHER=t400+s3b`). **Stopped 08:35 by PID
+  (resumable):** `label-loop.sh` (shards 0–7 full e150+S3b, shard 8 part-way; marker in `label-mac.log`, so the
+  supervisor won't restart it) and S4's eval chain (`s4-next.sh`/`cand-eval.sh`/evalx). Kaggle `throck/p88-tpu1`
+  still QUEUED (S5b-only). **Next lever = labels with new information (his call):** his in-app corrections,
+  SponsorBlock-matched or adjudicated labels on new shows, or a teacher clearly above S3b on v9 before any relabel.
+  The shipped Reader stays S3b. **The pair (T400 beside S3b) is the one route left to T400's separation:** vs S3b ΔPR
+  +0.070 [+0.034, +0.123], Sens@Spec 99.8 97.98 vs 97.65 (`diag-ens-vs-s3b.json`); T400 alone +0.021 [−0.029, +0.075].
+  Cost path running: `build/p89/pair-eval.sh` (detached, log `build/p89/logs/pair-eval.log`: grid → pool extend), then
+  judge the new `adj/batch*.json` blind, then `EXTRA_SYS=S3BB,T400+S3BB EXTRA_REF=S3BB EVAL_GRID_MIN=-2
+  V9_SUFFIX=-pair evalv9.py`. On device: 400M GPU band ≈ 5.4 s/audio h (M1 Pro), 755 MB, ~2 GB peak; NE package unusable.
+- **27.3 UI failures, traced:** (1) iPad: `app.windows.firstMatch` is 0 pt wide on iPadOS 27.3 → `app.mainWindow`;
+  (2) iPhone: the minimized tab bar's button isn't exposed and the old pull no longer restores it → tap where it sits;
+  (3) playback tests crash in the simulator (`AURemoteIO::Initialize` RPC timeout → abort, 5 reports 03:43–03:47):
+  the Mac's default output "Jump Desktop Audio" took **76 s** to open after idling (0.08 s when warm;
+  scratchpad `audioprobe.swift`, no sound) — his Mac's device, not the app. (4) twelve: the show header reads
+  "Latest Episode" → `show.play` by identifier; (5) iPad video: the play link resumed 1:53 of 2:00 (left by an earlier
+  run) → `rewindPlayer()` taps Skip back first; (6) **app bug on 27.3:** a tap in the mini player's empty middle (the
+  gap left of Skip back, where XCUITest taps an element) did nothing — playhead 32 → 47 s over 14 s, no Skip back —
+  while the cover and title opened the player; `contentShape` alone no longer makes the gap hit-testable inside the
+  tab bar's accessory → the bar (and Up Next's ready bar) gets a drawn, invisible backing. Reruns on 27.3: a11y PASS,
+  iPad keys PASS, iPad video PASS (p89e4), twelve PASS (p89e6, 108.7 s), `testPass89eMiniPlayerOpensPlayer` (cover,
+  title, middle) → p89e8 PASS on iPhone and iPad with the fix; p89e11 PASS on the committed code (55 s).
+- **Pushed 15 Dec 09:02:** `97f6c87..659542c` (89b iPad menus, 89c iPad wording + Continue Playing file, 89d Xcode 27.3,
+  89e Mac app + mini player fix + 27.3 UI tests). IPA run **49557834566** (659542c) started 14:02 UTC. No phone check yet.
+- **Mac player bar:** speed, skip, play, skip, sleep timer, episode (opens Now Playing), Transcript, Playing Next,
+  AirPlay, volume (ViewThatFits; title area given an ideal width so the full row fits a 1024-pt window — **checked on the
+  89e rebuild**: full row at 1024 pt; Transcript / Playing Next open Now Playing on their panels). Mac build at
+  background priority took 31 min: WindowServer held 10 GB + the Aerial wallpaper's decoder 2.8 GB → swap thrash.
 
 ## Pass 88 (14 Dec) — compute unblocked, on-device headroom, whole-SPoRC stage 1 (`build/p88/README.md`)
 - **Kaggle:** T400 + S4 sat QUEUED 8 h (the 09:26 "kernels.get denied" = CLI OAuth refresh, not the queue; quota fine: `kaggle quota`). Deleted +

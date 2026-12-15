@@ -3,7 +3,7 @@
 S3b on the Neural Engine run as two processes side by side, so the Mac's two accelerators label at once. Everything
 after the encoder is the lab5 tagger's own code on the CPU (sentence pooling in fp32, side features, head), through
 the same `tagger.predict`. One model per process; output t<gen>-<model>-mac-<part>.npz like label_mac.py (resumable).
-    label_cm.py <out dir> <model: e150|s3b> <shard.json>… [--cu CPU_AND_GPU|CPU_AND_NE] [--limit N]
+    label_cm.py <out dir> <model: e150|s3b|t400> <shard.json>… [--cu CPU_AND_GPU|CPU_AND_NE] [--limit N]
 Packages: SSD p88/ane/{e150,s3b}/fp16.mlpackage (bench.py convert with the trained weights)."""
 import argparse, glob, json, os, sys, time
 import numpy as np
@@ -13,7 +13,10 @@ import importlib.util
 spec = importlib.util.spec_from_file_location("tagger", f"{CODE}/tagger86.py"); T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
 import torch, coremltools as ct
 from transformers import AutoTokenizer
-MODELS = {"e150": ("jhu-clsp/ettin-encoder-150m", "e150.pt"), "s3b": ("jhu-clsp/ettin-encoder-68m", "s3b.pt")}
+MODELS = {"e150": ("jhu-clsp/ettin-encoder-150m", "e150.pt"), "s3b": ("jhu-clsp/ettin-encoder-68m", "s3b.pt"),
+          # Pass 89e: S5's teacher with S3b (build/p89/RESULT-t400.md); band-aware package (build/p89/t400-coreml.sh).
+          "t400": ("jhu-clsp/ettin-encoder-400m", f"{SSD}/p85/t400out/throck/t400.pt")}
+PACKAGE = {"t400": "fp16band.mlpackage"}
 
 
 def main():
@@ -21,11 +24,11 @@ def main():
     ap.add_argument("--cu", default=""); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--gen", default="6")
     ap.add_argument("--flush", type=int, default=500)
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    cu = a.cu or ("CPU_AND_GPU" if a.model == "e150" else "CPU_AND_NE")
+    cu = a.cu or ("CPU_AND_NE" if a.model == "s3b" else "CPU_AND_GPU")
     bb, pt = MODELS[a.model]; T.BACKBONE = bb; tok = AutoTokenizer.from_pretrained(bb)
-    m = T.build_model(bb); m.load_state_dict({k: v.float() for k, v in torch.load(f"{CODE}/{pt}", map_location="cpu").items()})
+    m = T.build_model(bb); m.load_state_dict({k: v.float() for k, v in torch.load(os.path.join(CODE, pt), map_location="cpu").items()})
     m = T.half_rounded(m).eval()
-    t0 = time.time(); enc = ct.models.MLModel(f"{SSD}/p88/ane/{a.model}/fp16.mlpackage", compute_units=getattr(ct.ComputeUnit, cu))
+    t0 = time.time(); enc = ct.models.MLModel(f"{SSD}/p88/ane/{a.model}/{PACKAGE.get(a.model, 'fp16.mlpackage')}", compute_units=getattr(ct.ComputeUnit, cu))
     print(f"{a.model} on {cu}: loaded in {time.time() - t0:.0f} s", flush=True)
     pad_id = tok.pad_token_id; T.device = lambda: torch.device("cpu")   # head + pooling on the CPU
 

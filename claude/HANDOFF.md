@@ -37,6 +37,58 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
   on the bar doing nothing, look at the hit testing around `Marquee`'s TimelineView offset first.
 - **Player sheet:** whole-window sizing on iPad only (`PlayerSheetSizing`); iPhone keeps `.page`.
 - **S5 plan:** `build/p89/S5-PLAN.md`, written before any T400/S4 number (gates: S4 vs S3b, then PREREG-t400 §2).
+- **Pushed:** d43c4e3 (18:36, IPA run 49421056613 ✓) and docs 97f6c87. **Local, not pushed (asks him first):**
+  c02746f and the X89-06 work below.
+- **89b — menu bar + keyboard (X89-05, c02746f):** `Views/AppCommands.swift`: Controls (Space, ⇧⌘←/→ skip — Apple's
+  Podcasts keys —, Playback Speed, ⌘L Now Playing), ⌘1–⌘4 pages, ⌘F Find (Search with the cursor in the field),
+  ⌘R Refresh, ⌘, Settings, routed by `AppRouter`. iPadOS ignored a group placed by or in place of `.textEditing`,
+  so Find sits in the View group. `testPass89KeyboardCommands` passed on iPad and iPhone.
+- **89b — iPad wording, real length, reselect (X89-06):** `Diagnostics.deviceName`; strings that called the running
+  device "this/your iPhone" or "the phone" name it (producers and their `hasPrefix`/`contains` checks together);
+  transcript notes "Made on device". `Episode.playableLength` (opened file's `audioFileLength`, else the feed's)
+  for time left / finished / progress. Choosing the current tab or sidebar page again empties its stack
+  (`RootView.tabSelection`); SwiftUI did it for Home only, so Shows again left a show page open on iPad.
+  Full unit 820 / 0 failures (27.2 sim), `testPass89CardMenuAndSidebar` with the reselect check on iPad. Code **452e9ff**.
+- **89d — Xcode 27.3 (X89-07/08, 2d10ec0):** simulators on the 27.3 runtime — iPhone 16 Pro `4244A908…`, iPad Pro
+  11-inch (M4) `A64F7C4E…`; 27.2 ones retired. MLX broke on the 27.3 SDK (`os.Logger.isEnabled(type:)` is iOS 26.4+, the
+  package declares iOS 17): every building xcodebuild passes `IPHONEOS_DEPLOYMENT_TARGET=27.0` (command-line settings
+  reach package targets). References `ApplePodcastsReference/ios27.3/` (release; only Apple TV sync strings vs beta 1)
+  and `macos27.3/` (Podcasts 1.1.0 for Mac: Mac Catalyst, Mac idiom; settings/player/shortcuts from Apple's Mac guide,
+  as computer use is policy-blocked for Podcasts). His PosterBoard crash reports were the 27.2 iPhone simulator's
+  lock-screen service (poster store 7.1 GB), gone once he deletes that simulator.
+- **89e — Mac (X89-09):** `Scripts/mac-build.sh [--run]` (Mac Catalyst 27.3 floor, Mac idiom, own generated project and
+  Info.plist, App Sandbox, ad-hoc signed, derived data on the SSD; no llama reader, no Lock Screen extension). Apple's
+  Mac menus (File: New Station/Close/Close All; Controls: speed ⌥⌘↑/↓, volume ⌘↑/↓, Go to Current Show ⌘L, Show/Hide
+  Now Playing with Esc), a Settings window, hover Play on show covers, Now Playing covering the window, the player bar
+  only with an episode, background GPU always on (no locked-phone rows). Found and fixed on the Mac: Now Playing trapped
+  (sheet content lacked `AppSettings`; the environment is now handed to every sheet), launch blocked 3 min opening a
+  remote-desktop sound device (`AudioEngine` opens the output at first play), demo mode started the 3 GB MLX download,
+  "0m left" for a part minute. Checked by hand on the Mac in the demo library; no run against a real library yet.
+  Run it: `./Scripts/mac-build.sh --run` (app in `…/MacDerivedData/Build/Products/Debug-maccatalyst/`); data lives in
+  `~/Library/Containers/com.yourname.podskipper`. Player bar as Apple's Mac app: speed, skip, play, skip, sleep timer,
+  the episode (opens Now Playing), Transcript and Playing Next (open Now Playing on that panel), AirPlay, volume;
+  `ViewThatFits` drops extras on narrow windows (the title area needs an ideal width or no wide row "fits"). Checked on the
+  89e rebuild at 1024 pt: full row; Transcript / Playing Next open Now Playing on those panels. The Mac also wakes the
+  sound output at launch off the main thread (`AudioOutputWarmup`; a note in the log only if it took ≥ 2 s).
+- **89e — 27.3 UI tests:** (1) iPadOS 27.3's first window is 0 pt wide → `XCUIApplication.mainWindow`. (2) iPhone's
+  minimized tab bar exposes no button and the old pull no longer restores it → `expandTabBar` taps where it sits.
+  (3) Playback aborts in the simulator (`AURemoteIO::Initialize` RPC timeout) while the Mac's default output, "Jump
+  Desktop Audio", takes up to 76 s to wake (0.08 s warm) — his Mac's sound device. (4) The twelve test uses `show.play`
+  (the header reads "Latest Episode", as Apple's). (5) Play links resume where a previous run stopped →
+  `rewindPlayer()` (Skip back; `XCUIElement.decrement()` is not in the 27.3 iOS UI-test SDK). (6) **An app bug:** on 27.3
+  a tap in the mini player's empty middle (the gap left of Skip back) did nothing; `contentShape` no longer makes empty
+  space hit-testable inside the tab bar's bottom accessory → the bar and Up Next's ready bar get a drawn, invisible
+  backing. `testPass89eMiniPlayerOpensPlayer` taps cover, title and middle and checks the player opens each time.
+- **89e — Reader: S4 fails S5-PLAN gate 1 → S5 stopped** (`build/p89/RESULT-s4.md`). S4 vs S3b on eval v9: ΔPR −0.067
+  [−0.161, +0.007] (rule: lower bound ≥ −0.05), Sens@Spec 99.8 97.32 vs 97.65. More episodes labelled by e150+S3b (a
+  teacher barely above S3b) added nothing; distillation lost more than the teacher's lead. T400 passed PREREG §1–§3
+  (`RESULT-t400.md`, t400+s3b +0.068 PR over S3b) but that lead is the size of S4's distillation loss, so the ~4-day
+  Mac-GPU relabel is not started (scripts ready: `t400-coreml.sh`, `label-t400.sh`, `have_labels.py`, `s5a-data.sh
+  TEACHER=`). Stopped 08:35 by PID: the Mac label loop (shards 0–7 full, 8 part-way) and S4's eval chain. Shipped
+  Reader stays S3b. The pair T400+S3b beats S3b on separation (ΔPR +0.070 [+0.034, +0.123]; T400 alone doesn't) —
+  the one route to T400's gain is running it beside S3b on the device; its v9 cost is being measured
+  (`build/p89/pair-eval.sh`, then the pool's new regions judged, then `evalv9.py`). Next lever is his: labels with new information (in-app corrections, SponsorBlock-matched or
+  adjudicated labels on new shows) or a teacher clearly above S3b on v9 first.
 - **Evidence limits:** simulator only (iPad Pro 11-inch (M4), iPhone 16 Pro); no iPad/iPhone acceptance yet.
 
 ## 1z24. Pass 88 (14 Dec; his Pass 88 brief: unblock Kaggle A/B, Core ML/ANE + quantization headroom, whole-SPoRC pipeline, separation vs cutoff)
