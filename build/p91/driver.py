@@ -5,8 +5,8 @@ accounts A, B and C with no one watching (build/p91/PLAN.md). Every 10 min, idem
 build/p91/driver-state.json; milestone log lines start "== "). One job per account at a time:
   1. LABELS first. While any shard 0–74 is unlabelled and unclaimed, a free account with ≥ 2.5 GPU h takes the next
      shards in plan order (the cue-rich ones first) in a lab8 session (build/p91/kaggle/lab8/lab8.py: S3b on every
-     episode, T400 on its most ad-heavy 120-sentence span). Shards per session adapt (starts at 10; next = finished + 2
-     when a session finishes all of them, else = finished). Output → SSD p88/labout/l8-<slug>; a shard counts as
+     episode, T400 on its most ad-heavy 120-sentence span). Shards per session = 0.9 × budget ÷ the measured hours
+     per shard (0.57 h on 2×T4: 0.33 s per episode). Output → SSD p88/labout/l8-<slug>; a shard counts as
      done when its screen-<g>.json says done == episodes; unfinished shards go back to the queue. Claims: ledger
      build/p88/stage1/ledger/l8-<g> (the Mac's label-ne.sh skips those and claims its own as mac-t400-<g>; it works
      from 74 down). B's lab7 (shards 3–6, full T400) is a claim until it ends.
@@ -151,8 +151,11 @@ def label_step(st, acct, left):
         dest = f"{LAB}/l8-{job['slug']}/{own}"; os.makedirs(dest, exist_ok=True)
         kg(acct, "kernels", "output", f"{own}/{job['slug']}", "-p", dest, timeout=7200)
         fin = screened(); got = [g for g in job["shards"] if g in fin]
-        st["per_session"] = len(got) + 2 if len(got) == len(job["shards"]) else max(2, len(got))
-        say(f"== labels {job['slug']} {stt}: finished shards {got} of {job['shards']} (next sessions take {st['per_session']})")
+        if got and len(got) == len(job["shards"]):            # measured hours per shard (push → done, so queue time counts)
+            st["shard_h"] = round((time.time() - job["t"]) / 3600 / len(got), 3)
+        elif got:
+            st["shard_h"] = round(max(st.get("shard_h", 0.8), (time.time() - job["t"]) / 3600 / len(got)), 3)
+        say(f"== labels {job['slug']} {stt}: finished shards {got} of {job['shards']} ({st.get('shard_h')} h a shard)")
         for g in job["shards"]:
             if g not in got and os.path.exists(f"{LEDGER}/l8-{g}"): os.remove(f"{LEDGER}/l8-{g}")   # back to the queue
         st["claims"].pop(acct, None); st["lab"].pop(acct); save(st)
@@ -162,9 +165,9 @@ def label_step(st, acct, left):
     has1 = ready(acct, STAGE1[acct], st); has1b = os.path.exists(B1_DONE) and ready(acct, STAGE1B[acct], st)
     q = [g for g in label_queue(st) if (g < 75 and has1) or (g >= 75 and has1b)]
     if not q: return False
-    n = st.get("per_session", 10); take = q[:n]; k = st.get("lab_k", 0) + 1; slug = f"p91-lab8-{k}"
-    srcs = [f"{own}/p91-teachers"] + ([STAGE1[acct]] if min(take) < 75 else []) + ([STAGE1B[acct]] if max(take) >= 75 else [])
     budget = round(min(11.2, left - 0.6), 2)
+    n = max(2, int(0.9 * budget / st.get("shard_h", 1.0))); take = q[:n]; k = st.get("lab_k", 0) + 1; slug = f"p91-lab8-{k}"
+    srcs = [f"{own}/p91-teachers"] + ([STAGE1[acct]] if min(take) < 75 else []) + ([STAGE1B[acct]] if max(take) >= 75 else [])
     code = header(SHARDS=",".join(map(str, take)), STOP_H=budget) + open(f"{ROOT}/build/p91/kaggle/lab8/lab8.py").read()
     if push_kernel(acct, slug, "lab8.py", code, srcs):
         st["lab_k"] = k; st["lab"][acct] = {"slug": slug, "shards": take, "t": time.time()}

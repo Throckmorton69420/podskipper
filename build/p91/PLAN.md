@@ -59,8 +59,8 @@ accounts. Its measurement finishes tonight; if it beats the pair under `build/p9
 labels the episodes where S3b and T400 disagree most (what the quota allows) and its spans enter the students' targets
 through `build/p90/q4/fuse.py`.
 
-**Budget** (to be re-measured from lab8's first session): labels ≈ 0.45 s/episode/session → ~64 session-hours for
-512k episodes; students ≈ 3 × 36 h. Quota: ~40 h left this week (C 30, A after Qwen4, B after lab7), 90 h a week from
+**Budget** (measured 16 Dec 00:48 on lab8-1: 0.62–0.68 s/episode/GPU = 0.33 s/episode a session, 0.57 h a shard, 73 %
+of episodes flagged): labels ≈ 47 session-hours for all 508,647 stage-1/1b episodes (sessions now take ~17 shards); students ≈ 3 × 36 h. Quota: ~40 h left this week (C 30, A after Qwen4, B after lab7), 90 h a week from
 19 Dec 00:00 UTC. Labels finish ~21–22 Dec, students ~28–30 Dec. A TPU slot (C's probe is queued) would cut the
 student time ~10×, and is the only place a 1B can train.
 

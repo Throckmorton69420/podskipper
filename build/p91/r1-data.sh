@@ -9,9 +9,9 @@
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin
 set -u
 cd /Users/shashankpandya/Developer/podskipper || exit 1
+source build/p81/student-env.sh; unset ITEMS_CACHE      # first: it sets SSD (→ p80), SOFT and EXTERNAL for its own use
 PY=~/Developer/pk-ml/bin/python; SSD="/Volumes/Samsung PSSD T9 Media/PodSkipper"; LAB="$SSD/p88/labout"
-OUT="$SSD/p91/items"; SOFT="$SSD/p91/soft-t6-t400"; mkdir -p "$OUT" "$SOFT" "$SSD/p91/prep"
-source build/p81/student-env.sh; unset ITEMS_CACHE
+OUT="$SSD/p91/items"; P91SOFT="$SSD/p91/soft-t6-t400"; mkdir -p "$OUT" "$P91SOFT" "$SSD/p91/prep"
 while true; do
   left=0
   for g in $(seq 0 299); do
@@ -21,8 +21,8 @@ while true; do
     left=$((left + 1))
     [ -f "$LAB/ready-$g" ] || continue      # build/p91/driver.py marks a shard labelled (lab8 screen done, Mac or lab7 T400 in full)
     echo "== shard $g: soft + windows $(date '+%m-%d %T')"
-    $PY -I build/p91/prep.py "$EP" "$LAB" "$SOFT" "$SSD/p91/prep/eps-$g.json" || exit 1
-    SOFT="$SOFT" EXTERNAL="$SSD/p91/prep/eps-$g.json" $PY -I -u build/p78/ettin_items.py "$OUT/.items-2048-t6-$g.npz" || exit 1
+    $PY -I build/p91/prep.py "$EP" "$LAB" "$P91SOFT" "$SSD/p91/prep/eps-$g.json" || exit 1
+    SOFT="$P91SOFT" EXTERNAL="$SSD/p91/prep/eps-$g.json" $PY -I -u build/p78/ettin_items.py "$OUT/.items-2048-t6-$g.npz" || exit 1
     mv "$OUT/.items-2048-t6-$g.npz" "$OUT/items-2048-t6-$g.npz"
     echo "== shard $g built $(date '+%m-%d %T')"; left=$((left - 1))
   done
