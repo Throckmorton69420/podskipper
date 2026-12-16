@@ -4,6 +4,20 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z28. Pass 91 (15 Dec): the whole corpus through T400+S3b labels and three 400M students, unattended
+- **Corpus:** 701,630 SPoRC episodes with transcripts → 622,782 usable (78,517 under 40 sentences, 613 his shows,
+  2 non-English; eval shows never train). 110,928 trained before; stage 1 = 408,889 (shards 0–74); stage 1b = 99,758
+  (shards 75–92: `plan.py SEL=selection-6.json`, `build/p91/build-1b.sh`, sporc_scale `MIN_SENTS=40`).
+- **Labels:** `build/p91/kaggle/lab8/lab8.py` — S3b on the whole episode, T400 on its most ad-heavy 120-sentence span
+  (79 % of episodes carry an S3b ad ≥ 0.5, so whole-episode screening saves nothing). Mac NE (`label-ne.sh`) labels
+  whole shards from 74 down; B's lab7 did shards 3–6 in full. `build/p91/prep.py` → soft targets; `r1-data.sh` →
+  SSD p91/items/items-2048-t6-<g>.npz.
+- **Driver** `build/p91/driver.py` (supervised): lab8 sessions to free accounts (A/B/C), then stu1/2/3 (C/A/B) on a
+  third of the shards each + T400's gold corpus, chained sessions, eval-v9 diag by the PLAN's G3a/G3b rule.
+- **Measured today:** Qwen4 labels nothing (rule); Qwen3.5-4B loses to the Reader by 16.27 s/h; G4 fails (1B unsplit
+  on the CPU, 9.3 s/window); no Kaggle TPU via the API on any account.
+- **Open:** lab8 speed (first session), students, diag; P7 4B Instruct + Bonsai 27B; phone acceptance (his).
+
 ## 1z27. Pass 90 work (15 Dec): R1 shipped — the T400+S3b pair on the Neural Engine; DAPT and the TPU fine-tune staged
 - **NE-faithful 400M (P1):** T400 carries massive activations (~35k on [SEP]/punctuation). fp16 overflowed in LayerNorm
   variance and in layer 17's MLP Wo. `build/p90/p1/convert_ne.py`: residual ×1/4, per-token max-division before

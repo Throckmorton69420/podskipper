@@ -8,6 +8,19 @@ Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; 
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
 
+## Pass 90–91 overlay (15 December 2026): his Reader direction — learn from every episode, beat every on-device model
+
+Source: his 15 Dec /opus-execution briefs (usage 80 %: no small-batch measuring; Qwen4 is a teacher, never for the
+phone; use the near-million episodes; third Kaggle account; "why TPU"; Qwen4 as labeller). Evidence: HANDOFF §1z28;
+`build/p91/PLAN.md` ("Pass 91b"); `build/p90/READER-PLAN.md`; STATE.md "Pass 91".
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X91-01 | **Train on every usable SPoRC episode** | X86-03 | **D/I:** 622,782 usable of 701,630 (< 40 sentences, his shows, eval shows out); 110,928 trained before; stage 1 408,889 + stage 1b 99,758 built; T400+S3b labels (lab8: S3b whole, T400 span) on A/B/C + Mac NE, unattended (`build/p91/driver.py`). **L: in progress** |
+| X91-02 | **Bigger, better Reader than any on-device model** | X91-01 | **L:** Qwen3.5-4B alone vs the pair Δcost +16.27 s/h [10.4, 23.0] (Reader wins); 4B Instruct + Bonsai 27B reading. Three 400M students queued; 1B: G4 failed unsplit (0 ops on the NE) → chunked package after round 1 |
+| X91-03 | **Qwen4-35B-A3B as teacher/labeller** | — | **L/D:** measured on 160 eval-v9 eps, all judged: alone +5.02 [−1.2, 11.27], fused −1.04 [−3.40, 1.36] → labels nothing (pre-written rule); 29.5 s/episode ≈ 4,200 T4-h for the corpus. **DECIDED** |
+| X91-04 | **Third Kaggle account; TPU vs GPU** | X87-04 | **I:** pandscar logged in (build/p91/kaggle-c-login.sh), labelling since 19:06. TPU: no account gets one via the API (C, B: CPU image; A: queued) → GPUs only. **DONE** |
+
 ## Pass 89 overlay (14 December 2026): his iPad report — Continue Playing, long press, iPad parity; no premature stops
 
 Source: his 14 Dec message (iPad screenshot + diagnostics export, build beb82eb, iPad16,3, iOS 27.2.1). Evidence: HANDOFF
