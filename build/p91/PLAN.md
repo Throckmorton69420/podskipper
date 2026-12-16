@@ -64,6 +64,16 @@ through `build/p90/q4/fuse.py`.
 19 Dec 00:00 UTC. Labels finish ~21–22 Dec, students ~28–30 Dec. A TPU slot (C's probe is queued) would cut the
 student time ~10×, and is the only place a 1B can train.
 
+**Results, 15 Dec 20:40.** Qwen4 (160 eval-v9 episodes, every disputed region judged blind: build/p84/adj/out17–18):
+alone vs the pair Δcost +5.02 s/h [−1.2, 11.27], Δsens −3.86 [−8.02, 0.15]; fused (`fuse.py`) vs the pair Δcost −1.04
+[−3.40, 1.36], Δsens +1.25 [0.13, 2.75]. Neither CI upper bound is < 0, so by the rule it labels nothing. (The fusion
+finds more ads but cuts more show; a bigger instrument could resolve it, but each 160 episodes costs 1.3 h of 2×T4 and
+the corpus labels and students come first.) Speed: 29.5 s per episode (4,714 s for 160 on 2×T4) → 512k episodes
+≈ 4,200 T4-hours. **TPU: none of the three accounts gets one through the API** (C's TpuV5E8 session ran on a 4-CPU
+image, as B's did; A's queues forever). So the 1B route, if round 1 shows capacity is what limits the students and G4
+shows the phone runs a 1B in budget, is 2×T4 with FSDP + 8-bit Adam (~10 GB of weights/grads/states sharded over
+two 16 GB cards; ~0.9 windows/s), decided after the round-1 scores.
+
 ## Decision rule for round 1 (fixed 15 Dec 18:30, before any student number exists)
 - Candidates, per finished student s: s, s+s3b, s+t400+s3b; once ≥ 2 finished: S+s3b and S+t400+s3b (S = all
   finished students); all log-averages. Reference: t400+s3b. Instrument: `build/p85/diag.py`, eval v9 (941 episodes,

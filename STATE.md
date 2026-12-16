@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-15 18:55, Pass 91: whole corpus labelled + students, unattended — build/p91/PLAN.md)
+# STATE — PodSkipper (updated 2026-12-15 20:45, Pass 91: whole corpus labelled + students, unattended — build/p91/PLAN.md)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -31,12 +31,13 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 trained on, 408,889 stage 1 (shards 0–74), 102,965 stage 1b (75–92). Labels = T400+S3b (S3b whole episode, T400 on
 its most ad-heavy 120-sentence span) on A/B/C's T4s + the Mac NE; three 400M students (C/A/B, a third of the shards
 each + T400's gold corpus) start once all shards are labelled (or 23 Dec); each is scored on eval v9 by the PLAN's
-rule. Qwen4-35B is measured, not the bulk labeller (PLAN: accuracy + cost).
+rule. Qwen4-35B measured 20:40 (160 eps, all judged): alone Δcost +5.02 [−1.2, 11.27] vs the pair, fused −1.04
+[−3.40, 1.36] → labels nothing (rule). No Kaggle account gets a TPU via the API (C = CPU image too).
 - **Driver** `build/p91/driver.py` (log `build/p91/logs/driver.log`, state `driver-state.json`): pushes lab8 label
   sessions (`p91-lab8-<k>`, shards per session adapt) to free accounts, marks labelled shards (`labout/ready-<g>`),
   freezes + uploads each student's data, chains sessions, scores (`build/p91/diag-*.json`), fetches Qwen4 + app check,
-  C's TPU probe (pushed 18:46). Supervised by `build/p90/supervisor.sh` (log `build/p90/logs/supervisor.log`).
-- **Running:** A `throck/p90-q4-teacher` (Qwen4, ≤ 10.5 h from 18:00); B `ionisger/p91-lab7` (T400 full, shards 3–6,
+  C's TPU probe (CPU image, 19:35). Supervised by `build/p90/supervisor.sh` (log `build/p90/logs/supervisor.log`).
+- **Running:** C `pandscar/p91-lab8-1` (shards 1 2 7–14, from 19:06); B `ionisger/p91-lab7` (T400 full, shards 3–6,
   STOP 7.8 h from 18:16); Mac NE shard 0 then 74→8 (`logs/label-ne.log`, ~17 h a shard); stage-1b build + upload
   (`logs/build-1b.log`); dataset uploads (`logs/upload-all.log`); windows `logs/r1-data.log` → SSD p91/items.
 - **Quotas** (refresh Sat 19 Dec 00:00 UTC): A 9.2 h, B 8.5 h, C 30 h + TPU 20 h (C can run notebooks since 18:46).
