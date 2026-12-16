@@ -283,8 +283,8 @@ def side_jobs(st):
         if "successfully pushed" in out: st["tpuprobe"] = "pushed"; say("== C TPU probe pushed"); save(st)
     elif st["tpuprobe"] == "pushed" and status("C", probe) in ("COMPLETE", "ERROR"):
         dest = f"{SSD}/p91/tpuprobe"; os.makedirs(dest, exist_ok=True); kg("C", "kernels", "output", probe, "-p", dest, timeout=600)
-        lines = [l for p in glob.glob(f"{dest}/*.log") for l in open(p, errors="ignore") if "device type" in l or "TFLOP" in l]
-        st["tpuprobe"] = "done"; say(f"== C TPU probe: {[l.strip()[-160:] for l in lines[:2]]}"); save(st)
+        lines = [l for p in glob.glob(f"{dest}/*.log") for l in open(p, errors="ignore") if any(w in l for w in ("accel devices", "packages", "jax", "device type", "TFLOP", "torch_xla:"))]
+        st["tpuprobe"] = "done"; say(f"== C TPU probe: {[l.strip()[-220:] for l in lines[:6]]}"); save(st)
 
 
 def main():
