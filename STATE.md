@@ -39,6 +39,11 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   finishes (`build/p91/after-bonsai-ne.sh`, log `logs/after-bonsai-ne.log`). Spare capacity only.
 - **Live at 16 Dec 14:13:** labelled 47/93 shards, windows built 48, queue 27; C `p91-lab8-5` running; A and B out of
   quota until Sat 19 Dec 00:00 UTC, then the driver fills them. Students start when the queue is empty (or 23 Dec).
+- **Round 2 item 1 prepared:** `build/p91/q4-r2-subset.py` → `build/p90/q4/subset-r2.json` (240 new eval-v9 episodes,
+  162 shows, 256 h) + `subset-400.json`; `build/p90/q4/batch-input-r2.jsonl` (882 windows ≈ 2.2 h of one 2×T4 session at
+  the measured 8.8 s/window). Next session: upload it as the Qwen4 kernel's input (`build/p90/q4/kernel`), run, collect
+  (`q4teacher.py collect`), then score.py/fuse.py with SUBSET pointed at subset-400.json, judge new regions, decide by
+  PLAN.md "Amendment 16 Dec". Transcript files stay out of git.
 - **Claude usage:** 91 % of the week at 16:00, resets 21 Dec 01:59 UTC. Everything above runs unattended (driver PID
   85663, r1-data 85571, supervisor 53423). Check: `tail -3 build/p91/logs/driver.log build/p90/logs/supervisor.log`.
 
