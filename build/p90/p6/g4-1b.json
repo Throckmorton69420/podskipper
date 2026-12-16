@@ -1,0 +1,1 @@
+{"pkg": "1b/ne16v4.mlpackage", "cu": "CPU_AND_NE", "wall_s": 9.323, "cpu_s": 7.4605, "first_s": 21.76, "peak_mb": 4127, "pkg_mb": 1963, "min_cos": 0.9971, "mean_cos": 0.999956, "max_dh": 0.8386, "plan": {"ops": 1724, "ne_ops": 0, "ne_cost_share": 0.0}}

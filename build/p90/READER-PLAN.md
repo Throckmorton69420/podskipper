@@ -202,3 +202,16 @@ add something only when they carry information the model doesn't already have:
   Kaggle lets it run, the Mac NE 0 and 8…74), windows are built as labels land, three 400M students (T400 init, noisy,
   seeds 1–3) train on C/A/B, and `build/p91/driver.py` scores every ensemble on eval v9 against the pair by the rule
   fixed there. B's GPU DAPT was stopped (no stage uses it). 1B waits for a TPU (fp32 AdamW does not fit a T4).
+
+- **15 Dec 21:20 — P7 (generalists) + G4 + Qwen4.** Same 160 eval-v9 episodes, every disputed region judged blind
+  (build/p84/adj/out17–19, not committed: transcript text), Amendment C cost, show-cluster bootstrap
+  (`build/p90/p7/report-*.json`):
+  - Qwen3.5-4B (MLX on the Mac GPU, the app's on-device generalist): alone vs T400+S3b Δcost **+16.27 s/h [10.41,
+    23.04]**, Δsens −8.07 [−12.0, −4.26] → the Reader beats it clearly. With the app's cut check (which vetoes on the
+    Reader's show probabilities) +0.81 [−2.55, 4.15].
+  - Qwen4-35B-A3B (teacher candidate, A's 2×T4, 29.5 s/episode): alone +5.02 [−1.2, 11.27]; fused with the pair
+    (`q4/fuse.py`) −1.04 [−3.40, 1.36], Δsens +1.25 [0.13, 2.75] → labels nothing (q4teacher.py rule).
+  - G4 (Ettin-1B as an NE-faithful Core ML package, convert_ne.py): **fails** — 0 of 1,724 ops placed on the Neural
+    Engine (1.96 GB package; the planner put all of it on the CPU), 9.32 s per 2,048-token window, min cos 0.9971.
+    A 1B on the phone needs a split (chunked) package before it can be a candidate; decided after round 1.
+  - Still reading: Qwen3.5-4B Instruct (`logs/p7-q35-4b-ins.log`), then Bonsai 27B (`logs/p7-bonsai-27b.log`).

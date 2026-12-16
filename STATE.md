@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-15 20:45, Pass 91: whole corpus labelled + students, unattended — build/p91/PLAN.md)
+# STATE — PodSkipper (updated 2026-12-15 21:20, Pass 91: whole corpus labelled + students, unattended — build/p91/PLAN.md)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -33,6 +33,7 @@ its most ad-heavy 120-sentence span) on A/B/C's T4s + the Mac NE; three 400M stu
 each + T400's gold corpus) start once all shards are labelled (or 23 Dec); each is scored on eval v9 by the PLAN's
 rule. Qwen4-35B measured 20:40 (160 eps, all judged): alone Δcost +5.02 [−1.2, 11.27] vs the pair, fused −1.04
 [−3.40, 1.36] → labels nothing (rule). No Kaggle account gets a TPU via the API (C = CPU image too).
+  P7: Qwen3.5-4B alone vs the pair Δcost +16.27 [10.4, 23.0] (Reader wins); G4 fails (1B: 0 ops on the NE, 9.3 s/window).
 - **Driver** `build/p91/driver.py` (log `build/p91/logs/driver.log`, state `driver-state.json`): pushes lab8 label
   sessions (`p91-lab8-<k>`, shards per session adapt) to free accounts, marks labelled shards (`labout/ready-<g>`),
   freezes + uploads each student's data, chains sessions, scores (`build/p91/diag-*.json`), fetches Qwen4 + app check,
