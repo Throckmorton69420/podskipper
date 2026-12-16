@@ -1,0 +1,15 @@
+{
+ "heard_in_touched_runs_s_per_h": {
+  "partial sentence": 0.984,
+  "whole sentence": 2.604
+ },
+ "show_cut_s_per_h": {
+  "partial sentence": 0.232,
+  "whole sentence": 0.797
+ },
+ "sentence_s_quartiles": [
+  0.96,
+  1.62,
+  3.18
+ ]
+}

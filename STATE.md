@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-15 21:20, Pass 91: whole corpus labelled + students, unattended — build/p91/PLAN.md)
+# STATE — PodSkipper (updated 2026-12-16 18:00, Pass 91: unattended corpus labelling + students; rethink in build/p91/RETHINK.md)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -26,13 +26,29 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
+## Pass 91c (16 Dec) — self-assessment, rethink, gates restored ([RETHINK](build/p91/RETHINK.md))
+- **Where the pair's v9 cost (8.03 s/h) is** (`build/p91/errors*.py`): 45 % ads heard inside breaks it cut (edge
+  sentences), 30 % breaks never touched (147 runs: half plain sponsor reads, a third sketch ads, a few non-English),
+  26 % show cut — almost all next to real ads; invented breaks 0.02 s/h. Worst 10 % of episodes = 69 % of cost.
+- **Gates were stricter than his Amendment C** (G3 CI-lower/+0.5; Qwen4 cost CI < 0 at n=160). Restored to Amendment C
+  in PLAN.md "Amendment 16 Dec" before any student result. Qwen4 fusion = promising, unresolved (heard −1.66
+  [−3.66, −0.18], sens +1.25 [0.13, 2.75]; cost CI upper +1.36 > +1.0): round 2 item 1 = 240 more eval-v9 episodes.
+- **P7:** Qwen3.5-4B Instruct alone vs pair Δcost +16.17 [8.23, 25.59], checked +1.43 [−2.01, 4.73] (out20 judged).
+  Bonsai 27B reading (log `build/p90/logs/p7-bonsai-27b.log`) — score + judge next session.
+- **Mac NE labeller** died 3× on shard 67 (ANE error 47 under ~10 GB swap from Bonsai reads); restarts itself after Bonsai
+  finishes (`build/p91/after-bonsai-ne.sh`, log `logs/after-bonsai-ne.log`). Spare capacity only.
+- **Live at 16 Dec 14:13:** labelled 47/93 shards, windows built 48, queue 27; C `p91-lab8-5` running; A and B out of
+  quota until Sat 19 Dec 00:00 UTC, then the driver fills them. Students start when the queue is empty (or 23 Dec).
+- **Claude usage:** 91 % of the week at 16:00, resets 21 Dec 01:59 UTC. Everything above runs unattended (driver PID
+  85663, r1-data 85571, supervisor 53423). Check: `tail -3 build/p91/logs/driver.log build/p90/logs/supervisor.log`.
+
 ## Pass 91 (15 Dec 18:50) — the whole corpus, unattended ([PLAN](build/p91/PLAN.md), "Pass 91b")
 622,782 usable episodes (of 701,630 transcribed; < 40 sentences, his shows and eval shows excluded): 110,928 already
 trained on, 408,889 stage 1 (shards 0–74), 102,965 stage 1b (75–92). Labels = T400+S3b (S3b whole episode, T400 on
 its most ad-heavy 120-sentence span) on A/B/C's T4s + the Mac NE; three 400M students (C/A/B, a third of the shards
 each + T400's gold corpus) start once all shards are labelled (or 23 Dec); each is scored on eval v9 by the PLAN's
 rule. Qwen4-35B measured 20:40 (160 eps, all judged): alone Δcost +5.02 [−1.2, 11.27] vs the pair, fused −1.04
-[−3.40, 1.36] → labels nothing (rule). No Kaggle account gets a TPU via the API (C = CPU image too).
+[−3.40, 1.36] → by the 15 Dec rule nothing (rule too strict: see Pass 91c). No Kaggle account gets a TPU via the API (C = CPU image too).
   P7: Qwen3.5-4B alone vs the pair Δcost +16.27 [10.4, 23.0] (Reader wins); G4 fails (1B: 0 ops on the NE, 9.3 s/window).
 - **Driver** `build/p91/driver.py` (log `build/p91/logs/driver.log`, state `driver-state.json`): pushes lab8 label
   sessions (`p91-lab8-<k>`, shards per session adapt) to free accounts, marks labelled shards (`labout/ready-<g>`),

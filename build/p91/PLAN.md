@@ -85,6 +85,22 @@ two 16 GB cards; ~0.9 windows/s), decided after the round-1 scores.
   and becomes round 2's teacher (relabel, next students). Fail on both → round 2 adds data (every shard labelled since)
   and keeps the pair as teacher; the result is recorded either way.
 
+## Amendment 16 Dec 2026 17:30 (before any student exists or is scored) — G3 restored to his Amendment C
+G3a/G3b above were stricter than his pre-registered PREREG Amendment C (build/p85/PREREG.md, 9 Dec); a student equal to
+the pair would fail G3b from noise. Replaced, word for word from Amendment C, reference t400+s3b:
+- **G3a (§1, superiority in separation):** ΔPR-AUC > 0 and ΔSens@Spec 99.8 > 0 at the point; ROC/PR CI lower ≥ −0.05.
+- **G3b (§2, non-inferior cost):** v9 cross-fitted Δcost ≤ +0.25 s/h at the point and 95 % CI upper ≤ +1.0 s/h, after the
+  candidate's own disputed regions are pooled and judged blind. Several pass → highest PR-AUC ships.
+- Reported, never gating: plug-scored cost (S counted as ad), English-only cost, share of episodes meeting ≤ 10 heard
+  and ≤ 5 cut s/h, his 11 episodes, Hard v6.
+**Round 2 (fixed now, build/p91/RETHINK.md §5).** (1) Qwen4 fusion on 240 more eval-v9 episodes (400 with the first 160),
+regions judged blind, decided by Amendment C §2 plus ΔSens CI lower > 0; pass → Qwen4 reads the disputed spans (S3b and
+T400 disagree, or pair ad probability 0.2–0.8) of as many stage-1/1b episodes as the quota allows, fused by fuse.py's
++log 4 rule into the round-2 targets. (2) If a round-1 student passes G3 with ΔPR CI lower > 0, volume still helps:
+round 2 adds the newly labelled shards and the chunked-1B work starts; if none passes, round 2 is new information only
+(the fusion, his corrections, SponsorBlock-matched episodes), not more of the same labels. (3) Audio probe on his
+library (pause/loudness/music at the pair's edges vs his corrected edges) before any acoustic stage is built.
+
 ## Runbook
 - Driver: `tail build/p91/logs/driver.log` (milestones start "== "); state `build/p91/driver-state.json`.
 - Labels: `tail build/p91/logs/label-ne.log`, `lab7.log` (B), `lab7-c.log` (C); windows: `r1-data.log`.

@@ -1,0 +1,48 @@
+{
+ "b": 0.25,
+ "hours": 1016.7,
+ "episodes": 941,
+ "EDGE_s": 15.0,
+ "heard_s_per_h": 5.97,
+ "cut_s_per_h": 1.029,
+ "cost_s_per_h": 8.028,
+ "heard_split_s_per_h": {
+  "edge": 2.381,
+  "whole-miss": 2.383,
+  "inner": 1.206
+ },
+ "heard_edge_side_s_per_h": {
+  "end (cut ended early)": 1.434,
+  "start (cut began late)": 0.947
+ },
+ "cut_split_s_per_h": {
+  "overshoot": 0.679,
+  "other": 0.327,
+  "isolated": 0.022
+ },
+ "ad_runs": 2137,
+ "ad_runs_wholly_missed": 212,
+ "missed_run_len_s_quartiles": [
+  3.3,
+  5.6,
+  12.0
+ ],
+ "all_run_len_s_quartiles": [
+  31.1,
+  72.5,
+  107.4
+ ],
+ "runs_by_pos": {
+  "mid": 1664,
+  "pre": 388,
+  "post": 85
+ },
+ "missed_by_pos": {
+  "mid": 112,
+  "pre": 69,
+  "post": 31
+ },
+ "cost_share_worst_10pct_episodes": 0.686,
+ "cost_share_worst_10_shows": 0.403,
+ "shows": 239
+}

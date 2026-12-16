@@ -18,8 +18,9 @@ phone; use the near-million episodes; third Kaggle account; "why TPU"; Qwen4 as 
 |---|---|---|---|
 | X91-01 | **Train on every usable SPoRC episode** | X86-03 | **D/I:** 622,782 usable of 701,630 (< 40 sentences, his shows, eval shows out); 110,928 trained before; stage 1 408,889 + stage 1b 99,758 built; T400+S3b labels (lab8: S3b whole, T400 span) on A/B/C + Mac NE, unattended (`build/p91/driver.py`). **L: in progress** |
 | X91-02 | **Bigger, better Reader than any on-device model** | X91-01 | **L:** Qwen3.5-4B alone vs the pair Δcost +16.27 s/h [10.4, 23.0] (Reader wins); 4B Instruct + Bonsai 27B reading. Three 400M students queued; 1B: G4 failed unsplit (0 ops on the NE) → chunked package after round 1 |
-| X91-03 | **Qwen4-35B-A3B as teacher/labeller** | — | **L/D:** measured on 160 eval-v9 eps, all judged: alone +5.02 [−1.2, 11.27], fused −1.04 [−3.40, 1.36] → labels nothing (pre-written rule); 29.5 s/episode ≈ 4,200 T4-h for the corpus. **DECIDED** |
+| X91-03 | **Qwen4-35B-A3B as teacher/labeller** | — | **L/D:** measured on 160 eval-v9 eps, all judged: alone +5.02 [−1.2, 11.27], fused −1.04 [−3.40, 1.36] → labels nothing by the 15 Dec rule; 16 Dec: that rule was stricter than Amendment C — fusion significantly better on ads heard, cost unresolved → 240-episode retest is round 2 item 1 (build/p91/RETHINK.md). 29.5 s/episode ≈ 4,200 T4-h for the corpus. **REOPENED (round 2)** |
 | X91-04 | **Third Kaggle account; TPU vs GPU** | X87-04 | **I:** pandscar logged in (build/p91/kaggle-c-login.sh), labelling since 19:06. TPU: no account gets one via the API (C, B: CPU image; A: queued) → GPUs only. **DONE** |
+| X91-05 | **Self-assessment + clean-slate rethink (his 16 Dec brief)** | — | **I/L:** build/p91/RETHINK.md — error decomposition on v9 (edges 45 %, untouched breaks 30 %, adjacent show cut 26 %, invented breaks 0.02 s/h); gates restored to Amendment C; highest-leverage change = new label information where the pair is unsure, not more volume; skill + memory updated. **DONE (doc); round 2 pending** |
 
 ## Pass 89 overlay (14 December 2026): his iPad report — Continue Playing, long press, iPad parity; no premature stops
 

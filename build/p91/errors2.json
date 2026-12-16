@@ -1,0 +1,257 @@
+{
+ "missed_runs": {
+  "\u226415 s from a cut": {
+   "n": 55,
+   "s_per_h": 0.539,
+   "len_q": [
+    1.1,
+    3.0,
+    8.3,
+    18.0
+   ]
+  },
+  "> 60 s (isolated)": {
+   "n": 147,
+   "s_per_h": 2.03,
+   "len_q": [
+    3.4,
+    6.2,
+    13.6,
+    35.3
+   ]
+  },
+  "15\u201360 s": {
+   "n": 10,
+   "s_per_h": 0.137,
+   "len_q": [
+    6.2,
+    10.0,
+    15.0,
+    21.1
+   ]
+  }
+ },
+ "worst20_share_of_cost_seconds": 0.311,
+ "worst20": [
+  {
+   "show": "YouTube @UCEk2RXhmy1ocxgGK-zNU-sQ",
+   "title": "I QUIT The Military After 16 Years ft. Habitual Linecrosser ",
+   "hours": 1.5,
+   "heard": 164.6,
+   "cut": 0.1,
+   "cost": 164.7,
+   "whole_miss": 0.0,
+   "ad_s": 714,
+   "cost_s": 247
+  },
+  {
+   "show": "YouTube @UCgc4xqIMDoiP4KOTFS21TJA",
+   "title": "Mega64 Podcast 650 - Will You Play Bayonetta 3 In Naughty Or",
+   "hours": 1.04,
+   "heard": 153.8,
+   "cut": 0.0,
+   "cost": 153.8,
+   "whole_miss": 169.8,
+   "ad_s": 240,
+   "cost_s": 160
+  },
+  {
+   "show": "YouTube @UC8JOgFXp-I3YV6dsKqqQdUw",
+   "title": "This is Why Your Room Feels \"OFF\" | Ep. 4",
+   "hours": 0.58,
+   "heard": 265.1,
+   "cut": 0.0,
+   "cost": 265.1,
+   "whole_miss": 7.7,
+   "ad_s": 296,
+   "cost_s": 155
+  },
+  {
+   "show": "YouTube @UCIveFvW-ARp_B_RckhweNJw",
+   "title": "Cue Liberal TEARS: Elon Musk Could Announce Twitter Purchase",
+   "hours": 1.13,
+   "heard": 123.8,
+   "cut": 0.0,
+   "cost": 123.8,
+   "whole_miss": 118.1,
+   "ad_s": 190,
+   "cost_s": 140
+  },
+  {
+   "show": "YouTube @UCMk0u-pViW-Ff4F9SAGcI4g",
+   "title": "Our Wild $500,000 Turkey Adventure | The Night Shift",
+   "hours": 0.4,
+   "heard": 335.3,
+   "cut": 0.0,
+   "cost": 335.3,
+   "whole_miss": 387.3,
+   "ad_s": 134,
+   "cost_s": 134
+  },
+  {
+   "show": "YouTube @UCoKtB35BqX3rS2b8my3CF2w",
+   "title": "\ud83d\udd34That's My Job with @Samay Raina  & @Raftaar   | Season 3 - ",
+   "hours": 1.5,
+   "heard": 86.8,
+   "cut": 0.0,
+   "cost": 86.8,
+   "whole_miss": 92.9,
+   "ad_s": 130,
+   "cost_s": 130
+  },
+  {
+   "show": "YouTube @UCIveFvW-ARp_B_RckhweNJw",
+   "title": "Ron DeSantis STRIKES BACK at GAY GAY GAY Hollywood! Guest Be",
+   "hours": 1.22,
+   "heard": 102.2,
+   "cut": 1.0,
+   "cost": 104.2,
+   "whole_miss": 121.9,
+   "ad_s": 145,
+   "cost_s": 127
+  },
+  {
+   "show": "YouTube @UC24RSoLcjiNZbQcT54j5l7Q",
+   "title": "Under the Wire with AI, Exoskeletons, and Gaming PC builds |",
+   "hours": 1.5,
+   "heard": 0.1,
+   "cut": 41.7,
+   "cost": 83.4,
+   "whole_miss": 0.0,
+   "ad_s": 275,
+   "cost_s": 125
+  },
+  {
+   "show": "YouTube @UC83CJFLyDe72XgkKBd5a9IA",
+   "title": "O Holy Knight | Shadowdark RPG Episode 7 | The Glass Cannon ",
+   "hours": 1.5,
+   "heard": 76.6,
+   "cut": 3.5,
+   "cost": 83.7,
+   "whole_miss": 0.9,
+   "ad_s": 512,
+   "cost_s": 125
+  },
+  {
+   "show": "YouTube @UC4sEmXUuWIFlxRIFBRV6VXQ",
+   "title": "THG Podcast: Lines on the Road and Tires",
+   "hours": 1.03,
+   "heard": 117.8,
+   "cut": 0.0,
+   "cost": 117.8,
+   "whole_miss": 9.0,
+   "ad_s": 276,
+   "cost_s": 121
+  },
+  {
+   "show": "YouTube @UC67cteTsbTyvTaNlPrB84BQ",
+   "title": "We\u2019re Buying a Subway ft. Podcast But Outside | Trillionaire",
+   "hours": 1.04,
+   "heard": 0.0,
+   "cut": 57.9,
+   "cost": 115.8,
+   "whole_miss": 0.0,
+   "ad_s": 162,
+   "cost_s": 120
+  },
+  {
+   "show": "YouTube @UCYCGsNTvYxfkPkfQopRMP7w",
+   "title": "Nick Kroll 2.0 on TYSO - #357",
+   "hours": 1.44,
+   "heard": 37.0,
+   "cut": 22.0,
+   "cost": 81.0,
+   "whole_miss": 33.7,
+   "ad_s": 534,
+   "cost_s": 117
+  },
+  {
+   "show": "YouTube @UCtKh7t3br1obEQL6EyiAq0w",
+   "title": "PCPer Podcast 703: Radeon RX 7900 XTX & XT Review - is RDNA ",
+   "hours": 1.17,
+   "heard": 2.1,
+   "cut": 48.7,
+   "cost": 99.5,
+   "whole_miss": 0.0,
+   "ad_s": 218,
+   "cost_s": 116
+  },
+  {
+   "show": "YouTube @UCYCGsNTvYxfkPkfQopRMP7w",
+   "title": "Paul Rudd 2.0 (Friendship) on TYSO - #311",
+   "hours": 1.34,
+   "heard": 1.8,
+   "cut": 42.2,
+   "cost": 86.3,
+   "whole_miss": 0.0,
+   "ad_s": 272,
+   "cost_s": 116
+  },
+  {
+   "show": "YouTube @UCaYXNPf-LWB545qzV6rA9wQ",
+   "title": "The Truth About Alcohol \ud83e\udd42- Tamil Podcast | Paari Saalan | Va",
+   "hours": 0.66,
+   "heard": 171.5,
+   "cut": 0.0,
+   "cost": 171.5,
+   "whole_miss": 174.6,
+   "ad_s": 113,
+   "cost_s": 113
+  },
+  {
+   "show": "YouTube @UC83CJFLyDe72XgkKBd5a9IA",
+   "title": "Bigger Fish to Fry | Shadowdark RPG Episode 14 | The Glass C",
+   "hours": 1.5,
+   "heard": 71.2,
+   "cut": 0.0,
+   "cost": 71.2,
+   "whole_miss": 0.6,
+   "ad_s": 169,
+   "cost_s": 107
+  },
+  {
+   "show": "YouTube @UCaTxfj0BzL-MaCy-YUqPRoQ",
+   "title": "What's happened to Ferrari's F1 race pace? | The Race F1 Pod",
+   "hours": 0.85,
+   "heard": 121.1,
+   "cut": 0.0,
+   "cost": 121.1,
+   "whole_miss": 0.0,
+   "ad_s": 152,
+   "cost_s": 103
+  },
+  {
+   "show": "YouTube @UCaPOHjHoCbbnxZLHu9wgRRw",
+   "title": "AYG Comedy Podcast: Nerdy Frat w/ Kippy & Foley",
+   "hours": 1.07,
+   "heard": 88.4,
+   "cut": 0.6,
+   "cost": 89.5,
+   "whole_miss": 125.6,
+   "ad_s": 400,
+   "cost_s": 95
+  },
+  {
+   "show": "YouTube @UCIveFvW-ARp_B_RckhweNJw",
+   "title": "DO NOT COMPLY! New Tax Proposed for UNVAXXED?? | Louder with",
+   "hours": 1.1,
+   "heard": 84.2,
+   "cut": 0.1,
+   "cost": 84.4,
+   "whole_miss": 103.2,
+   "ad_s": 122,
+   "cost_s": 93
+  },
+  {
+   "show": "YouTube @UCvn_XCl_mgQmt3sD753zdJA",
+   "title": "Learn English FAST: The Essential Podcasts for Learning Engl",
+   "hours": 0.34,
+   "heard": 0.0,
+   "cut": 136.0,
+   "cost": 271.9,
+   "whole_miss": 0.0,
+   "ad_s": 106,
+   "cost_s": 92
+  }
+ ]
+}

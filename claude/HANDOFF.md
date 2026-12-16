@@ -4,6 +4,15 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z29. Pass 91c (16 Dec): self-assessment and rethink
+build/p91/RETHINK.md. The pair's v9 cost (8.03 s/h at b 0.25): 45 % ads heard at the edges of breaks it found, 30 %
+breaks it never touched, 26 % show cut beside real ads; it almost never invents a break (0.02 s/h); the worst 10 % of
+episodes carry 69 % of the cost. G3 and the Qwen4 rule were stricter than Amendment C — restored (PLAN.md "Amendment
+16 Dec") before any student result. Qwen4 fusion is promising (ads heard −1.66 [−3.66, −0.18]) and unresolved on cost;
+240 more episodes is round 2's first step. Highest-leverage change: label information beyond the pair, targeted where
+it is unsure (plus an audio probe at edges), decided by round 1's students. Qwen3.5-4B Instruct scored (Reader wins).
+Bonsai 27B still reading. Usage 91 % until 21 Dec 01:59 UTC; the Kaggle chain runs unattended.
+
 ## 1z28. Pass 91 (15 Dec): the whole corpus through T400+S3b labels and three 400M students, unattended
 - **Corpus:** 701,630 SPoRC episodes with transcripts → 622,782 usable (78,517 under 40 sentences, 613 his shows,
   2 non-English; eval shows never train). 110,928 trained before; stage 1 = 408,889 (shards 0–74); stage 1b = 99,758
