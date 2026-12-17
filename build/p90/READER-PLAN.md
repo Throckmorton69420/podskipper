@@ -5,7 +5,7 @@ A Reader in the shipped app that:
 1. **Separates best on eval v9** (941 held-out episodes, 239 shows, adjudicated labels; `build/p85/diag.py`, show-cluster
    bootstrap): ΔPR-AUC CI lower > 0 and ΔSens@Spec 99.8 > 0 against the best Reader before it, with v9 cost
    non-inferior (PREREG Amendment C), and the most influential show dropped (LOSO) still holding.
-2. **Beats every on-device general model the app can run** (MLX/Core ML LLMs such as Qwen 3.5 4B, Apple Intelligence) on
+2. **Matches or beats the best model in existence (any size, open or frontier, run however it must be — terabytes of memory, trillions of parameters)** (17 Dec: I had narrowed this to phone-runnable models — wrong; his 15 Dec 15:56 words). Phone models stay a floor, not the bar. Previously: beats every on-device general model the app can run (MLX/Core ML LLMs such as Qwen 3.5 4B, Apple Intelligence) on
    the same episodes (paired; memory `fair-engine-comparison`).
 3. **Runs in the background on his iPhone 16 Pro** (locked, minimized, another app) on the Neural Engine or CPU, within
    ~2 min per audio hour, measured on the phone. His signing profile has no background-GPU entitlement.

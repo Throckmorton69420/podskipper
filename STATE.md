@@ -10,7 +10,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
 2. **Reader program — Pass 90 (his 15 Dec direction; `build/p90/READER-PLAN.md`):** a Reader that learns from every
-   usable episode (~695k transcribed SPoRC), beats any on-device model on eval v9, runs in the background on the NE/CPU
+   usable episode (~695k transcribed SPoRC), matches or beats the best model in existence (any size, open or frontier, run however it must be — terabytes of memory, trillions of parameters) on eval v9 (17 Dec correction: not just phone models), runs in the background on the NE/CPU
    within ~2 min per audio hour. Route decisions are mine. First: P1 NE-faithful 400M + app runner (Mac) ∥ P3 TPU proof
    + DAPT probe (Kaggle) → R1 = T400+S3b pair ships after G1. Kaggle CLI: A and B both answer again (a
    refusal at 10:35 was transient; re-checked later the same morning). Supervisor PID 3642 still running (Kaggle watch; restarts nothing).
