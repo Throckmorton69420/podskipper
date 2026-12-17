@@ -49,6 +49,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   Driver: 78/93 labelled, 84 built, queue 8, no Kaggle session running (quota back Sat 19 Dec 00:00 UTC). After the restart
   start ONLY the supervisor (within 5 min it restarts the driver and the window builder from their dead pid files; starting
   them by hand too would run two drivers): `python3 -I Tools/ReaderData/detach.py build/p90/logs/supervisor.log zsh build/p90/supervisor.sh`.
+- **17 Dec 14:00:** he handed over every route decision; route written in PLAN.md "Route (17 Dec". Mac restart pending (his).
 - **Claude usage:** 91 % of the week at 16:00, resets 21 Dec 01:59 UTC. Everything above runs unattended (driver PID
   85663, r1-data 85571, supervisor 53423). Check: `tail -3 build/p91/logs/driver.log build/p90/logs/supervisor.log`.
 

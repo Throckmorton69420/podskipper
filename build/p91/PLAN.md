@@ -103,6 +103,18 @@ thinking OFF, 400-line windows and the older teachers' prompt; rerun the same 16
 on 2×T4 — if Qwen4 then beats the pair alone under Amendment C, it labels as many episodes as its speed allows. (3) Audio probe on his
 library (pause/loudness/music at the pair's edges vs his corrected edges) before any acoustic stage is built.
 
+## Route (17 Dec 2026 14:00, his full delegation: "most accurate Reader from the resources we have, on as many episodes as possible")
+- **Labeller = the best measured one, not the biggest.** On eval v9 the T400+S3b pair finds 94.1 % of ad time vs Qwen4-35B
+  alone 90.2 %, and labels an episode ~90× faster. Round 1 (running unattended): the pair labels all 508,647 stage-1/1b
+  episodes, three 400M students train on them, Amendment C decides.
+- **SponsorBlock is not a volume route.** The dump yields ~1.8k trustworthy podcast episodes under Pass 58 rules (route 1
+  fetched/transcribed 1,618 in Nov; they are in the gold corpus). Its best use now is the *instrument*: more real-labelled
+  test episodes narrow the cost intervals (±0.6–1.1 s/h on 941). Next session: count what a relaxed rule adds to eval.
+- **Round 2 order** (next session, after the 21 Dec usage reset): (1) Qwen4 fair rematch on the 160 (thinking on; vLLM
+  batching speed); (2) fusion retest on 240 more (prepared); (3) students' G3 → if a student beats the pair, it becomes the
+  next teacher (relabel the corpus, iterate) and the chunked 1B starts; if not, new information goes into the labels
+  (Qwen4 on disputed spans, his corrections) rather than more of the same; (4) audio probe at edges.
+
 ## Runbook
 - Driver: `tail build/p91/logs/driver.log` (milestones start "== "); state `build/p91/driver-state.json`.
 - Labels: `tail build/p91/logs/label-ne.log`, `lab7.log` (B), `lab7-c.log` (C); windows: `r1-data.log`.
