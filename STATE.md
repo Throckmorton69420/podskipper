@@ -44,6 +44,11 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   the measured 8.8 s/window). Next session: upload it as the Qwen4 kernel's input (`build/p90/q4/kernel`), run, collect
   (`q4teacher.py collect`), then score.py/fuse.py with SUBSET pointed at subset-400.json, judge new regions, decide by
   PLAN.md "Amendment 16 Dec". Transcript files stay out of git.
+- **17 Dec 13:25, before his Mac restart:** Bonsai reads done (score next session). Mac NE labeller retired (ANE error 47
+  on shard 67 again with Bonsai stopped); its claim on 67 moved to `build/p88/stage1/ledger-released/` so Kaggle labels it.
+  Driver: 78/93 labelled, 84 built, queue 8, no Kaggle session running (quota back Sat 19 Dec 00:00 UTC). After the restart
+  start ONLY the supervisor (within 5 min it restarts the driver and the window builder from their dead pid files; starting
+  them by hand too would run two drivers): `python3 -I Tools/ReaderData/detach.py build/p90/logs/supervisor.log zsh build/p90/supervisor.sh`.
 - **Claude usage:** 91 % of the week at 16:00, resets 21 Dec 01:59 UTC. Everything above runs unattended (driver PID
   85663, r1-data 85571, supervisor 53423). Check: `tail -3 build/p91/logs/driver.log build/p90/logs/supervisor.log`.
 
