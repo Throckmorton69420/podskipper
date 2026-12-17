@@ -18,7 +18,7 @@ import numpy as np
 ROOT = "/Users/shashankpandya/Developer/podskipper"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, f"{ROOT}/build/p84"); sys.path.insert(0, f"{ROOT}/build/p85")
-SUBSET = os.path.join(HERE, "subset.json")
+SUBSET = os.environ.get("P7_SUBSET") or os.path.join(HERE, "subset.json")  # Pass 91: P7_SUBSET=…/subset-400.json for the fusion retest
 BIN = os.path.join(HERE, "lab-cutcheck")
 TAGGER = f"{ROOT}/Resources/Detection/TaggerWeights.bin"   # S3b, the shipped Reader
 TAG = "v83b@LAB_TAILFLOOR=0.3,LAB_SPAN=10,LAB_SPANMIN=5"   # the shipped decoder (Amendment C's cost path)

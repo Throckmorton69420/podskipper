@@ -297,6 +297,7 @@ def main():
         st = load()
         for acct in "ABC":
             try:
+                if os.path.exists(f"{ROOT}/build/p91/hold-{acct}"): continue   # Pass 91: another job (q4-r2.sh) has this account
                 if any(status(acct, k) in ("RUNNING", "QUEUED") for k in OTHER[acct]): continue
                 left = quota(acct)
                 if not label_step(st, acct, left): student_step(st, acct, left)
