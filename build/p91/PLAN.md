@@ -1,7 +1,7 @@
 # Pass 91 — students over every stage-1 episode, run unattended (15 Dec 2026, 18:30)
 
 Finish line (unchanged, `build/p90/READER-PLAN.md`): a Reader that learns from every usable episode, separates best on
-eval v9 (beats T400+S3b under Amendment C), matches or beats the best model in existence (any size, open or frontier, run however it must be — terabytes of memory, trillions of parameters) on the same episodes (17 Dec correction), and runs in the
+eval v9 (beats T400+S3b under Amendment C), aims at the most accurate Reader achievable with the resources we have (Mac, three Kaggle accounts, the SSD corpus), trained on as many episodes as possible, aiming at flawless (17 Dec: his hypothetical about terabyte devices meant 'unbeatable because near-perfect', not literally benchmarking frontier models; every route decision is mine), and runs in the
 background on his iPhone's Neural Engine or CPU within ~2 min per audio hour.
 
 ## What limits the Reader now (measured, not assumed)
