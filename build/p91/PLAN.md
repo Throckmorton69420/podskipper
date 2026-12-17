@@ -98,7 +98,9 @@ regions judged blind, decided by Amendment C §2 plus ΔSens CI lower > 0; pass 
 T400 disagree, or pair ad probability 0.2–0.8) of as many stage-1/1b episodes as the quota allows, fused by fuse.py's
 +log 4 rule into the round-2 targets. (2) If a round-1 student passes G3 with ΔPR CI lower > 0, volume still helps:
 round 2 adds the newly labelled shards and the chunked-1B work starts; if none passes, round 2 is new information only
-(the fusion, his corrections, SponsorBlock-matched episodes), not more of the same labels. (3) Audio probe on his
+(the fusion, his corrections, SponsorBlock-matched episodes), not more of the same labels. (2b, 17 Dec, his intent: Qwen4 labels the corpus) Fairness check first: the 15 Dec run had
+thinking OFF, 400-line windows and the older teachers' prompt; rerun the same 160 with thinking on, and measure vLLM batching
+on 2×T4 — if Qwen4 then beats the pair alone under Amendment C, it labels as many episodes as its speed allows. (3) Audio probe on his
 library (pause/loudness/music at the pair's edges vs his corrected edges) before any acoustic stage is built.
 
 ## Runbook
