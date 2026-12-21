@@ -120,3 +120,46 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
 - Labels: `tail build/p91/logs/label-ne.log`, `lab7.log` (B), `lab7-c.log` (C); windows: `r1-data.log`.
 - Results: `build/p91/diag-<students>.json` and `logs/diag-<students>.log`.
 - Account C sign-in: `build/p91/kaggle-c-login.sh` (done 15 Dec 18:19; token in `~/.kaggle-c`).
+
+## Pass 92 (20–21 Dec 2026) — decisions while Kaggle's GPU week is spent
+- **Quota:** A/B/C each used 29 of 30 GPU h by 20 Dec (the students' three chained sessions each). Next refresh Sat 26 Dec
+  00:00 UTC. Students stu1/2/3 have checkpoints after session 3 and need ≈ 7 / 11 / 7 h more; the driver resumes them then.
+- **Qwen4 thinking-on rematch (round 2 item 2b):** same 160 episodes, same 535 windows and why-first prompt as 15 Dec;
+  only thinking on (`--reasoning-budget -1`, `enable_thinking`), max_tokens 12,288, 3 slots × 24,576 ctx (15 Dec prompts:
+  median 6,461, max 13,607 tokens). Kernel `build/p92/q4think/kernel/q4think.py`, runner flags `--thinking --max-tokens
+  --no-schema` (Tools/ReaderData/kaggle_teacher.py). The leftover hour of A/B/C (20 Dec 21:38, thirds of the windows) is the
+  dry run: it builds and saves llama-server (`llama-b13356-sm75.tgz`, the build alone took 37 of 41 setup minutes on 18 Dec),
+  probes whether the JSON grammar still lets the model think (else drops the schema), and measures thinking tokens per window
+  to size the Saturday session. Collector: `build/p92/q4think/collect.sh` → SSD p92/q4think/{A,B,C}.
+- **vLLM speed check: closed by size.** The smallest Qwen4-35B-A3B int4 checkpoints are 45.7 GB (AWQ) and 66.9 GB (GPTQ) vs
+  32 GB on 2×T4; llama.cpp fits only because its 11.5 GB per-layer table stays in host RAM (`per_layer_token_embd=CPU`).
+  vLLM would need CPU offload of ≥ 14 GB per step, slower than llama.cpp. llama.cpp stays the Kaggle server.
+- **Bonsai 27B (P7, 160 eps, all regions judged, out21):** alone cost 61.39 vs pair 11.86 s/h, Δ +49.53 [36.53, 64.75],
+  sens 66.4 vs 94.0; after the app's cut check Δ +2.32 [−1.61, 6.27]. Loses by the P7 rule: not a labeller or a teacher.
+- **Instrument (round 2 item 4):** `sb_channels.py funnel` (build/p92/sb/funnel.txt): under Pass 58's rules only 39 podcast
+  channels (1,098 videos, 410 at ≤ 15 a channel) are unused, and every select2 channel is already in a route. 39 shows on
+  eval's 239 narrow the cost CI by ~7 %: not worth a fetch + transcription + judging cycle now. The 400-episode Qwen4 set is
+  what resolves the fusion's cost interval. Plug-scored and English-only cost are reported with every G3 decision.
+- **Round 2 item 1 decided (20 Dec 22:30; 400 eval-v9 episodes, 239 shows, every region judged: out21–22).** Qwen4 thinking
+  off. Alone vs pair: Δcost +6.88 [2.34, 11.97], Δsens −5.41 [−8.53, −2.66] (worse). App-checked: Δcost −0.96 [−2.55,
+  0.47]. **Fused (fuse.py +log 4) vs pair: Δcost −0.87 [−2.02, +0.17], Δsens +0.29 [−0.19, +0.96]** (heard 6.49 → 6.08, cut
+  1.80 → 1.57). Amendment C §2 passes (point ≤ +0.25, upper ≤ +1.0) but the pre-written ΔSens CI lower > 0 fails: Qwen4
+  (thinking off) does NOT enter the round-2 targets. Promising, unresolved: the 160-episode sensitivity gain (+1.25) shrank
+  to +0.29 at 400; the cost gain held at about −0.9 s/h.
+- **Thinking-on rule (fixed now, before any thinking-on answer is scored).** Rematch = the 160 (15 Dec subset), scored
+  alone and fused exactly as above. (a) Alone Δcost point ≤ 0 and Δsens point ≥ 0 → run the 240 r2 episodes thinking on and
+  decide on all 400 by Amendment C §2 + ΔSens CI lower > 0: pass alone → Qwen4-think labels as many corpus episodes as its
+  measured speed allows; pass fused only → it reads disputed spans. (b) Otherwise, fused-160 Δcost point ≤ −1.54 (0.5 s/h
+  better than thinking-off fusion's −1.04 on the same 160) → run the 240 and decide the fusion on 400 by the same rule.
+  (c) Neither → Qwen4 is closed as a labeller; round 2's new information is his corrections + the acoustic edge stage if
+  the edge probe supports it.
+- **Round 2 item 5, audio probe at the pair's edges (20 Dec 22:10; eval v9's own audio, all 941 episodes).** Pauses from
+  transcript timestamps (`build/p92/edge_gap.py`): at the pair's 1,020 wrong edges (median error 2.7 s) the true boundary's
+  pause AUC is 0.68 and beats the pair's own boundary only 58 %. Pass 72's DSP frame features at every boundary
+  (`edge_feats.py`, 17 min for 1,016 h) + a show-held-out GBM re-ranker over pair edge ± 4 sentences (`edge_model.py`):
+  3,078 edges, 962 wrong; pause-only fixes 343 / breaks 138, edge-error seconds 4,064 → 3,736 (−8 %); **pause + audio
+  fixes 346 / breaks 102, 4,064 → 3,475 (−14.5 %, ≈ −0.58 s/h of edge error)**. The audio adds over the pause. This is the
+  measured case for **B (acoustic boundary stage)**: new information the text pair cannot have, cheap on the phone (vDSP).
+  Next: train it on the ~2,700 non-eval SponsorBlock episodes that have audio (sb58/65/66; SponsorBlock edges are marked in
+  seconds), apply it after the decoder, score eval v9 cost vs the pair by Amendment C (its own disputed regions pooled
+  and judged), then port features + trees to Swift if it passes. Eval v9 is never trained on.
