@@ -8,10 +8,20 @@ Where things stand today, honestly:
 - **Built, simulator-checked, waiting on your phone (~120):** most of the player, Activity, models, Library, video, backup and publishing requests. The code exists and passes tests; only a phone run can close them.
 - **Settled (26):** decided, declined or superseded; nothing to do.
 
-## Status (updated 23 Nov, Pass 68)
+## Status (updated 21 Dec, Pass 93)
 
 | Phase | State |
 |---|---|
+| Pass 93 (21 Dec) | **in progress:** the whole app: background work, stalls, crashes, disk, sync, 27.3 look, backup, Diagnostics. Findings and evidence `build/p93/AUDIT.md`; HANDOFF §1z31 when the first batch lands |
+| Passes 90–92 (15–20 Dec) | **Reader: T400 + S3b pair shipped** (519dc8c, 8c98fdb), added from Files, on the Neural Engine; the phone half is checklist B16. Corpus labels and three students run on Kaggle from 26 Dec; Bonsai and the boundary stage dropped, Qwen4 fusion unresolved (§1z26–§1z30) |
+| Pass 89 (14 Dec) | **built (simulator):** finished episodes leave Continue Playing, long press lifts the right part of a row, iPad layout against Apple Podcasts 27.3 (§1z25) |
+| Pass 88 (14 Dec) | **measured (Mac lab):** Neural Engine headroom, whole-corpus plan, separation against cutoff (§1z24) |
+| Pass 87 (13 Dec) | **shipped in the build** (acea500), waiting on the phone: paced reading for the memory and CPU kills, audio-route fixes, found ads apply once per sync (§1z23) |
+| Passes 83–86 (7–10 Dec) | **Reader S3b shipped** (e09d588): separation up on 941 held-out episodes; small-sample gates retired, Amendment C (§1z19–§1z22) |
+| Pass 82 (5–7 Dec) | **shipped in the build** (aa97257): detector v69, models folder finder, one Delete, Compare Models (§1z18) |
+| Pass 81 (1–2 Dec) | **shipped in the build:** Reader is one Ettin-68M model; evaluation v2 (§1z17) |
+| Passes 71–80 (26 Nov–1 Dec) | Reader research and app fixes (§1z7–§1z16) |
+| Pass 70 (25 Nov) | **built (simulator):** Import in every model row, drive models found at once, personal sideload decided (§1z6) |
 | 0 Reader | **shipped** (b2bb998) — passed both steps; his 11 test episodes: ads heard 13.4 → 10.6, show cut 4.7 → 4.4 s/h. Goal ≤ 10 heard: not yet met (10.6–11.7 depending on how saved) |
 | 0b Model reads | **cut check fixed** (X58-15): every engine hears fewer ads, none cuts more show; still, the Reader alone hears fewer ads than any model on the same episodes — keep the Reader as the finder |
 | 0f Pass 64 (13 Nov) | **built (simulator + device build + Mac lab):** his 3cee01c run, seven objectives (TASKS.md) — Stop ends at once (run tokens, llama.cpp abort), Core AI load gate and compiler-scratch purge, no disk access in Compare Models' bodies (the three watchdog kills), the model alone as the headline, the check's conversation veto (Hard show lines cut 240 → 96 on his 80 answers), grammar fix (Qwen3.5 2B CPU alone 0 → 34 %), Core AI answers 512, samples v5, Reader 98 on Hard (11 test episodes still 91.8, goal 93 not met), distillation script, external drive (app + Mac script), Compare Models queue/time left/telemetry/folds. Catalog X64 rows; phone checks 21l–21r |

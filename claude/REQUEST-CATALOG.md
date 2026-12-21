@@ -1,12 +1,32 @@
 # PodSkipper — Current Request Catalog
 
-Updated **20 December 2026** (Pass 92; Pass 89; Pass 88; Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **21 December 2026** (Pass 93; Pass 92; Pass 89; Pass 88; Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 93 overlay (21 December 2026): his whole-app pass — reliability, speed, battery, 27.3 look, completeness
+
+Source: `claude/PASS93-PROMPT.md` (full delegation). Findings and evidence: `build/p93/AUDIT.md`; HANDOFF §1z31. T = unit
+tests on the iPhone and iPad simulators; P = his devices, all still open.
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X93-01 | **Background launches do their work** (A1): the library opens for a background window, not only for the first screen | X89-02 | **T:** 3 tests failed before, pass now. P open: `windows` in his next export |
+| X93-02 | **The on-device learner keeps its lab check with the larger reader** (A2) | B16 | **T:** the 2 failures at 2d5493e pass. P: checklist B16 |
+| X93-03 | **Work windows carry on instead of repeating** (A3): finished stages kept, nearest-to-done first, one plain line per window | X87 | **T.** P open |
+| X93-04 | **Audio exceptions no longer close the app** (A4): `Packages/AudioGuard` around play, schedule, connect, start and position | — | **T.** Which call failed on 5 Dec is not known (rebuilt binary differs); builds now keep their symbols, so the next crash can be named |
+| X93-05 | **Stall log tells the truth** (A5): away time isn't a stall; a stall names its place | X56 | **T.** Cause of the Compare Models stalls needs his next export |
+| X93-06 | **Notice when Background App Refresh is off** (A6): dismissible on Home, a row in Settings | — | **T.** S: iPhone and iPad, normal and largest text, 21 Dec (`testPass93RefreshNotice`, `testAccessiblePass93RefreshNotice`). D: checklist |
+| X93-07 | **Disk writes** (B1): job history once a minute, not every 2 s; transcripts kept every 20 s of work at most; ad-free copy downloaded once | X87 | **T:** 13 MB for an hour of work with 600 earlier jobs. P open |
+| X93-08 | **Sync goes quiet when nothing changed** (B2) | X87 | **T:** two stores, 10 idle rounds, 0 sent or applied; 60 checks, 1 download |
+| X93-09 | **History and corrections survive a failed save; deletes that fail say so** (A8, first part) | X58 | **T** |
+| X93-10 | **A feed with an endless duration can't close the app** (A4b) | — | **T** |
+| X93-11 | **Automatic Download Options in short parts; "Choose Shows"** (C2, first part) | X58 | S: iPhone and iPad screenshots, 21 Dec (`testPass58Home`) |
+| X93-12 | **`stash@{0}`** (D4) | — | **DECIDED:** not needed, kept; reasons in the audit |
 
 ## Pass 92 overlay (20 December 2026): his /opus-execution continuation — rematch, judging, students, instrument, audio probe
 
