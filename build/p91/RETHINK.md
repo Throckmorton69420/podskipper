@@ -27,7 +27,8 @@ What this means:
 - The pair almost never invents a break; nearly all error is **where a break starts and ends**, plus short or
   wordless breaks it never sees.
 - A bigger text-only Reader can fix the obvious sponsor-read misses and some edge sentences. It can't hear a pause,
-  a music sting or a change in production, and a published result says that's what fixes edges: a 2026 ICASSP paper
+  a music sting or a change in production (Pass 92 test, PLAN "Stage B decided": for this pair, audio at edges is worth
+  ≤ 0.27 s/h even fit on eval folds — the edge error is mostly content, not boundaries), and a published result says that's what fixes edges: a 2026 ICASSP paper
   (Freisinger et al., arXiv 2602.06647) found sentence-boundary audio features beat a *larger* text-only model at
   spoken-content segmentation, and held up better under ASR noise (literature).
 - Because the average is driven by a few episodes, cost differences between candidates have wide intervals

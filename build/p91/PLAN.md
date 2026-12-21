@@ -196,3 +196,9 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   remaining 490 windows ≈ 4.6 h on one account: build/p92/q4think/saturday.sh (detached) waits for 26 Dec 00:05 UTC
   and the first finished B/C student, holds that account, pushes <owner>/p92-q4-think-full (kits uploaded to B and C),
   collects, then collect → score.py check/pool → fuse.py cuts/pool q4think → "ready to judge". The rule (a/b/c) above.
+- **20 Dec 23:50.** (1) Instrument growth re-checked by channel: the looser channel finder (channels-min3, 303) adds 75
+  channels no route used, and they are not podcasts (non-English, gadget/comedy video channels, SPoRC name collisions;
+  5 podcast titles in 8,633 videos on one bad row). The SponsorBlock podcast supply is used up (560 shows in sb58/65/66;
+  the non-eval ones trained the pair, so they can't join eval). Deferral stands. (2) For rule (a)/(b): the 240 r2
+  episodes thinking on (882 windows ≈ 8.3 account-h) are staged as <owner>/p92-q4-think-r2 on B (slice 0/2) and C
+  (1/2), kits uploaded; push both kernels once the 160's regions are judged and the rule says (a) or (b).

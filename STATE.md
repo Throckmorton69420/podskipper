@@ -38,7 +38,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Acoustic boundary stage B dropped:** even fit on eval's own other folds with a cost target, Δcost −0.07 [−0.27,
   +0.10] (≤ 3 %). The probe's −14.5 % was partly a mapping artifact; 65 % of heard ads are untouched breaks or > 4
   sentences from an edge → round 2 = new label information for the Reader.
-- SponsorBlock instrument: 39 unused podcast channels only → deferred.
+- SponsorBlock instrument: supply used up (39 unused podcast channels; looser finder adds only non-podcasts) → deferred.
+- If the rematch rule says (a)/(b): push `<owner>/p92-q4-think-r2` on B and C (kits uploaded; 240 eps ≈ 4.2 h each).
 - Check: `tail -3 build/p92/logs/q4think-full.log build/p91/logs/driver.log`
 
 ## Pass 91c (16 Dec) — self-assessment, rethink, gates restored ([RETHINK](build/p91/RETHINK.md))
