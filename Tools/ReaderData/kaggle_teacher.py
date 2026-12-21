@@ -186,6 +186,12 @@ def run(args):
             return
         body = dict(row["body"])
         body["chat_template_kwargs"] = {"enable_thinking": bool(getattr(args, "thinking", False))}
+        # Pass 92 (thinking-on rematch): the window's thinking and its answer share max_tokens; --no-schema drops the
+        # JSON grammar when the server would apply it from the first token and so stop the model from thinking.
+        if getattr(args, "max_tokens", 0):
+            body["max_tokens"] = args.max_tokens
+        if getattr(args, "no_schema", False):
+            body.pop("response_format", None)
         req = urllib.request.Request(server + "/v1/chat/completions", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
         result, error, too_big = None, None, None
@@ -353,6 +359,9 @@ def main():
     r.add_argument("--hours", type=float, default=0, help="stop starting new windows after this long")
     r.add_argument("--limit", type=int, default=0)
     r.add_argument("--report", type=int, default=20)
+    r.add_argument("--thinking", action="store_true", help="enable_thinking in the chat template (serve with --reasoning-budget -1)")
+    r.add_argument("--max-tokens", type=int, default=0, help="override each window's max_tokens (thinking + answer)")
+    r.add_argument("--no-schema", action="store_true", help="drop each window's response_format")
     v.add_argument("--reasoning-budget", type=int, default=0)
     v.add_argument("--override-tensor", default="", help="';'-separated llama.cpp --override-tensor rules")
     q = sub.add_parser("quick", help="the 11 test episodes as a go / no-go check of a teacher model")
