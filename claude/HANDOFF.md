@@ -19,6 +19,16 @@ the pass, from his two exports, `build/p93/days-before.txt`. Reader untouched (d
   once); `CheckpointPace`. **Sync (B2):** `RelayStore` skips files whose version hasn't changed.
 - **Code:** e5d34f3.
 - **Gates:** whole unit suite (866 tests in two halves, 4 skipped) with one failure, a test that pinned the old 2-second job writes, restated and passing since; UI tests for this batch on the iPhone 16 Pro and iPad Pro simulators (`testPass40ListsFollowChanges` corrected: it passes on the iPad; on the iPhone every check passed up to the last tab switches, whose step was corrected and is rerun with batch 2); the detector's finds the same as before on 11 of 11 lab episodes; Release device build and Mac build. Nothing here has run on his phone yet.
+- **Batch 2, data that could be lost:** a failed read is no longer an empty library (`CloudRecords.snapshot`, `AutoDownload.wanted`,
+  `FeedPublisher.inFeed` throw; `ProcessingPipeline` drops a waiting job only when a read worked and found nothing). `RemovalNotice` +
+  `RemovalAlert`: one place that says why a download stayed. CPU models are swapped in, not deleted first.
+- **Batch 2, evidence:** `DailyTotals` ("days" in the export), `HangLog` ("hangs": screen, place, count; written on leaving the app),
+  CI build number = run number, `Scripts/launch-check.sh`, `LabLargeLibrary` (`-LabLargeLibrary 74`, debug only) + `testPass93HangsWhileWorking`.
+- **Batch 2 gates:** code 6a8402a. Unit suite 878 tests in two halves, 4 skipped, 0 failures; the tests nearest the last edits rerun (37, 0
+  failures). UI on both simulators: `testPass40ListsFollowChanges` (first full pass on the iPhone), `testSettingsAndSound`,
+  `testPass58Home` pass; `testDiagnostics` passes on the iPad and failed on the iPhone because the test swiped before the share
+  sheet had come up (test corrected, rerun with batch 3). Ad finder: same 11 of 11. Device and Mac builds pass. The last wording
+  and spacing edits (Downloads rows, Home's first section) are built, not yet looked at. Batch 1's own IPA run was replaced by this one.
 - **Test tools:** `build/p93/unit.sh <tag> ALL` runs the suite split over both simulators (233 s instead of about 7 min);
   `build/p93/ui.sh <tag> tests` runs UI tests on both at once; `build/p93/same-finds.sh` compares the ad finder with a commit.
 

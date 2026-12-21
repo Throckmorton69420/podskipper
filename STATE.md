@@ -29,9 +29,9 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 ## Pass 93 (from 21 Dec) — whole-app pass while Kaggle waits ([PASS93-PROMPT](claude/PASS93-PROMPT.md); HANDOFF §1z31, catalog X93)
 - **Finish line:** every finding A1–E2 fixed with before/after numbers or written down with why not; unit + UI green on both
   27.3 simulators; device and Mac builds; IPA + one phone checklist. Findings `build/p93/AUDIT.md`, route `build/p93/PLAN.md`.
-- **Batch 1 (A1–A6, parts of A8, B1, B2, C2):** tested; commit and IPA run in HANDOFF §1z31.
-- **Batch 2 (drafted, `build/p93/pending/apply1–8.py`):** a failed library read no longer deletes bookmarks, stations or automatic
-  downloads (A8b–c); Diagnostics by day; Settings layout; wording; launch budget. Then B measurements, C, A7, D, E, final gates.
+- **Batches 1 and 2 pushed:** e5d34f3, 6a8402a (IPA: the run for 6a8402a holds both; `curl …/actions/runs?per_page=2`).
+- **Now, batch 3:** whole-app tour + accessibility audit in three modes (`build/p93/chain7.out`), text-size and mini player fixes; then
+  B measurements (`hangs.sh`, `meter.py`, `Scripts/launch-check.sh`), A7 (targeted → complete), D, final gates.
 - **Tools:** `build/p93/unit.sh <tag> ALL`, `ui.sh <tag> tests`, `same-finds.sh`, `meter.py <iphone|ipad>` (wake-ups, CPU, writes, memory).
 - Reader jobs run unattended until Sat 26 Dec 00:00 UTC: driver 3358, supervisor 2147, saturday.sh 27017. Leave them alone.
 

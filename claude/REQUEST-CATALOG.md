@@ -27,6 +27,12 @@ tests on the iPhone and iPad simulators; P = his devices, all still open.
 | X93-10 | **A feed with an endless duration can't close the app** (A4b) | — | **T** |
 | X93-11 | **Automatic Download Options in short parts; "Choose Shows"** (C2, first part) | X58 | S: iPhone and iPad screenshots, 21 Dec (`testPass58Home`) |
 | X93-12 | **`stash@{0}`** (D4) | — | **DECIDED:** not needed, kept; reasons in the audit |
+| X93-13 | **A library that can't be read deletes nothing** (A8b, A8e, A8f): sync, automatic downloads, the learner, the ad-free feed and waiting jobs stop instead of taking "couldn't read" for "empty" | X87 | **T:** sync (2 tests that failed before). Feed, jobs and downloads: built, no test makes the read fail |
+| X93-14 | **"Couldn't Remove Download" says why** (A8d): one alert for the menu, the swipe, the show page and several at once | X58 | **T:** `testARefusedRemovalSaysWhy`. S: not yet seen with an episode in use |
+| X93-15 | **Diagnostics by day, and hangs with their place** (D2, B5): one line of numbers per day from iOS's reports; each hang's screen and code; builds numbered | X56 | **T:** same figures as the lab's own reduction of his reports. P: next export |
+| X93-16 | **Downloads & Storage: no empty band, one style of row, shorter wording; title case** (C2, C4) | X58 | S: iPhone and iPad, 21 Dec (`testPass58Home`); last row changes built only |
+| X93-17 | **Caches used from several threads are locked** (A7, first part) | — | **T:** the old code crashes 3 of 3 under the same test |
+| X93-18 | **Launch check** (B7): `Scripts/launch-check.sh` | — | **I:** needs its budget |
 
 ## Pass 92 overlay (20 December 2026): his /opus-execution continuation — rematch, judging, students, instrument, audio probe
 
