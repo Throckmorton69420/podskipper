@@ -1,210 +1,209 @@
-/opus-execution
+# PodSkipper Pass 93: make the app itself far better while the Reader waits for Kaggle
 
-# PodSkipper Pass 93 — make the app itself far better while the Reader waits for Kaggle (written 21 Dec 2026)
+Written 21 Dec 2026. Model: Opus 5.5, effort `high`.
 
 ## The goal
 
-Make PodSkipper much better as an app: faster, lighter on the battery, more reliable, closer to Apple Podcasts
-27.3 in look and behaviour, and more complete. This is a whole-app pass, not a Reader pass. Every route decision is
-yours (models of work, order, tools, how deep each fix goes): decide, write one line of why in `build/p93/PLAN.md`, act.
-Bring me only what only I can supply (phone checks, a product decision that removes or hides a feature, anything
-irreversible). "100x better" is the ambition, not a metric: turn it into measured before/after numbers for every
-change you make.
+I'm handing you this goal to own. Make PodSkipper a much better app: more reliable, faster, lighter on the battery,
+closer to Apple Podcasts 27.3 in look and behaviour, and more complete. This is a whole-app pass, not a Reader pass.
+"100x better" is the ambition; the proof is a measured before and after for every change.
 
-Repo: `/Users/shashankpandya/Developer/podskipper` (`main`). Model: Opus 5.5. Check `get_usage` first and pace by it
-(see "Budget" below).
+Every route decision is yours (order, tools, depth of each fix). Decide, write one line of why in `build/p93/PLAN.md`,
+and act. Bring me only what only I can supply; the list is near the end.
 
-## Read first (in this order, skim the history parts)
+Repo: `/Users/shashankpandya/Developer/podskipper`, branch `main`. Check `get_usage` first and pace by it.
 
-1. `CLAUDE.md` (project rules), `STATE.md` (top two sections), `claude/HANDOFF.md` §1 (where the code is, scripts,
-   simulators) and §1z23–§1z25 (Passes 87–89: the last app work and the last phone findings).
-2. `claude/FINISH-PLAN.md` ("Every open item and who closes it"), `claude/PHONE-CHECKLIST.md`,
-   `claude/REQUEST-CATALOG.md` (the overlays at the top; rows marked OPEN, PARTIAL, REGRESSED).
-3. Your memory index (`MEMORY.md`), especially: ui-test-sheet-quirks, sim-container-shared, modelactor-main-thread,
-   swiftdata-query-prefetch, destination-push-value-links, test-host-heavy-slot, ui-tests-under-lab-load,
-   mac-catalyst-lessons, xcode273-mlx-availability, crash-symbolication, skip-ci-push-order, push-without-asking,
-   github-run-status, long-jobs-detach, keep-working-monitored.
-4. `ApplePodcastsReference/ios27.3/` and `macos27.3/`: the visual and behavioural reference.
+## Read first
 
-## Do not break the Reader program (it runs unattended beside you)
+1. `CLAUDE.md`, then the top of `STATE.md` (open objectives, Pass 93 prep, Pass 92).
+2. `claude/HANDOFF.md` §1z23, §1z25 and §1z27: Passes 87, 89 and 90, the last app work.
+3. `claude/FINISH-PLAN.md` ("Every open item and who closes it"), `claude/PHONE-CHECKLIST.md`, and the overlays at the
+   top of `claude/REQUEST-CATALOG.md`.
+4. From the memory index: ui-test-sheet-quirks, sim-container-shared, modelactor-main-thread,
+   swiftdata-query-prefetch, destination-push-value-links, test-host-heavy-slot, mac-catalyst-lessons,
+   xcode273-mlx-availability, crash-symbolication, skip-ci-push-order, github-run-status, long-jobs-detach.
+5. `ApplePodcastsReference/ios27.3/` and `macos27.3/` for look and behaviour.
 
-- All three Kaggle accounts are out of GPU hours until **Sat 26 Dec 00:00 UTC**. Then the Reader jobs resume on their
-  own: the driver (`build/p91/driver.py`, log `build/p91/logs/driver.log`), its supervisor (`build/p90/supervisor.sh`)
-  and the Qwen4 rematch starter (`build/p92/q4think/saturday.sh`, log `build/p92/logs/q4think-full.log`).
-  Never stop, pause (SIGSTOP), restart or edit them, and never push Kaggle kernels or use the Kaggle accounts.
-- Hands off these paths: `build/p90/`, `build/p91/`, `build/p92/`, `Tools/ReaderData/`, the SSD's `p91/` and `p92/`
-  folders, the Reader weights in `Resources/Detection/`. Do not change shipped detection behaviour either:
-  no `AdDetector.version` bump, no detector thresholds, no decoder changes, no new weights. The Reader program owns
-  detection quality and measures it on eval v9; a detector change from this pass would invalidate its comparisons.
-  (The on-device learner bug below is yours: it is app code, not shipped detection.)
-- `.claude/keep-working` is the Stop hook's marker and currently lists the Reader program's open items (all waiting
-  for 26 Dec). Add your own deliverables in a section **above** that block and keep the Reader block word for word.
-  When your work is done, remove only your section.
-- A future Reader session will also commit docs (`STATE.md`, `HANDOFF`, catalog) after 26 Dec: always
-  `git pull --rebase` before you push, and keep your doc edits in your own sections.
-- If the Reader jobs start heavy local work (check `uptime` load), pause your UI tests, not the jobs.
+## Leave the Reader program alone
 
-## Tools and gates you already have
+It runs unattended beside you. All three Kaggle accounts are out of GPU hours (0.15–0.19 h left each) until
+**Sat 26 Dec 00:00 UTC**, when its jobs resume by themselves.
 
-- Simulators (iOS 27.3): iPhone 16 Pro `4244A908-1D13-466F-98A0-ECD414C93650`, iPad Pro 11-inch (M4)
-  `A64F7C4E-3141-46D5-B0F3-53075815313B`. Every `xcodebuild` passes `IPHONEOS_DEPLOYMENT_TARGET=27.0` (MLX breaks
-  otherwise).
-- Unit: `./Scripts/unit-test.sh <sim>` or `build/p93/unit-full.sh` (the whole suite, summary + warning count).
-  UI: `./Scripts/uitest.sh <Test[,Test]> <tag> <sim>`. Device compile: `./Scripts/device-build.sh` (Core AI code
-  compiles only there). Mac: `./Scripts/mac-build.sh [--run]` (Mac Catalyst, data in
-  `~/Library/Containers/com.yourname.podskipper`). Instruments: `xcrun xctrace` (Time Profiler, Allocations, Leaks,
-  Hangs, SwiftUI, File Activity) attached to the simulator app or the Mac build.
-- The app's own `MainThreadWatch`, `PlaybackTrace`, Diagnostics export and MetricKit capture.
-- Long runs: detach with `Tools/ReaderData/detach.py`, watch with `Monitor` filtered to milestones, never `nohup &`.
-- Push: `~/Developer/pk-tools/gitauth.sh` with the literal `ORIGIN`; the code commit alone first (it builds the IPA
-  on GitHub), then a `[skip ci]` docs commit. Pushing validated batches needs no question.
+- Never stop, pause, restart or edit these: `build/p91/driver.py`, `build/p90/supervisor.sh`,
+  `build/p92/q4think/saturday.sh`. Don't use the Kaggle accounts.
+- Don't touch `build/p90/`, `build/p91/`, `build/p92/`, `Tools/ReaderData/` (running `detach.py` is fine), the SSD's
+  `p90`–`p92` folders, or the weights in `Resources/Detection/`.
+- Don't change what the detector finds: no `AdDetector.version` bump, thresholds, decoder changes or new weights. The
+  Reader program measures detection on its own evaluation, and a change here would invalidate its comparisons. The
+  learner bug below (A2) is app code and is yours.
+- `.claude/keep-working` lists the Reader's open items for the Stop hook. Add your own section above that block, leave
+  the block word for word, and remove only your section when you finish.
+- A Reader session may also commit docs after 26 Dec. Run `git pull --rebase` before each push.
 
-## What a survey on 21 Dec already found (verify each before acting; live code at HEAD wins over this list)
+## What a survey on 21 Dec found
 
-Baseline: HEAD `9ff1643`; the last app-code commit is `8c98fdb` (15 Dec). The full unit suite at HEAD on the 27.3
-iPhone simulator (21 Dec, 412 s): **834 tests, 3 skipped, 2 failed** — `Pass38LearnerTests.
-testAnchorSetMatchesTheShippedReaders` and `Pass66Tests.testReadersAreBundledWithTheirAnchorSet`, both from item 1
-below (log `build/p93/unit-full.log`; 10 unique warnings in the test build). Device build warnings: 7 unique (all
-deprecations: `cblas_sgemm`, and AVAssetWriter's iOS 27 replacements).
+I checked these against the code at `025c783` (last app code: `8c98fdb`, 15 Dec) and my two newest Diagnostics exports:
+iPhone (build `e09d588`, to 13 Dec) and iPad (build `beb82eb`, to 14 Dec). Line numbers may drift. Confirm each before
+fixing it. **Both exports are older than the build I would install now**, and the iPhone one predates Pass 87's fixes
+for background kills, CPU and sync.
 
-**Correctness and reliability**
-1. **On-device learner loses its anchor set when the larger reader is installed.** `SentenceTagger.weightURLs`
-   appends `NeuralReaderStore.readyURLs()` (Pass 90), so with `ReaderT400` ready the ensemble is [S3b, T400], while
-   `ReaderAnchor.json` names only S3b. `ReaderAnchor.load(readers:)` then returns `[]`, and in
-   `OnDeviceReaderLearner` the anchor replay, the silver/learned down-weighting and the anchor-drift check all
-   become no-ops (`anchorTotal == 0`). On his phone this happens as soon as he adds the larger reader (checklist
-   B16). Fix it per reader (anchors keyed by reader identity, or anchors built for T400 too, or learning limited
-   to readers that have anchors), with tests. The two failing unit tests fail at HEAD only because the shared simulator container still holds a `ReaderT400` from Pass 90's checks
-   (`…/Application Support/Readers/ReaderT400.*`). Make the unit tests hermetic: they must not depend on what is
-   installed in the simulator container.
-2. **Phone evidence is all from before the Pass 87 fixes.** His newest exports, iPhone on `e09d588` to 13 Dec and
-   iPad on `beb82eb` to 14 Dec, show:
-   - background memory-pressure exits on most days (1–8 a day on both devices);
-   - CPU-resource-limit exits and 14 CPU-exception reports on the iPhone;
-   - one background-task assertion timeout;
-   - app hangs up to about 1.2 s;
-   - 3 disk-write exception reports, and 0.5–3.3 GB of logical writes a day, even on days with zero foreground time;
-   - "Cloudflare sync: received N, sent 0 (ads found on another device)" repeated about 120 times.
+### A. Reliability: start here
 
-   Pass 87 targeted all of these (ReaderPacing, CPUBudget, the sync ledger) but nothing has confirmed it. Reproduce
-   what you can (overnight-style processing in the simulator and the Mac build, with Allocations and File
-   Activity), cut what you find, and make Diagnostics summarise exits, hangs, CPU, writes and sync re-applies per
-   day, so his next single export answers every question.
-3. **Background App Refresh is off on both his devices.** Diagnostics records it, but the app never tells him. Show
-   a short, dismissible notice with a Settings link where it matters (new episodes, overnight finding).
-4. `testEpisodePage` UI test has failed after its first screen since Pass 70. Fix it or replace it.
-5. Swift 5 language mode with `SWIFT_STRICT_CONCURRENCY: minimal` (project.yml). The app has 56
-   `nonisolated(unsafe)`, 35 `@unchecked Sendable` and 98 `Task.detached`. Move the app target to complete checking
-   in steps (targeted, then complete), fixing real races. Aim for Swift 6 mode if the packages allow. Leave package
-   targets at their own settings.
-6. 776 `try?` in app code. The saves were already fixed (L21), so audit the rest for swallowed failures that matter:
-   writes of user data, decoding user files and models, deletes, migration. Keep the intentional ones.
-7. 16 `try! Regex(…)`. Several are compiled on every call inside detector, feed and YouTube loops, which costs time
-   and crashes if a pattern is ever mistyped. Make them compiled-once statics or regex literals. These are behaviour-
-   identical refactors; prove it with the existing detector and feed tests.
+**A1. Most background launches do no work.** This is probably the biggest win in the app.
+- Evidence (iPad log, 22 Nov–14 Dec): iOS opened 268 processing windows. In 124 of them it had to launch the app first,
+  and in 112 of those nothing started (no re-labelling recorded either). Where the log shows the order, 109 of 115 windows that opened before set-up did
+  nothing, while 8 of 9 that opened after set-up started work.
+- Likely cause: `PodSkipperApp.init` registers the background handlers (`Views/Views.swift:25`), but the pipeline only
+  gets its library in the first screen's `.task` (`Views/Views.swift:131`). If the window opens first, `modelContext` is
+  nil, so `resumeUnfinished`, `refreshFeeds`, `processPending` and `maintain` in `ProcessingPipeline.swift` all return
+  at once, and the task is reported to iOS as a success.
+- The feed-refresh task has the same flaw. `refreshAllFeeds` also stamps "last refreshed" (line 3610) when nothing was
+  fetched, so the next check can be skipped as fresh.
+- Direction: one set-up routine, run once, that both the first screen and the background handlers wait for. It must
+  handle a library that fails to open and a window that expires during set-up. No test covers this path today. Write
+  one that fails first.
 
-**Performance and battery**
-8. Find the disk writers: transcripts, checkpoints, logs, SwiftData autosave churn, the sync ledger, MetricKit
-   files. Set a per-episode and per-idle-hour write budget and meet it.
-9. Background memory peak during Reader and model work against iOS's background limits (jetsam). Measure peak
-   footprint per stage. `HeavyWorkCoordinator` must keep one heavy job at a time.
-10. Polling loops: 97 `Task.sleep` and 12 `while true` sites, and `watchDrive()`'s 3-s stat. Replace polling with
-    events where possible, and prove nothing wakes the CPU while the app is idle or in the background without
-    work.
-11. Animation and timeline views: the Marquee (30 Hz), the player's artwork drift (12 Hz), and 1-Hz `TimelineView`s
-    in ActivityNow, Theme, Compare Models and PodTest. Confirm each stops off screen, in the background, in Low
-    Power Mode and with Reduce Motion, using the SwiftUI and Core Animation instruments.
-12. View invalidation scope in the biggest files: `PlayerViews` 4.4k lines, `LibraryViews` 3.4k, `Theme` 2.4k,
-    `DiscoverViews` 1.6k. Make sure playback-time ticks redraw only the elements that show the time.
-13. Launch is already good (iPad: setup 204 ms, first screen 379 ms). Keep it there, and add a launch-time
-    regression test or log check.
+**A2. The on-device learner loses its safety check when the larger reader is installed.**
+- `SentenceTagger.weightURLs` adds the downloaded reader, but `ReaderAnchor.json` names only the built-in one.
+  `ReaderAnchor.load` (`OnDeviceReaderLearner.swift:1310`) requires an exact match, so it returns nothing. The replayed
+  lab sentences, the weight limits and the drift check then all switch off, and learning runs unchecked.
+- It would start on my phone when I add the larger reader (checklist B16). Fix it per reader, with tests.
+- It also causes the only two unit failures at HEAD, `Pass38LearnerTests.testAnchorSetMatchesTheShippedReaders` and
+  `Pass66Tests.testReadersAreBundledWithTheirAnchorSet`, because a `ReaderT400` is left in the shared simulator
+  container. Make the tests independent of what is installed there.
 
-**Visuals and UI (Apple Podcasts 27.3)**
-14. The last full screenshot tour was on 27.2 (Pass 70). Do a full tour on the 27.3 simulators (iPhone and iPad)
-    and the Mac build, on every screen:
-    - each mode: light, dark, largest Dynamic Type, Reduce Motion, Increase Contrast, landscape;
-    - compare against `ApplePodcastsReference/ios27.3` and `macos27.3`;
-    - fix every clipped, misaligned, dead-end or off-reference screen;
-    - run `performAccessibilityAudit` per screen.
+**A3. Work windows are short and progress is slow.** When iPad work was stopped part-way, it was stopped a median of
+5 minutes in. 128 windows ended with a part-way stop; 36 finished an episode. Some episodes took 4–9 windows. Measure
+how much of each window goes on start-up and repeated work, keep all finished progress, and put the work closest to
+completion first. Also log one plain line saying what each window did or why it did nothing: of 70 iPhone windows that
+opened with the app already running, 33 show no work at all and 18 did re-labelling the log never mentions.
 
-    Keep the screenshot set (not in git) and the defect list.
-15. Known gaps:
-    - the blurred hero card (`heroBlur`) is not shipped;
-    - Search results' Top Results / Episodes sections differ from Apple's (X48-05);
-    - the transcript layout;
-    - the iPad layout (Pass 89, simulator only);
-    - the Mac app (checked only in the demo library; also try it against a copy of a real library).
-16. Plain-language pass over every user-facing string: no implementation jargon in product flows.
+**A4. An uncaught audio exception closed the app** (iPhone, 5 Dec, build `0dcae74`, SIGABRT). An exception came out of
+AVFAudio, called by PodSkipper on a background queue. It was a day of Core AI model tests with storage nearly full.
+Symbolicate it, check whether Pass 87's audio changes cover it, and guard the engine calls that can throw: the app has
+no Objective-C exception handling at all. Also symbolicate the iPad's SIGTRAP of 18 Nov.
 
-**Functionality**
-17. Long-open items from the catalog:
-    - record-level backup and restore;
-    - whole-library cross-device sync and its two-device acceptance;
-    - widgets, CarPlay and Live Activity in the signed build (personal sideload keeps every capability);
-    - search parity;
-    - the old catalogue-transaction stash (`stash@{0}`): decide whether anything in it is still needed, then
-      record the decision.
+**A5. The stall log is mostly false.** 160 lines on the iPad say the screen "stopped responding" for up to about
+30 minutes while the app was not in front; that looks like time iOS had it suspended. A likely cause is that
+`MainThreadWatch.start()` treats a background launch as active. The noise hides real stalls: 4–30 s on Compare Models
+in the foreground on the iPhone, and two notes that the app closed during a stall on Home. Fix the log, then the stalls.
 
-    Pick by value to him; say what you did not get to.
-18. The lab surfaces (Compare Models, The PodSkipper Test, the MLX, Core AI and CPU model libraries) dominate
-    Settings, while the Reader is now the finder. Propose a decluttered structure, for example an "Experiments"
-    area. **Do not remove or hide anything until I say so** (Pass 70: every feature stays).
+**A6. Background App Refresh is off on both devices**, and only Diagnostics says so. Add a short, dismissible notice
+with a Settings link where it matters.
 
-**Repo and docs hygiene**
-19. `build/` takes 51 GB on the internal disk (25 GiB free). Move cold pass folders, old `.xcresult`s and screenshot
-    sets to the T9, following the SSD layout memory (symlinks), and check the T9 is mounted first. Never move
-    anything the Reader jobs use (p90, p91, p92) or anything in progress.
-20. Trim `STATE.md` (439 lines) to what is current and move history into HANDOFF.
-    - Archive the stale plan docs (`claude/OPUS-5.5-PLAN.md`, `claude/PASS90-PROMPT.md`).
-    - Refresh FINISH-PLAN's status table, which stops at Pass 68.
-    - Decide what to do with the untracked `.research/` notes (September–October).
-21. The repo pack is 761 MB because each Reader's weights were committed directly. Do not rewrite history. For
-    future weights, propose a pinned download (as for `ReaderT400.aar`) or LFS. That choice is mine.
+**A7. Swift concurrency checking is `minimal`** in Swift 5 mode, with 56 `nonisolated(unsafe)`, 35
+`@unchecked Sendable` and 98 `Task.detached`. Move the app target to targeted, then complete checking, and fix the real
+races you find. Leave packages alone.
+
+**A8. Silent failures.** App code has 776 `try?`. Library saves were already fixed, so audit only those that can lose
+user data, hide a failed delete or migration, or leave a model half-installed. Also turn the 16 `try! Regex` into
+compiled-once patterns. In detector files, prove the output is identical.
+
+### B. Performance and battery
+
+**B1. Disk writes:** 0.8–3.3 GB a day on the iPhone, and up to 2 GB a day on the iPad with zero foreground time. Two
+1 GB write reports (Pass 87 traced the iPhone's to sync re-applying found ads). One 17 GB report came from Apple's
+Core AI compiler preparing a model. Find the writers, set a budget per episode and per idle hour, and meet it.
+
+**B2. Sync repeats itself:** "received 24, sent 0 (ads found on another device)" appears 120 times in the iPhone log.
+Pass 87 changed this. Prove it with a two-store test, and check the 60-second poll in `CloudSync.relayWhileActive`.
+
+**B3. Memory:** iOS closed the app in the background up to 8 times a day on both devices. iPhone peaks reached
+4.85 GB. Measure the peak for each stage and lower it. Fewer kills also means fewer cold launches (A1).
+
+**B4. CPU:** 15 iPhone reports of about 90 s of CPU in 2–3 minutes, mostly the Reader's matrix maths. Confirm
+`ReaderPacing` prevents them, using a long read in the background.
+
+**B5. Scrolling and hangs:** scroll hitching reached 51 ms/s on 9 Dec and 34 ms/s on 7 Dec, against 1–3 ms/s on most
+other days. Hangs reached 1.3 s. Find what was running, and profile Home, Library, a long show page and Up Next on a
+large library while work runs.
+
+**B6. Idle wake-ups:** 97 `Task.sleep` sites plus polling loops, and always-on animation (the 30 Hz marquee, the 12 Hz
+artwork drift, several 1 Hz timers). Prove each stops when hidden, in the background, in Low Power Mode and with Reduce
+Motion. Playback ticks should redraw only what shows the time.
+
+**B7. Launch is already good** (setup about 0.2 s, first screen 0.2–0.4 s on the iPad). Add a check that keeps it there.
+
+### C. Look and feel
+
+**C1.** The last full screenshot tour was on 27.2 (Pass 70). Do one on the 27.3 iPhone and iPad simulators and the Mac
+build: light, dark, largest text, Reduce Motion, Increase Contrast, landscape. Compare with the Apple references, run
+the accessibility audit per screen, and fix every clipped, misaligned, dead-end or off-reference screen.
+
+**C2.** Seen in the 14 Dec screenshots: Downloads & Storage has a large empty band above "Download Options" and mixes
+rows with and without icons; Automatic Download Options has a dense explanatory paragraph; the "Choose Shows…" title
+keeps the ellipsis that belongs only on the button.
+
+**C3.** Known gaps: Search's Top Results and Episodes sections differ from Apple's (X48-05), the transcript layout, the
+iPad layout (simulator only so far), and the Mac app (only ever checked with the demo library; try a copied real one).
+
+**C4.** Read every user-facing string once: plain, short, no jargon.
+
+**C5.** `testEpisodePage` has failed after its first screen since Pass 70. Fix or replace it.
+
+### D. Functionality
+
+**D1.** Long-open requests: record-level backup and restore, whole-library sync between devices, search parity, and
+widgets, CarPlay and Live Activity in the signed build. Pick by value to me and say what you left.
+
+**D2.** Make one Diagnostics export answer everything: per-day exits, crashes, hangs, hitches, CPU, writes, memory peak,
+background windows (opened, started, finished, why not) and sync re-applies, plus the exact build. Keep enough history.
+
+**D3.** Model labs and tests crowd Settings although the Reader is now the finder. Propose a tidier structure with
+screenshots. **Don't hide, move or remove a feature until I approve it.**
+
+**D4.** Decide whether anything in `stash@{0}` (catalogue transactions) is still needed and record why. Don't drop it.
+
+### E. Housekeeping
+
+**E1.** `build/` takes 50 GB and the internal disk has 24 GB free. Move cold pass folders, old result bundles and
+screenshot sets to the T9 (check it is mounted; follow the ssd-storage-layout memory). Nothing the Reader jobs use.
+
+**E2.** Trim `STATE.md` (over 430 lines) into HANDOFF, refresh FINISH-PLAN's status table (it stops at Pass 68), and
+archive `claude/OPUS-5.5-PLAN.md` and `claude/PASS90-PROMPT.md`. Leave the untracked `.research/` note alone.
 
 ## How to work
 
-1. **Baseline and audit first.** Write `build/p93/AUDIT.md`: each finding with evidence (file:line, measurement,
-   log), user impact, risk and the fix you would make, ranked by impact per unit of effort. Measure before you
-   change anything: unit and UI tests, launch, main-thread stalls in a scripted tour, memory peak and disk writes
-   per processed episode, idle CPU wakeups (the Mac build: `top -stats pid,cpu,idlew`), and screenshot defects.
-2. **Then batches.** Each batch is one coherent theme:
-   - tests that fail before the fix and pass after;
-   - the full unit suite green;
-   - the affected UI tests on iPhone and iPad;
-   - the device build;
-   - the Mac build where the change touches shared UI;
-   - before and after numbers;
-   - the code commit pushed alone, then docs.
+1. **Baseline first.** Record unit and UI results, launch, stalls, hitches, memory peak, writes per episode and idle
+   wake-ups. Write `build/p93/AUDIT.md`: each finding with evidence, effect on me, risk and planned fix, ranked by
+   benefit for effort. Add what this survey missed. Keep this step short; A1 and A2 don't need to wait for it.
+2. **Then batches, one theme each.** Suggested order: A1–A2, then A3–A6, B, C, A7–A8, D, E. Reorder if the audit says so.
+3. **Each batch is done when** its new tests failed before and pass now, the full unit suite is green, the affected UI
+   tests pass on iPhone and iPad, the device build passes, the Mac build passes if shared UI changed, and the before and
+   after numbers are written down.
+4. **Push each finished batch without asking:** the code commit alone first (it builds the IPA), then the docs with
+   `[skip ci]`, each with `~/Developer/pk-tools/gitauth.sh push ORIGIN "${SHA}:refs/heads/main"` (capital ORIGIN).
+   Check that the GitHub build succeeded.
+5. Migrations only add, and are tested on a copied library. Never touch my devices, their data or the signing identity.
+6. Say what is proven where: compiled, tested, seen in the simulator, or confirmed on a device.
+7. After each batch, update the catalog (Pass 93 overlay), HANDOFF (§1z31) and STATE.
 
-   Suggested order: (1) correctness (the anchor bug, hermetic tests, the UI test), (2) battery, disk writes and
-   memory, (3) the concurrency hardening, (4) the visual tour and its fixes, (5) functionality, (6) hygiene. Reorder
-   if the audit says so, and write why.
-3. Use migrations that only add (versioned, with defaults) and test them on a disposable copy of a library. Never
-   touch my phone, its app data or the signing identity.
-4. No small-batch measuring. Run the whole suite or the whole tour, detached, and watch it with `Monitor`.
-5. At the end, prepare **one** phone pass:
-   - one IPA (the GitHub run green);
-   - `PHONE-CHECKLIST.md` rewritten to cover only what changed and what needs hardware, including B16 for the
-     larger reader with the learner fix;
-   - the exact Diagnostics export you need back.
-6. After each batch, update the catalog (a Pass 93 overlay) and HANDOFF (§1z31), and keep STATE short.
+**Tools.** Simulators: iPhone 16 Pro `4244A908-1D13-466F-98A0-ECD414C93650`, iPad Pro 11-inch (M4)
+`A64F7C4E-3141-46D5-B0F3-53075815313B`. Pass `IPHONEOS_DEPLOYMENT_TARGET=27.0` to every `xcodebuild`.
+`build/p93/unit-full.sh` runs the whole suite (21 Dec: 834 tests, 3 skipped, the 2 failures in A2, about 7 minutes).
+Also `Scripts/uitest.sh <Test> <tag> <sim>`, `Scripts/device-build.sh`, `Scripts/mac-build.sh [--run]`, and
+`xcrun xctrace` for profiling. Detach long runs with `Tools/ReaderData/detach.py` and watch them with `Monitor`.
+`gh` is not installed.
 
 ## Budget
 
-Pro plan. On 21 Dec the weekly limit was 8 % used, resetting 28 Dec 02:00 UTC. The Reader program needs budget on
-26–27 Dec (judging regions and two pre-registered decisions). Stop starting new batches once weekly use passes
-about 65 %. Finish the batch in hand, push it, and leave a precise next-session prompt in `build/p93/NEXT.md`.
+Pro plan: 9 % of the week was used on 21 Dec, and it resets 28 Dec 02:00 UTC. The Reader needs room on 26–27 Dec, so
+start no new batch once weekly use passes 65 %. Finish and push the batch in hand, then write `build/p93/NEXT.md`.
 
-## What only I can do (ask only these)
+## What only I can do
 
-- Phone and iPad checks, and Diagnostics exports. If my newest export (in iCloud Drive › Downloads,
-  `PodSkipper-diagnostics-*.json`) is newer than 14 Dec, use it first.
-- Hiding, removing or restructuring features (item 18), App Store questions, history rewrites (item 21).
+- Phone and iPad checks and a new Diagnostics export. Look first in iCloud Drive › Downloads for a
+  `PodSkipper-diagnostics-*.json` newer than 14 Dec.
+- Approving any feature that would be hidden, moved or removed (D3).
+- App Store questions, rewriting git history, or anything irreversible.
+
+Collect phone checks into **one** pass at the end: one IPA, `PHONE-CHECKLIST.md` cut to what changed or needs hardware
+(including B16 with the A2 fix), and one export to send back.
 
 ## Done means
 
-Every audit finding is either fixed with evidence, or written down with the reason it was left. The unit and UI
-suites are green and hermetic on 27.3, and the device and Mac builds pass. There is a screenshot set with no open
-defects. Before and after numbers exist for launch, stalls, memory, disk writes and idle wakeups. The IPA is built
-and the phone checklist is ready for me. STATE, HANDOFF and the catalog are current. The Reader program is
-untouched. Do not call the product complete while the phone gates stay open.
+Every finding is fixed with evidence or written down with the reason it was left. Unit and UI tests are green on 27.3
+and don't depend on leftovers in the simulator. Device and Mac builds pass. The screenshot set has no open defects.
+Before and after numbers exist for background windows that do work, stalls, hitches, memory, writes and idle wake-ups.
+The IPA is built and the phone checklist is ready. The Reader program is untouched. Don't call the product complete
+while phone checks are open.

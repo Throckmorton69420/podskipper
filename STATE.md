@@ -26,12 +26,13 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
-## Pass 93 prep (21 Dec) — whole-app pass prompt while Kaggle waits ([PASS93-PROMPT](claude/PASS93-PROMPT.md))
-- `kaggle quota` 21 Dec 18:00 UTC: A 0.19 h, B 0.15 h, C 0.16 h GPU left until Sat 26 Dec 00:00 UTC (TPU 20 h listed
-  but unusable through the API: memory kaggle-tpu-quota). Reader jobs healthy and unattended (driver, supervisor, saturday.sh).
-- Survey for the app pass: on-device learner loses its anchor set when the larger reader is installed (ensemble
-  [S3b, T400] vs anchor stamp [S3b]). Unit baseline at HEAD (27.3 iPhone sim): 834 tests, 3 skipped, 2 failed — both
-  anchor tests, tripped by a ReaderT400 left in the shared simulator container (`build/p93/unit-full.log`). Other findings (phone exits/writes before Pass 87, concurrency mode, 51 GB build/) in the prompt.
+## Pass 93 prep (21 Dec) — whole-app pass while Kaggle waits ([PASS93-PROMPT](claude/PASS93-PROMPT.md))
+- `kaggle quota` 21 Dec 21:30 UTC: A 0.19 h, B 0.15 h, C 0.16 h GPU left until Sat 26 Dec 00:00 UTC (the 20 h of TPU
+  listed can't be used through the API). Reader jobs alive: driver 3358, supervisor 2147, saturday.sh 27017.
+- **Top finding (not fixed):** background windows that cold-launch the app mostly do nothing (iPad log: 112 of 124). The
+  library is handed to the pipeline only by the first screen's `.task`, after the window's handler has already returned.
+- **Second (not fixed):** the on-device learner loses its anchor check once the larger reader is installed. Same cause
+  as the only 2 unit failures at HEAD (834 tests, 3 skipped; `build/p93/unit-full.log`).
 
 ## Pass 92 (20 Dec 23:25) — GPU week spent; Bonsai out; fusion unresolved; boundary stage dropped; rematch staged ([PLAN](build/p91/PLAN.md) "Pass 92")
 - Kaggle: A/B/C at 29/30 GPU h until **Sat 26 Dec 00:00 UTC**; students (≈ 7/11/7 h left, checkpoints saved) resume
