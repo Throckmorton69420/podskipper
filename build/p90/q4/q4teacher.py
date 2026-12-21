@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, "Scripts"))
 import distill_reader as D  # noqa: E402
 
 SUBSET = os.path.join(ROOT, "build", "p90", "p7", "subset.json")
-NAME = "q4-35b"
+NAME = os.environ.get("Q4_NAME", "q4-35b")   # Pass 92: Q4_NAME=q4think for the thinking-on rematch
 WINDOW, OVERLAP, MAX_TOKENS = 400, 20, 2048
 
 
@@ -57,7 +57,7 @@ def collect(results):
         by.setdefault(guid, []).append(((int(a), int(b)), text))
     out = os.path.join(ROOT, "build", "p90", "p7", "reads", NAME); os.makedirs(out, exist_ok=True)
     ident = {"teacher": NAME, "model": "unsloth/Qwen4-35B-A3B-GGUF UD-Q4_K_XL", "variant": "why-first",
-             "window": WINDOW, "overlap": OVERLAP, "engine": "llama.cpp"}
+             "window": WINDOW, "overlap": OVERLAP, "engine": "llama.cpp", "thinking": NAME == "q4think"}
     json.dump(ident, open(os.path.join(out, "teacher.json"), "w"), indent=1)
     eps = {e["guid"]: (i, e) for i, e in enumerate(episodes())}; missing = 0
     for guid, (i, e) in eps.items():

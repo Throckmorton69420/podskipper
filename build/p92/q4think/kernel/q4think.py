@@ -15,10 +15,16 @@ def log(*a): print(time.strftime("%H:%M:%S"), f"+{mins():.1f}m", *a, flush=True)
 log(subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv"], capture_output=True, text=True).stdout)
 
 # 1. llama-server: a prebuilt tarball among the inputs, else build it and save one for later sessions
-pre = sorted(glob.glob("/kaggle/input/**/llama-*-sm75.tgz", recursive=True))
-if pre:
-    with tarfile.open(pre[0]) as tf: tf.extractall("/")
-    log("prebuilt llama-server from", pre[0])
+# (shipped as .tar.bin so Kaggle's uploader leaves it packed; if a dataset unpacked it anyway, copy the files back)
+pre = sorted(glob.glob("/kaggle/input/**/llama-*-sm75.tgz", recursive=True) + glob.glob("/kaggle/input/**/llama-*-sm75.tar.bin", recursive=True))
+unpacked = sorted(glob.glob("/kaggle/input/**/bin/llama-server", recursive=True))
+if pre or unpacked:
+    if pre:
+        with tarfile.open(pre[0]) as tf: tf.extractall("/")
+    else:
+        import shutil; shutil.copytree(os.path.dirname(unpacked[0]), BIN, dirs_exist_ok=True)
+    for f in glob.glob(f"{BIN}/*"): os.chmod(f, 0o755)
+    log("prebuilt llama-server from", (pre or unpacked)[0])
 else:
     subprocess.run(t + ["setup", "--tag", job["tag"]], check=True); log("built")
     with tarfile.open(f"{W}/llama-{job['tag']}-sm75.tgz", "w:gz") as tf: tf.add(BIN)
