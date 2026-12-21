@@ -262,7 +262,7 @@ enum VideoSourceResolver {
     static func hostStream(in html: String) -> URL? {
         let text = html.replacingOccurrences(of: "\\u002F", with: "/").replacingOccurrences(of: "\\/", with: "/")
         let pattern = #"https://[A-Za-z0-9.\-]+/[^"'\s<>\\]+\.m3u8[^"'\s<>\\]*"#
-        for match in text.matches(of: try! Regex(pattern)) {
+        for match in text.matches(of: CompiledPattern.of(pattern)) {
             let raw = String(text[match.range]).replacingOccurrences(of: "&amp;", with: "&")
             guard let url = URL(string: raw), let host = url.host?.lowercased() else { continue }
             if host.hasSuffix("apple.com") || host.hasSuffix("itunes.com") || host.hasSuffix("mzstatic.com") { continue }

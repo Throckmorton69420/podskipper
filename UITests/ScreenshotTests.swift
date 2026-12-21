@@ -79,6 +79,7 @@ final class ScreenshotTests: XCTestCase {
         // its text size, so the card is given less room instead (the same
         // situation as his 5 Oct screenshot: a popover shorter than its card).
         if name.contains("testInfoCardScrolls") { app.launchArguments += ["-UITestShortInfoCard"] }
+        if name.contains("RefreshNotice") { app.launchArguments += ["-RefreshOffDemo", "-refreshNoticeDismissed", "NO"] }
         if name.contains("testAccessible") {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -5636,13 +5637,15 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(open("Downloaded"), "open Downloaded")
         let list = app.descendants(matching: .any).matching(identifier: "collection.Downloaded").firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 5))
-        let before = list.cells.count
-        XCTAssertGreaterThan(before, 0, "demo library has downloads")
+        XCTAssertGreaterThan(list.cells.count, 0, "demo library has downloads")
+        // By name: the list counts only the rows it has loaded, and another one slides in.
+        let removed = list.cells.element(boundBy: 0).buttons["EpisodeMeta-EpisodeTitle"].firstMatch.label
+        XCTAssertFalse(removed.isEmpty)
         list.cells.element(boundBy: 0).press(forDuration: 1.0)
         let remove = app.buttons["Remove Download"].firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 3), "row menu offers Remove Download")
         remove.tap()
-        let gone = NSPredicate { _, _ in list.cells.count == before - 1 }
+        let gone = NSPredicate { _, _ in !list.buttons.matching(NSPredicate(format: "label == %@", removed)).firstMatch.exists }
         wait(for: [XCTNSPredicateExpectation(predicate: gone, object: nil)], timeout: 5)
         capture("p40-downloaded-after-remove")
         back(); settle(timeout: 1)
@@ -5651,10 +5654,13 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(open("Latest Episodes"), "open Latest Episodes")
         let latest = app.descendants(matching: .any).matching(identifier: "collection.Latest Episodes").firstMatch
         XCTAssertTrue(latest.waitForExistence(timeout: 5))
+        // Play Next is in the row's menu (the swipe marks it played, as Apple's does); one already in Up Next is taken out first.
         let first = latest.cells.element(boundBy: 0)
         let title = first.buttons.element(boundBy: 0).label
-        first.swipeRight()
+        first.press(forDuration: 1.0)
         let playNext = app.buttons["Play Next"].firstMatch
+        let takeOut = app.buttons["Remove from Up Next"].firstMatch
+        if takeOut.waitForExistence(timeout: 2) { takeOut.tap(); settle(timeout: 1); first.press(forDuration: 1.0) }
         XCTAssertTrue(playNext.waitForExistence(timeout: 3))
         playNext.tap(); settle(timeout: 1)
         XCTAssertTrue(tapTab("Up Next"))
@@ -5663,9 +5669,11 @@ final class ScreenshotTests: XCTestCase {
         let queued = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", String(words.prefix(24)))).firstMatch
         XCTAssertTrue(queued.waitForExistence(timeout: 5), "\(words) is in Up Next")
         capture("p40-upnext-after-play-next")
+        expandTabBar(for: "New")   // scrolling Home to Up Next shrinks the bar
         XCTAssertTrue(tapTab("New"))
         settle(timeout: 3)
         capture("p40-new")
+        expandTabBar(for: "Library")
         XCTAssertTrue(tapTab("Library"))
         settle(timeout: 1)
         XCTAssertFalse(app.staticTexts["Start Your Library"].exists)
@@ -6822,11 +6830,45 @@ final class ScreenshotTests: XCTestCase {
     /// Home first (Continue Playing, New Episodes, Up Next), Up Next one tap
     /// away, "Automatic Download Options" in Settings, and a station's
     /// "Choose Shows…" page. Screens in the test's attachments.
+    /// Pass 93, A6: Home says Background App Refresh is off, once; Settings keeps saying it.
+    func testPass93RefreshNotice() throws { try refreshNotice(tag: "p93-refresh") }
+    func testAccessiblePass93RefreshNotice() throws { try refreshNotice(tag: "p93-refresh-ax") }
+
+    private func refreshNotice(tag: String) throws {
+        dismissOnboarding()
+        settle(timeout: 3)
+        XCTAssertTrue(tapTab("Home"), "No Home tab.")
+        let close = app.buttons["home.refreshNotice.dismiss"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "Home doesn't say Background App Refresh is off.")
+        XCTAssertTrue(app.buttons["home.refreshNotice.settings"].firstMatch.exists)
+        XCTAssertGreaterThanOrEqual(close.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 43.5)
+        capture(tag + "-home")
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped]) { issue in
+            // Only this notice is under test here; the whole-app audit has its own test.
+            !(issue.element?.identifier.hasPrefix("home.refreshNotice") ?? false)
+        }
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "It stayed after Dismiss.")
+        settle(timeout: 1); capture(tag + "-dismissed")
+        expandTabBar(for: "Settings")
+        XCTAssertTrue(tapTab("Settings"))
+        settle(timeout: 2)
+        _ = openSettingsGroup("adSkipping")
+        let row = app.buttons["settings.backgroundRefresh"].firstMatch
+        // 16 slow swipes did not reach it at the largest text size on an iPhone (21 Dec).
+        for _ in 0..<50 where !row.exists { app.swipeUp(velocity: 900); settle(timeout: 0.3) }
+        XCTAssertTrue(row.exists, "Settings doesn't say it's off.")
+        capture(tag + "-settings")
+    }
+
     func testPass58Home() throws {
         app.launch()
         dismissOnboarding()
         settle(timeout: 3)
-        XCTAssertTrue(app.tabBars.buttons["Home"].firstMatch.waitForExistence(timeout: 5), "No Home tab.")
+        // An iPad's tabs aren't in a tab bar element (iPadOS 27).
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        XCTAssertTrue((pad ? app.buttons["Home"] : app.tabBars.buttons["Home"]).firstMatch.waitForExistence(timeout: 5), "No Home tab.")
         XCTAssertFalse(app.tabBars.buttons["Up Next"].firstMatch.exists, "Up Next is still a tab.")
         _ = tapTab("Home"); settle(timeout: 3)
         // The demo library has unplayed episodes and started ones.
@@ -6867,8 +6909,8 @@ final class ScreenshotTests: XCTestCase {
                     XCTAssertTrue(seen, "No Choose Shows… row in the station editor.")
                     if seen {
                         _ = tapCentre(of: choose); settle(timeout: 2)
-                        XCTAssertTrue(app.navigationBars["Choose Shows…"].firstMatch.waitForExistence(timeout: 4)
-                                      || app.staticTexts["Choose Shows…"].firstMatch.exists)
+                        XCTAssertTrue(app.navigationBars["Choose Shows"].firstMatch.waitForExistence(timeout: 4)
+                                      || app.staticTexts["Choose Shows"].firstMatch.exists)
                         capture("p58-choose-shows")
                     }
                 }

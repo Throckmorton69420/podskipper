@@ -82,7 +82,7 @@ final class Pass58ShowSoundTests: XCTestCase {
         let a = SoundOutput(uid: "", name: "Kitchen", kind: "AirPlay")
         XCTAssertTrue(a.matches(SoundOutput(uid: "", name: "Kitchen", kind: "AirPlay")))
         XCTAssertFalse(a.matches(SoundOutput(uid: "", name: "Kitchen", kind: "BluetoothA2DPOutput")))
-        XCTAssertEqual(SoundOutput(uid: "x", name: "Speaker", kind: "Speaker").displayName, "iPhone Speaker")
+        XCTAssertEqual(SoundOutput(uid: "x", name: "Speaker", kind: "Speaker").displayName, "\(Diagnostics.deviceName) Speaker")
     }
 
     func testUseMyDefaultClearsTheChoiceAndUndoPutsItBack() throws {

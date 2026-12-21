@@ -7,8 +7,8 @@ import AVFoundation
 ///
 /// 29 Sep: iOS kept ending the background window part way through a long
 /// episode (nine attempts, each ~4.5 minutes), and each attempt began again
-/// at zero, so the episode never finished. A checkpoint is written at least
-/// every minute of audio and when the job is cancelled; the next call with
+/// at zero, so the episode never finished. A checkpoint is written while it
+/// works (`CheckpointPace`) and when the job is cancelled; the next call with
 /// the same key starts from a little before where it got to.
 struct TranscriptCheckpoint: Codable {
     struct Line: Codable {
@@ -110,29 +110,46 @@ enum TranscriptCheckpointStore {
 
 // MARK: - Resumable transcription
 
+/// When a transcription saves its place. Pass 93, B1: it was every minute of audio, which a fast device gets through in a second
+/// or two, and each save writes the whole transcript so far: over 200 MB for a three-hour episode. Now it also waits
+/// `rest` seconds of real time, so a sudden end loses at most that much work (an ordinary stop saves on its way out).
+struct CheckpointPace {
+    static let audio: Double = 60
+    static let rest: TimeInterval = 20
+    private var savedTo: Double
+    private var savedAt: Date
+
+    init(reached: Double, now: Date = .now) { savedTo = reached; savedAt = now }
+
+    func isDue(reached: Double, now: Date) -> Bool {
+        reached - savedTo >= Self.audio && now.timeIntervalSince(savedAt) >= Self.rest
+    }
+
+    mutating func saved(reached: Double, now: Date) { savedTo = reached; savedAt = now }
+}
+
 /// Everything transcribed so far, shared between the task collecting results
 /// and the cancellation handler, which has to save it without awaiting.
 private final class ResumeBox: @unchecked Sendable {
     private let lock = NSLock()
     private var kept: [TranscriptSegment]
     private var fresh: [TranscriptSegment] = []
-    private var lastSaved: Double
+    private var pace: CheckpointPace
 
     init(kept: [TranscriptSegment], reached: Double) {
         self.kept = kept
-        self.lastSaved = reached
+        pace = CheckpointPace(reached: reached)
     }
 
     /// Adds a line, dropping one that repeats what the saved lines already
     /// cover (the few seconds transcribed twice around the resume point).
-    /// Returns true when another minute of audio has passed since the last
-    /// save.
+    /// Returns true when it's time to save again.
     func add(_ segment: TranscriptSegment) -> Bool {
         lock.withLock {
             let coveredTo = kept.last?.end ?? 0
             if !kept.isEmpty, segment.start < coveredTo - 0.25 { return false }
             fresh.append(segment)
-            return segment.end - lastSaved >= 60
+            return pace.isDue(reached: segment.end, now: .now)
         }
     }
 
@@ -144,7 +161,7 @@ private final class ResumeBox: @unchecked Sendable {
                 TranscriptCheckpoint.Line(text: $0.text, start: $0.start, end: $0.end, words: $0.words)
             }
             let reached = lines.map(\.end).max() ?? 0
-            lastSaved = reached
+            pace.saved(reached: reached, now: .now)
             return TranscriptCheckpoint(key: key,
                                         filePath: TranscriptCheckpointStore.relativePath(file),
                                         fileSize: size, savedAt: .now, reached: reached, lines: lines)
@@ -260,7 +277,7 @@ extension TranscriptionService {
     /// Like `transcribe(fileURL:)`, but survives being stopped part way.
     ///
     /// Saves what it has transcribed to a small checkpoint (Application
-    /// Support/TranscriptCheckpoints) at least every minute of audio, and
+    /// Support/TranscriptCheckpoints) as `CheckpointPace` says, and
     /// when cancelled or when it fails. Called again with the same
     /// `checkpointKey` (the episode's guid is the natural key), it keeps the
     /// saved lines and transcribes only from about 5 seconds before where

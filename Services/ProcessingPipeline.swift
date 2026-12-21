@@ -374,6 +374,24 @@ final class ProcessingPipeline {
     private var modelContext: ModelContext?
     private var settings: AppSettings?
 
+    /// Pass 93: gets the library ready when background work starts before the first screen has (`LaunchSetup`).
+    /// Returns nil once it is, else why it isn't. Set by the app at launch.
+    @ObservationIgnored var prepareLibrary: (@MainActor () async -> String?)?
+    /// Where each background window is recorded; tests use their own.
+    @ObservationIgnored var windowLog: BackgroundWindowLog = .shared
+    /// What has been done since launch, and the episodes worked on in the open window.
+    @ObservationIgnored private var tally = BackgroundWindow.Work()
+    @ObservationIgnored private var touched = Set<String>()
+    @ObservationIgnored private var openWindow: (id: UUID, before: BackgroundWindow.Work, charging: Bool)?
+
+    /// Nil when there is a library to work on, else why not. Everything that can run before the first screen asks this.
+    private func libraryProblem() async -> String? {
+        if modelContext != nil { return nil }
+        guard let prepareLibrary else { return "the library wasn’t set up" }
+        if let problem = await prepareLibrary() { return problem }
+        return modelContext == nil ? "the library wasn’t set up" : nil
+    }
+
     /// Held for the length of a job so iOS doesn't suspend the app the moment
     /// it is backgrounded. Without this, minimising the app mid-transcription
     /// froze the progress bar until you came back — the work had simply been
@@ -803,12 +821,13 @@ final class ProcessingPipeline {
     /// The job itself, run in its own task so it can be cancelled.
     private func run(_ episode: Episode, origin: Origin, token: UUID) async {
         guard let context = modelContext, let settings else { endJob(token); return }
+        touched.insert(episode.guid)
         defer { endJob(token) }
         if let worker {
             do {
                 try await worker(episode, token)
                 try Task.checkCancellation()
-                jobs.finish(episode.guid, id: token, status: .completed)
+                if jobs.finish(episode.guid, id: token, status: .completed) { tally.finished += 1 }
             } catch is CancellationError {
                 jobs.finish(episode.guid, id: token, status: .interrupted, reason: "Work was interrupted")
             } catch {
@@ -899,7 +918,13 @@ final class ProcessingPipeline {
             // Audio MP3s only: the original download, not an extracted track.
             // Everything below that needs no model may already have been done
             // while the previous job waited on the model (pass 20).
-            let ready = prepared.removeValue(forKey: episode.guid)
+            // Pass 93: or by an earlier window that iOS cut short (`StageResults`).
+            let kept = StageResults.load(episode.guid, audio: mediaURL)
+            var ready = prepared.removeValue(forKey: episode.guid)
+            if let kept, ready?.adFree == nil || ready?.produced == nil {
+                ready = Prepared(inserted: kept.adFree?.inserted ?? [], produced: kept.produced ?? ready?.produced,
+                                 adFree: kept.adFree ?? ready?.adFree)
+            }
             let adFreeJob: Task<AdFreeCopy.Outcome, Never>? = settings.useAdFreeCopy && !episode.isVideo && ready?.adFree == nil
                 ? Task { [enclosure = episode.audioURL, feed = episode.podcast?.feedURL ?? "",
                           show = episode.podcast?.title ?? "", title = episode.title] in
@@ -918,7 +943,9 @@ final class ProcessingPipeline {
             let showKey = episode.podcast?.feedURL ?? episode.podcast?.title ?? ""
             let printJob: Task<[AdPrints.Produced], Never>? = ready?.produced != nil ? nil : Task.detached(priority: .utility) {
                 [guid = episode.guid, fileURL] in
-                Self.repeatedAudio(fileURL: fileURL, showKey: showKey, guid: guid)
+                let found = Self.repeatedAudio(fileURL: fileURL, showKey: showKey, guid: guid)
+                if !Task.isCancelled { StageResults.keep(guid, audio: mediaURL) { $0.produced = found } }
+                return found
             }
             defer { printJob?.cancel() }
             if let printJob { registerCleanup(Task { _ = await printJob.value }) }
@@ -1063,6 +1090,7 @@ final class ProcessingPipeline {
                     BackgroundLog.shared.note("Ad-free comparison took over 2 min; carried on without it")
                 }
                 try Task.checkCancellation()
+                StageResults.keep(episode.guid, audio: mediaURL) { $0.adFree = outcome }
                 adFree = outcome
                 inserted = AdFreeCopy.trustedInserted(outcome.inserted, policyVersion: outcome.policyVersion,
                                                        duration: episode.audioFileLength > 0 ? episode.audioFileLength : episode.duration)
@@ -1101,13 +1129,14 @@ final class ProcessingPipeline {
 
         } catch let error where error is CancellationError || Task.isCancelled {
             guard jobToken == token else { return }
+            let stoppedAt = "\(stage.label) \(Int(stageFraction * 100))%"
             jobs.finish(episode.guid, id: token, status: .interrupted, reason: "Work was interrupted; completed stages are kept")
             // Stepped aside for a job someone asked for, or paused. Not a
             // failure: the transcript, if it got that far, is already saved,
             // and so are the answers; both are reused.
             episode.processingState = .notStarted
             context.saveOrReport()
-            BackgroundLog.shared.note("Stopped part way (kept for next time): \(episode.title)")
+            BackgroundLog.shared.note("Stopped part way at \(stoppedAt) (kept for next time): \(episode.title)")
         } catch {
             guard jobToken == token else { return }
             // Away from the app, an error is iOS's doing more often than the
@@ -1161,7 +1190,9 @@ final class ProcessingPipeline {
                           transcribe: Double?, analyze: Double?, detect: Double,
                           thermalAtStart: String, adFree: AdFreeCopy.Outcome?, context: ModelContext) {
         guard jobs.finish(episode.guid, id: jobToken, status: .completed) else { return }
+        tally.finished += 1
         setUnfinished(episode.guid, false)
+        StageResults.remove(episode.guid)
         awayRetries[episode.guid] = nil
         if origin == .user { ProcessingActivityController.shared.noteFinished(episode) }
         Self.learnPrints(from: episode)
@@ -2826,6 +2857,7 @@ final class ProcessingPipeline {
                                                                    produced: episode.producedSpans,
                                                                    context: context, settings: settings, quiet: true,
                                                                    finder: .readerOnly)
+                        self.tally.relabelled += 1
                         let battery = UIDevice.current.batteryState
                         TimingLog.shared.record(ProcessingTiming(
                             date: .now, show: episode.podcast?.title ?? "", episode: episode.title,
@@ -3238,7 +3270,7 @@ final class ProcessingPipeline {
             BackgroundLog.shared.note("Stop: the step didn't end by itself within 4 s; let go of it")
             self.endJob(token, abandoned: true)
             if episode.processingState != .ready { episode.processingState = .notStarted }
-            try? self.modelContext?.save()
+            self.modelContext?.saveOrReport()
         }
     }
 
@@ -3276,7 +3308,7 @@ final class ProcessingPipeline {
             BackgroundLog.shared.note("Pause: the step didn't end by itself within 4 s; let go of it")
             self.endJob(token, abandoned: true)
             if episode.processingState != .ready { episode.processingState = .notStarted }
-            try? self.modelContext?.save()
+            self.modelContext?.saveOrReport()
         }
     }
 
@@ -3605,9 +3637,14 @@ final class ProcessingPipeline {
         if let running = allFeedsRefresh { return await running.value }
         let task = Task { @MainActor in await self.refreshFeeds(nil, queueNewEpisodes: queueNewEpisodes) }
         allFeedsRefresh = task
+        let before = tally.showsChecked
         let added = await task.value
         allFeedsRefresh = nil
-        UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: Self.lastRefreshKey)
+        // Pass 93: only when a feed really was read (or there are none to read). It used to be stamped after a check
+        // that had no library or no connection, and the next one was then skipped as recent.
+        if tally.showsChecked > before || (try? modelContext?.fetchCount(FetchDescriptor<Podcast>())) == 0 {
+            UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: Self.lastRefreshKey)
+        }
         return added
     }
 
@@ -3628,7 +3665,20 @@ final class ProcessingPipeline {
 
     /// For the background tasks, which have no view to read settings from.
     func refreshFeedsInBackground() async {
+        guard await libraryProblem() == nil, !Task.isCancelled else { return }
         await refreshAllFeeds(queueNewEpisodes: settings?.autoQueueNewEpisodes ?? false)
+    }
+
+    /// The system's feed check (the `refresh` background task), recorded like a processing window.
+    func refreshWindow() async {
+        begin(.refresh)
+        let problem = await libraryProblem()
+        if problem == nil, !Task.isCancelled {
+            await refreshAllFeeds(queueNewEpisodes: settings?.autoQueueNewEpisodes ?? false)
+        }
+        guard !Task.isCancelled else { return }
+        endWindow(problem == nil ? .finished : .notReady,
+                  reason: problem ?? (NetworkStatus.shared.isOffline ? "no connection" : "no show answered"))
     }
 
     /// Opening the app checks for new episodes when it has been a while.
@@ -3695,6 +3745,8 @@ final class ProcessingPipeline {
                 if let feed {
                     let result = await LibraryIndexStatus.shared.merge(feed, into: id)
                     freshIDs += result.freshIDs
+                    tally.showsChecked += 1
+                    tally.newEpisodes += result.freshIDs.count
                 }
                 if only != nil {
                     // One show pulled down: its catalog now.
@@ -3870,16 +3922,32 @@ final class ProcessingPipeline {
             sortBy: [SortDescriptor(\.queueOrder)]
         )
         guard let queued = try? context.fetch(descriptor) else { return }
-        let pending = Array(queued.filter {
+        let waiting = queued.filter {
             $0.processingState != .ready
                 && (origin == .user || (!stoppedByUser.contains($0.guid) && !$0.isExcludedFromAdSkipping))
-        }.prefix(limit))
+        }
+        // Pass 93: in a background window's few minutes, the episode nearest to done goes first; within the same
+        // stage, the order he will hear them in.
+        let pending = Array((origin == .user ? waiting : Self.nearestToDoneFirst(waiting)).prefix(limit))
         for (index, episode) in pending.enumerated() {
             guard !Task.isCancelled else { break }
             queueRemaining = pending.count - index - 1
             await process(episode, origin: origin)
         }
         queueRemaining = 0
+    }
+
+    /// Episodes whose ads were part-way found, then ones with a transcript (or part of one), then the rest; each in
+    /// the order given.
+    static func nearestToDoneFirst(_ episodes: [Episode], cacheDirectory: URL = URL.cachesDirectory) -> [Episode] {
+        let fm = FileManager.default
+        func stage(_ e: Episode) -> Int {
+            if fm.fileExists(atPath: DetectionCheckpoint.fileURL(guid: e.guid, cacheDirectory: cacheDirectory).path) { return 0 }
+            if e.hasTranscript { return 1 }
+            return fm.fileExists(atPath: TranscriptCheckpointStore.url(e.guid).path) ? 2 : 3
+        }
+        return episodes.enumerated().map { (stage($0.element), $0.offset, $0.element) }
+            .sorted { ($0.0, $0.1) < ($1.0, $1.1) }.map(\.2)
     }
 
     /// The system's processing window (the `processing` background task),
@@ -3891,10 +3959,14 @@ final class ProcessingPipeline {
     /// would start on its own — getting Up Next ready, re-labelling older
     /// episodes — only on a charger (his rule, 23 Sep).
     func backgroundWindow() async {
-        let battery = UIDevice.current.batteryState
-        let charging = battery == .charging || battery == .full
-        BackgroundLog.shared.note("iOS opened a processing window (\(charging ? "charging" : "on battery"))"
-                                  + (isRunning ? " — job running" : "") + (unfinishedJobs.isEmpty ? "" : " — \(unfinishedJobs.count) of yours unfinished"))
+        begin(.processing)
+        let charging = openWindow?.charging ?? false
+        // Pass 93: iOS often has to start the app for the window, and its work used to run before the library was
+        // there — 112 of 124 such windows on his iPad did nothing at all.
+        if let problem = await libraryProblem() {
+            endWindow(.notReady, reason: problem)
+            return
+        }
         func waitForJob() async {
             while isRunning || headOfLine != nil {
                 if Task.isCancelled { return }
@@ -3905,17 +3977,66 @@ final class ProcessingPipeline {
         resumeUnfinished(inBackground: true)
         await waitForJob()
         guard !Task.isCancelled else { return }
-        await refreshFeedsInBackground()
-        guard charging, !Task.isCancelled else { return }
-        await processPending()
-        await maintainNow()
-        // Pass 58: what the model still owes (left for the screen earlier),
-        // read by the CPU copy while the phone charges.
-        if CPUReading.isAvailable, OvernightWindow.allowsFullSpeed, !Task.isCancelled {
-            catchUpModelReads()
-            try? await Task.sleep(for: ModelFinder.catchUpDelay + .seconds(2))
-            await waitForJob()
+        // iOS opens a window about every half hour overnight, for some five minutes: one in four checks the feeds
+        // (seconds, up to a minute on a slow connection), and the rest go straight to finding ads.
+        if Self.lastFeedRefresh.map({ Date.now.timeIntervalSince($0) >= 2 * 60 * 60 }) ?? true {
+            await refreshFeedsInBackground()
         }
+        guard !Task.isCancelled else { return }
+        if charging {
+            await processPending()
+            await maintainNow()
+            // Pass 58: what the model still owes (left for the screen earlier),
+            // read by the CPU copy while the phone charges.
+            if CPUReading.isAvailable, OvernightWindow.allowsFullSpeed, !Task.isCancelled {
+                catchUpModelReads()
+                try? await Task.sleep(for: ModelFinder.catchUpDelay + .seconds(2))
+                await waitForJob()
+            }
+        }
+        guard !Task.isCancelled else { return }
+        endWindow(.finished, reason: idleReason(charging: charging))
+    }
+
+    private func begin(_ kind: BackgroundWindow.Kind) {
+        let battery = UIDevice.current.batteryState
+        let window = BackgroundWindow(kind: kind, opened: .now, startedApp: modelContext == nil,
+                                      charging: battery == .charging || battery == .full, build: BuildInfo.commit)
+        touched = []
+        openWindow = (window.id, tally, window.charging)
+        windowLog.open(window)
+        guard kind == .processing else { return }
+        BackgroundLog.shared.note("iOS opened a processing window (\(window.charging ? "charging" : "on battery"))"
+                                  + (window.startedApp ? " — started PodSkipper for it" : "")
+                                  + (isRunning ? " — job running" : "") + (unfinishedJobs.isEmpty ? "" : " — \(unfinishedJobs.count) of yours unfinished"))
+    }
+
+    private func endWindow(_ ending: BackgroundWindow.Ending, reason: String?) {
+        guard let window = openWindow else { return }
+        openWindow = nil
+        if isRunning, let guid = currentEpisodeGUID { touched.insert(guid) }
+        var work = tally - window.before
+        work.carriedOn = max(0, touched.count - work.finished)
+        windowLog.close(window.id, ending: ending, work: work, setup: LaunchSetup.shared.seconds, reason: reason)
+    }
+
+    /// iOS wants its time back: everything finished so far goes to disk, and a job of his asks for the next window
+    /// as soon as iOS is willing rather than waiting for tonight's charger.
+    func windowExpired() {
+        activeCheckpoint?.save()
+        jobs.flush()
+        endWindow(.expired, reason: "it was still getting ready")
+        if !unfinishedJobs.isEmpty { Self.scheduleNext(soon: true) }
+    }
+
+    /// Why a window that ran to its end found nothing heavy to do, in plain words.
+    private func idleReason(charging: Bool) -> String {
+        if pausedLine.isPaused { return "you paused finding ads" }
+        if let error = jobs.storageError { return "the list of jobs couldn’t be read (\(error))" }
+        if !charging { return "nothing of yours was waiting, and other work waits for a charger" }
+        if ProcessInfo.processInfo.isLowPowerModeEnabled { return "Low Power Mode is on" }
+        if ProcessInfo.processInfo.thermalState == .critical { return "the \(Diagnostics.deviceName) was too hot" }
+        return "every episode was up to date"
     }
 
     // MARK: - Reusing a transcript
@@ -3966,7 +4087,7 @@ final class ProcessingPipeline {
         guard let filename = try? await download(episode) else { return false }
         episode.localFilename = filename
         FileIndex.insert(filename)
-        try? modelContext?.save()
+        modelContext?.saveOrReport()
         return true
     }
 
@@ -4089,19 +4210,34 @@ final class ProcessingPipeline {
             // background CPU limit — the CPU copy of the model reads flat out.
             OvernightWindow.began()
             Task { @MainActor in ReaderPacing.refresh() }
-            let work = Task {
-                await handler()
-                OvernightWindow.ended()
-                await MainActor.run { ReaderPacing.refresh() }
-                task.setTaskCompleted(success: true)
-            }
-            task.expirationHandler = {
+            // Before the work: a job the window can't finish then asks for an earlier one (`windowExpired`).
+            scheduleNext()
+            run(handler, finish: FinishOnce { task.setTaskCompleted(success: $0) }, onExpiration: { task.expirationHandler = $0 }) {
                 OvernightWindow.ended()
                 Task { @MainActor in ReaderPacing.refresh() }
-                work.cancel()
-                task.setTaskCompleted(success: false)
             }
-            scheduleNext()
+        }
+    }
+
+    /// Runs a background task's work and answers iOS once, whichever ends first (Pass 93). When the time runs out
+    /// the work is told to stop and what it has is saved, within a second even if the main thread is busy.
+    private static func run(_ handler: @escaping @Sendable () async -> Void, finish: FinishOnce,
+                            onExpiration: (@escaping () -> Void) -> Void, ended: @escaping @Sendable () -> Void) {
+        let work = Task {
+            await handler()
+            // Cancelled: the expiration below saves first, then answers.
+            guard !Task.isCancelled else { return }
+            ended()
+            finish(success: true)
+        }
+        onExpiration {
+            ended()
+            work.cancel()
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1) { finish(success: false) }
+            Task { @MainActor in
+                shared.windowExpired()
+                finish(success: false)
+            }
         }
     }
 
@@ -4115,14 +4251,8 @@ final class ProcessingPipeline {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskID, using: nil) { task in
             guard let task = task as? BGAppRefreshTask else { return }
             scheduleRefresh()
-            let work = Task {
-                await handler()
-                task.setTaskCompleted(success: true)
-            }
-            task.expirationHandler = {
-                work.cancel()
-                task.setTaskCompleted(success: false)
-            }
+            run(handler, finish: FinishOnce { task.setTaskCompleted(success: $0) },
+                onExpiration: { task.expirationHandler = $0 }) {}
         }
     }
 

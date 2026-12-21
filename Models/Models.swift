@@ -226,13 +226,13 @@ final class Podcast {
         let passages = all.filter { $0.boundary == nil }.suffix(24)
         let edges = all.filter { $0.boundary != nil }.suffix(16)
         all = (Array(passages) + Array(edges)).sorted { $0.addedAt < $1.addedAt }
-        correctionData = try? JSONEncoder().encode(all)
+        correctionData = KeptData.encode(all, else: correctionData, what: "A show's corrections")
     }
 
     func forgetCorrection(excerpt: String) {
         let key = DetectionCorrection.normalise(excerpt)
         let all = corrections.filter { $0.excerpt != key }
-        correctionData = all.isEmpty ? nil : (try? JSONEncoder().encode(all))
+        correctionData = all.isEmpty ? nil : KeptData.encode(all, else: correctionData, what: "A show's corrections")
     }
 }
 
@@ -644,7 +644,7 @@ final class Episode {
             transcriptOnDisk = true
             transcriptData = nil
         } else {
-            transcriptData = encoded ?? (try? JSONEncoder().encode(lines))
+            transcriptData = encoded ?? KeptData.encode(lines, else: transcriptData, what: "A transcript")
         }
         DerivedCache.rememberTranscript(lines, for: guid)
     }

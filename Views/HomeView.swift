@@ -44,6 +44,10 @@ struct HomeView: View {
         // behind his two crashes removing an episode (25 and 30 Nov).
         let queued = queue.filter { $0.isLive && $0.isInQueue }
         return List {
+            if RefreshNotice.shared.shows {
+                RefreshNoticeRow(notice: .shared)
+                    .plainRow(top: 4, bottom: 12)
+            }
             if !continuing.isEmpty {
                 SectionHeader("Continue Playing")
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -122,7 +126,14 @@ struct HomeView: View {
         // episode (debounced), from whichever context saved it — the pattern
         // the Library's collections use. Live queries missed episodes added
         // just after launch (the simulator's demo library, Pass 58).
-        .task(id: active) { if active { reload() } }
+        .task(id: active) {
+            guard active else { return }
+            RefreshNotice.shared.refresh()
+            reload()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            RefreshNotice.shared.refresh()
+        }
         .onReceive(StoreChanges.saves(in: context.container)) { change in
             guard active, change.unknown || !change.of(Episode.self, change.inserted.union(change.updated).union(change.deleted)).isEmpty
             else { return }
@@ -143,9 +154,10 @@ struct HomeView: View {
     /// changed; edits to the episodes themselves still show, because the
     /// rows observe the models directly.
     private func reload() {
-        ListIdentity.replace(&inProgress, with: (try? context.fetch(HomeShelves.inProgressDescriptor())) ?? [])
-        ListIdentity.replace(&latest, with: (try? context.fetch(HomeShelves.latestDescriptor())) ?? [])
-        ListIdentity.replace(&queue, with: (try? context.fetch(HomeShelves.queueDescriptor())) ?? [])
+        // A read that failed leaves the shelf as it was (Pass 93): it used to empty it.
+        if let found = try? context.fetch(HomeShelves.inProgressDescriptor()) { ListIdentity.replace(&inProgress, with: found) }
+        if let found = try? context.fetch(HomeShelves.latestDescriptor()) { ListIdentity.replace(&latest, with: found) }
+        if let found = try? context.fetch(HomeShelves.queueDescriptor()) { ListIdentity.replace(&queue, with: found) }
         loaded = true
     }
 }
@@ -419,5 +431,47 @@ enum ListIdentity {
 
     static func same<Model: PersistentModel>(_ a: [Model], _ b: [Model]) -> Bool {
         a.count == b.count && zip(a, b).allSatisfy { $0.persistentModelID == $1.persistentModelID }
+    }
+}
+
+/// Home's version: what is off, what it stops, and the way to turn it on.
+struct RefreshNoticeRow: View {
+    let notice: RefreshNotice
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("Background App Refresh Is Off")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button { withAnimation(.snappy) { notice.dismiss() } } label: {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -12)
+                .padding(.trailing, -12)
+                .accessibilityLabel("Dismiss")
+                .accessibilityIdentifier("home.refreshNotice.dismiss")
+            }
+            Text("PodSkipper can’t check for new episodes or find ads until you open it.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Open Settings") { RefreshNotice.openSettings() }
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.borderless)
+                .frame(minHeight: 32)
+                .accessibilityIdentifier("home.refreshNotice.settings")
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Metrics.panelCorner, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home.refreshNotice")
     }
 }

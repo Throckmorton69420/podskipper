@@ -120,7 +120,7 @@ final class PodTestScoreTests: XCTestCase {
         XCTAssertEqual(PodTestRunner.skipReason(labelled: 2118, phone: 0, inLibrary: false, hasTranscript: false),
                        "Not in your library")
         XCTAssertEqual(PodTestRunner.skipReason(labelled: 2118, phone: 2118, inLibrary: true, hasTranscript: false),
-                       "No transcript on this iPhone")
+                       "No transcript on this \(Diagnostics.deviceName)")
     }
 
     func testLessonsFromTheEpisodeItselfAreLeftOut() {

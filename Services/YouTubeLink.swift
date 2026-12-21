@@ -56,7 +56,7 @@ enum YouTubeLink {
         for pattern in [#""externalId":"(UC[A-Za-z0-9_-]{22})""#,
                         #"<link rel="canonical" href="https://www\.youtube\.com/channel/(UC[A-Za-z0-9_-]{22})""#,
                         #"<meta itemprop="identifier" content="(UC[A-Za-z0-9_-]{22})""#] {
-            if let match = html.firstMatch(of: try! Regex(pattern)),
+            if let match = html.firstMatch(of: CompiledPattern.of(pattern)),
                let id = match.output[1].substring {
                 return String(id)
             }
@@ -109,20 +109,20 @@ enum YouTubeLink {
         var seen = Set<String>()
         for tile in html.components(separatedBy: "\"lockupViewModel\":{").dropFirst() {
             let block = String(tile.prefix(8000))
-            guard let idMatch = block.firstMatch(of: try! Regex(#"i\.ytimg\.com/vi/([A-Za-z0-9_-]{11})/"#)),
+            guard let idMatch = block.firstMatch(of: CompiledPattern.of(#"i\.ytimg\.com/vi/([A-Za-z0-9_-]{11})/"#)),
                   let id = idMatch.output[1].substring.map(String.init), !seen.contains(id),
-                  let titleMatch = block.firstMatch(of: try! Regex(#""title":\{"content":"((?:[^"\\]|\\.)*)""#)),
+                  let titleMatch = block.firstMatch(of: CompiledPattern.of(#""title":\{"content":"((?:[^"\\]|\\.)*)""#)),
                   let rawTitle = titleMatch.output[1].substring else { continue }
             seen.insert(id)
             let title = (try? JSONSerialization.jsonObject(with: Data("\"\(rawTitle)\"".utf8), options: .fragmentsAllowed) as? String)
                 ?? String(rawTitle)
             var duration: Double?
-            if let badge = block.firstMatch(of: try! Regex(#""thumbnailBadgeViewModel":\{"text":"([0-9:]+)""#)),
+            if let badge = block.firstMatch(of: CompiledPattern.of(#""thumbnailBadgeViewModel":\{"text":"([0-9:]+)""#)),
                let text = badge.output[1].substring {
                 duration = text.split(separator: ":").reduce(0.0) { $0 * 60 + (Double($1) ?? 0) }
             }
             var published = Date.distantPast
-            if let ago = block.firstMatch(of: try! Regex(#""content":"(\d+)\s*(second|minute|hour|day|week|month|year|[smhdwy])s?\s+ago""#)),
+            if let ago = block.firstMatch(of: CompiledPattern.of(#""content":"(\d+)\s*(second|minute|hour|day|week|month|year|[smhdwy])s?\s+ago""#)),
                let n = ago.output[1].substring.flatMap({ Double($0) }), let unit = ago.output[2].substring {
                 let seconds: Double
                 switch unit.prefix(2) {

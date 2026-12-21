@@ -19,7 +19,7 @@ enum EpisodeLink {
         guard let showID = await appleShowID(title: show.title, feedURL: show.feedURL) else { return nil }
         guard var address = await episodeAddress(showID: showID, guid: episode.guid, title: episode.title)
         else { return nil }
-        let t = Int(max(0, seconds))
+        let t = max(0, seconds.wholeSeconds)
         if t > 0 { address += (address.contains("?") ? "&" : "?") + "t=\(t)" }
         return URL(string: address)
     }

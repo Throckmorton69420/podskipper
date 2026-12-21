@@ -271,7 +271,7 @@ struct EpisodeDetailView: View {
     /// Seconds under a minute, minutes above — "0m removed" said nothing.
     private var removedText: String {
         let seconds = episode.adSecondsRemoved
-        return seconds < 60 ? "\(Int(seconds.rounded()))s" : formatMinutes(seconds)
+        return seconds < 60 ? "\(seconds.rounded().wholeSeconds)s" : formatMinutes(seconds)
     }
 
     private var metaLine: String {

@@ -43,6 +43,9 @@ packages:
   # CPUReading.swift). Device only: the release has no simulator slice.
   LlamaCPU:
     path: Packages/LlamaCPU
+  # Pass 93: AVFAudio calls that can throw an Objective-C exception, returned as errors (Services/AudioEngine.swift).
+  AudioGuard:
+    path: Packages/AudioGuard
 
 schemes:
   # Declaring `schemes:` at all means XcodeGen generates only what's listed —
@@ -94,6 +97,7 @@ targets:
       # IPA carries and KSign re-signs with the app.
       - target: PodSkipperNowPlaying
         embed: true
+      - package: AudioGuard
       # The on-device ad model (Services/LocalModel).
       - package: mlx-swift
         product: MLX
@@ -302,6 +306,7 @@ targets:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/PodSkipper.app/PodSkipper"
         BUNDLE_LOADER: "$(TEST_HOST)"
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: PodSkipperTestSetup
         CODE_SIGNING_ALLOWED: NO
 
   # Screenshot harness. Never built by the IPA workflow — that runs

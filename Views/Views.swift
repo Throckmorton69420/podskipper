@@ -22,11 +22,13 @@ struct PodSkipperApp: App {
         // Library was pulled down.
         // His own unfinished job first; heavy work the app starts for
         // itself only on a charger. See `backgroundWindow`.
+        // Pass 93: iOS can open a window before there is a screen, so background work gets the library ready itself.
+        ProcessingPipeline.shared.prepareLibrary = { await LaunchSetup.shared.problem() }
         ProcessingPipeline.registerBackgroundTask {
             await ProcessingPipeline.shared.backgroundWindow()
         }
         ProcessingPipeline.registerRefreshTask {
-            await ProcessingPipeline.shared.refreshFeedsInBackground()
+            await ProcessingPipeline.shared.refreshWindow()
             // Apple's New and Search pages too, so they're current when opened.
             await StoreClient.refreshHome()
         }
@@ -82,8 +84,8 @@ struct PodSkipperApp: App {
                 .task {
                     // Pass 89: once per process. Each Mac window is a scene of this group, and iOS can reconnect a
                     // scene it discarded; neither may configure the pipeline or restore the last session twice.
-                    guard !LaunchSetup.done else { return }
-                    LaunchSetup.done = true
+                    guard !LaunchSetup.screenDone else { return }
+                    LaunchSetup.screenDone = true
                     LaunchTiming.firstScreen()
                     #if targetEnvironment(macCatalyst)
                     AudioOutputWarmup.start()
@@ -95,10 +97,8 @@ struct PodSkipperApp: App {
                     LabDownloadedLibrary.runIfAsked(container: container)
                     #endif
 
-                    // One directory listing, before anything can ask an
-                    // episode whether it is downloaded.
-                    FileIndex.loadIfNeeded()
-                    NetworkStatus.shared.start()
+                    // The library's services, unless a background window that started the app has set them up already.
+                    do { try await LaunchSetup.shared.ready() } catch { return }
                     // The on-device ad model: the first launch after it was
                     // added starts its download on Wi-Fi; after that, an
                     // unfinished download carries on. A few seconds after
@@ -112,98 +112,9 @@ struct PodSkipperApp: App {
                             await ModelStore.shared.startAtLaunch()
                         }
                     }
-                    NowPlayingActivityController.shared.start()
-                    // Counts and catalogue indexing, in their own background
-                    // context — see `LibraryIndex`.
-                    LibraryIndexStatus.shared.configure(container: container)
-
-                    // Only does anything under the screenshot launch argument.
-                    // Without it the workflow photographs an empty library and
-                    // never reaches the screens worth reviewing.
-                    await DemoData.seed(into: context)
-                    await DemoData.seedHLSDemo(into: context)
-                    DemoData.seedExternalDrive()
-                    ModelBench.shared.seedDemoHistoryIfAsked(engines: [
-                        ("reader", "PodSkipper reader"),
-                        (CoreAIQwen3.benchmarkID(for: CoreAIModelLibrary.shared.selectedID), "Core AI"),
-                        (ModelStore.shared.selected.id, ModelStore.shared.selected.name)])
-
-                    ProcessingPipeline.shared.configure(context: context, settings: settings)
-                    FeedPublisher.shared.configure(context: context)
-                    // So Siri and Shortcuts act on the same objects the
-                    // screens are watching, not a detached second copy.
-                    AppLibrary.use(context)
                     // Shows and positions from your other devices, when this
                     // build has iCloud (a paid account). Otherwise nothing.
-                    CloudSync.shared.settings = settings
                     CloudSync.shared.start()
-                    WidgetPublisher.shared.setNeedsUpdate()
-                    PlayerEngine.shared.configure(settings: settings)
-                    PlayerEngine.shared.queueProvider = { current in
-                        NextUpProvider.next(in: context, after: current)
-                    }
-                    PlayerEngine.shared.upcomingProvider = { current, limit in
-                        NextUpProvider.upcoming(in: context, after: current, limit: limit)
-                    }
-                    // Autoplay moving on to an episode whose ads have not been
-                    // found asks the same question a tap does — when someone
-                    // can see it. In the background there is no sheet to show,
-                    // and a countdown the app may be suspended half way
-                    // through would stall playback between episodes, so it
-                    // just plays.
-                    PlayerEngine.shared.autoplayRouter = { next in
-                        if UIApplication.shared.applicationState == .active {
-                            PlayCoordinator.play(next, settings: settings,
-                                                 pipeline: .shared, reason: .autoplay)
-                        } else {
-                            PlayerEngine.shared.load(next, autoplay: true)
-                        }
-                    }
-                    // Quietly get the next episode or two ready in the
-                    // background while this one plays. `enqueueBackground`
-                    // never pre-empts a job someone is watching, so this cannot
-                    // make a deliberate "Find Ads" wait behind a speculative
-                    // one.
-                    PlayerEngine.shared.preprocessProvider = { _ in
-                        PrepareAhead.shared.refresh()
-                    _ = ModelBench.shared  // notes a model that got the app closed last time
-                    }
-                    PrepareAhead.shared.configure(context: context, settings: settings)
-                    PublishQueue.shared.configure(context: context)
-                    AppRouter.shared.libraryReady = true
-                    // What the Lock Screen shows while a job carries on after
-                    // you leave the app: the publish queue if it is working,
-                    // otherwise whatever is finding ads.
-                    BackgroundWork.shared.status = {
-                        if let queued = PublishQueue.shared.snapshot { return queued }
-                        let pipeline = ProcessingPipeline.shared
-                        // Only his own jobs are shown on the Lock Screen and
-                        // carried on: continued processing is for work a
-                        // person started.
-                        if pipeline.isRunning, pipeline.currentOrigin == .user {
-                            return .init(title: pipeline.currentEpisodeTitle ?? "Finding ads",
-                                         subtitle: (pipeline.batchLabel.map { $0 + " · " } ?? "") + pipeline.stage.label,
-                                         fraction: pipeline.overallFraction,
-                                         completed: pipeline.batchCompleted,
-                                         jobs: max(1, pipeline.batchTotal))
-                        }
-                        let publisher = FeedPublisher.shared
-                        if publisher.isPublishing {
-                            return .init(title: publisher.currentEpisodeTitle ?? "Publishing",
-                                         subtitle: "Publishing · \(publisher.stage.label)",
-                                         fraction: publisher.overallFraction)
-                        }
-                        return nil
-                    }
-                    BackgroundWork.shared.moreToCome = {
-                        let pipeline = ProcessingPipeline.shared
-                        return pipeline.waitingToProcess != nil || !pipeline.unfinishedJobs.isEmpty
-                            || PublishQueue.shared.snapshot != nil
-                    }
-                    PlayerEngine.shared.sessionRecorder = { session in
-                        context.insert(session)
-                        context.saveOrReport()
-                    }
 
                     // Put the mini player back where it was. After a crash or
                     // a force-quit this is the difference between tapping play
@@ -423,7 +334,7 @@ private struct AppStartup {
     /// Pass 56: the open failed with storage nearly full.
     var lowStorage = false
 
-    static func initial() -> AppStartup { AppStartup(settings: AppSettings()) }
+    static func initial() -> AppStartup { AppStartup(settings: LaunchSetup.shared.settings) }
 
     /// Pass 31 (the open launch-watchdog crash, his 5 Oct MetricKit: "scene-
     /// create watchdog transgression … 19.92 seconds", the main thread inside
@@ -544,12 +455,6 @@ final class MacMenus: UIResponder, UIApplicationDelegate {
     }
 }
 #endif
-
-/// Pass 89: the launch setup's once-per-process flag (see the WindowGroup's task).
-@MainActor
-enum LaunchSetup {
-    static var done = false
-}
 
 #if targetEnvironment(macCatalyst)
 /// Pass 89: the Mac's Settings window — the same Settings pages as on iPhone and iPad, with the groups in a sidebar

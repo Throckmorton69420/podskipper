@@ -684,7 +684,7 @@ private struct StationShowPicker: View {
                 Text(filter.showFeedURLs.isEmpty ? "No shows chosen: the station draws from all of them." : "")
             }
         }
-        .navigationTitle("Choose Shows…")
+        .navigationTitle("Choose Shows")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -406,7 +406,7 @@ enum FeedParser {
 
         /// iTunes duration is either seconds ("3600") or HH:MM:SS / MM:SS.
         private static func seconds(from s: String) -> Double {
-            let parts = s.split(separator: ":").compactMap { Double($0) }
+            let parts = s.split(separator: ":").compactMap { Double($0) }.filter(\.isFinite) // "inf" and "nan" read as numbers
             switch parts.count {
             case 1: return parts[0]
             case 2: return parts[0] * 60 + parts[1]

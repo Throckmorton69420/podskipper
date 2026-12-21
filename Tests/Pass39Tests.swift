@@ -116,7 +116,7 @@ final class Pass39Tests: XCTestCase {
             seen.append(ThermalPacing.waitLine() ?? "none")
             if seen.count >= 2 { ThermalPacing.stateOverride = .nominal }
         })
-        XCTAssertTrue(seen.first?.hasPrefix("Waiting for iPhone to cool · 0:00 so far · carries on in") == true, seen.first ?? "")
+        XCTAssertTrue(seen.first?.hasPrefix("Waiting for \(Diagnostics.deviceName) to cool · 0:00 so far · carries on in") == true, seen.first ?? "")
         XCTAssertNil(ThermalPacing.wait, "no wait once the part may start")
         XCTAssertNil(ThermalPacing.waitLine())
     }
@@ -129,7 +129,7 @@ final class Pass39Tests: XCTestCase {
             seen.append(ThermalPacing.waitLine() ?? "none")
             ThermalPacing.stateOverride = .nominal
         })
-        XCTAssertTrue(seen.first?.hasPrefix("Paused: iPhone is too hot") == true, seen.first ?? "")
+        XCTAssertTrue(seen.first?.hasPrefix("Paused: \(Diagnostics.deviceName) is too hot") == true, seen.first ?? "")
         XCTAssertTrue(seen.first?.hasSuffix("carries on when it cools") == true)
     }
 

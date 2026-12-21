@@ -33,7 +33,8 @@ struct ProcessingJob: Codable, Equatable, Identifiable, Sendable {
 
 /// One durable record per episode, with additive migration from the old lists.
 /// UI and legacy callers consume projections of these records. Transitions are
-/// written atomically before returning; progress is flushed at most every 2 s.
+/// written atomically before returning; progress within a stage at most every
+/// `progressSaveInterval`.
 @MainActor
 @Observable
 final class ProcessingJobStore {
@@ -88,6 +89,10 @@ final class ProcessingJobStore {
     @ObservationIgnored private let persistence: Persistence
     @ObservationIgnored private var lastProjections: CompatibilityProjections?
     @ObservationIgnored private var lastProgressSave = Date.distantPast
+    /// Pass 93, B1: was 2 s. The file holds a record for every episode ever processed, so each save rewrote all of it on the
+    /// main thread to keep a fraction that only says how far an interrupted job had got. Stage changes, stops and
+    /// finishes are still saved at once.
+    static let progressSaveInterval: TimeInterval = 60
     @ObservationIgnored private var canWrite = true
 
     init(file: URL, defaults: UserDefaults, persistence: Persistence = .live) {
@@ -221,7 +226,7 @@ final class ProcessingJobStore {
         records[guid]?.stageFraction = min(1, max(0, fraction))
         records[guid]?.updatedAt = now
         quiet = false
-        if old != stage || now.timeIntervalSince(lastProgressSave) >= 2 {
+        if old != stage || now.timeIntervalSince(lastProgressSave) >= Self.progressSaveInterval {
             lastProgressSave = now; persist()
         }
     }

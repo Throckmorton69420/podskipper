@@ -496,6 +496,24 @@ struct SettingsView: View {
             }
             Toggle("Only while charging", isOn: $settings.processOnlyWhileCharging)
             .contentRow()
+            // Pass 93, A6: stays here after Home's notice is dismissed.
+            if RefreshNotice.shared.isOff {
+                Button { RefreshNotice.openSettings() } label: {
+                    HStack {
+                        Text("Background App Refresh")
+                        Spacer()
+                        Text("Off").foregroundStyle(.secondary)
+                        Image(systemName: "arrow.up.right")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the Settings app. PodSkipper can’t find ads until you open it while this is off.")
+                .accessibilityIdentifier("settings.backgroundRefresh")
+                .contentRow()
+            }
             // Pass 31 (his 6 Oct question about the repeated "keep going?"
             // prompts with the phone locked): iOS asks that itself, and has
             // no "always allow".
@@ -1007,9 +1025,9 @@ struct SettingsView: View {
 
     private var savedText: String {
         let seconds = totals.secondsSaved
-        guard seconds >= 60 else { return "\(Int(seconds))s" }
-        let hours = Int(seconds) / 3600
-        let minutes = (Int(seconds) % 3600) / 60
+        guard seconds >= 60 else { return "\(seconds.wholeSeconds)s" }
+        let hours = seconds.wholeSeconds / 3600
+        let minutes = (seconds.wholeSeconds % 3600) / 60
         return hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes)m"
     }
 

@@ -24,8 +24,9 @@ struct DeviceResources: Sendable {
     static func measure() -> DeviceResources {
         let info = Bundle.main.infoDictionary ?? [:]
         let device = UIDevice.current
+        // Left on (Pass 93): the app turns it on at launch, and turning it off here made every later "is it
+        // charging?" answer no until the next launch — opening Diagnostics stopped the work that waits for a charger.
         device.isBatteryMonitoringEnabled = true
-        defer { device.isBatteryMonitoringEnabled = false }
         let f = { (n: Int64) in ByteCountFormatter.string(fromByteCount: n, countStyle: .memory) }
         var lines: [Line] = [
             Line(title: "Device", value: Diagnostics.deviceModel, source: .measured),

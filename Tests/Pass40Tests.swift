@@ -54,7 +54,7 @@ final class Pass40Tests: XCTestCase {
         try await ThermalPacing.beforePart(status: { lines.append($0) }, sleep: { _ in
             ThermalPacing.stateOverride = .fair
         })
-        XCTAssertTrue(lines.allSatisfy { $0.hasPrefix("Paused: iPhone is too hot") }, lines.joined(separator: "\n"))
+        XCTAssertTrue(lines.allSatisfy { $0.hasPrefix("Paused: \(Diagnostics.deviceName) is too hot") }, lines.joined(separator: "\n"))
     }
 
     func testHoldInsideAPartOnlyWhenCritical() {

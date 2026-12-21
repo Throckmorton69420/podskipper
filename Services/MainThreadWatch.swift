@@ -22,6 +22,18 @@ import UIKit
 /// while the timer itself keeps running: a gap of more than `suspendedGap`
 /// between its own ticks means the process was suspended, and the count
 /// starts again. The app's state is noted with each stall.
+///
+/// Pass 93 (his 14 Dec iPad: 160 stalls of up to 31 minutes on Home, every
+/// one with the app not in front): a launch in the background counted as in
+/// front from the start — iOS says an app entered the background only when it
+/// had been in front — so the rule above never applied and each suspension was
+/// a stall. Only `didBecomeActive` now says the app is in front, and coming to
+/// the front starts the count again.
+///
+/// It also stops asking once the app has been away for `awayTicks` (going to
+/// the background can still stall, and iOS ends the app for that), so audio
+/// playing with the screen off isn't woken once a second for nothing; and a
+/// stall's line says where the main thread was (`MainThreadSample`).
 final class MainThreadWatch: @unchecked Sendable {
     static let shared = MainThreadWatch()
 
@@ -29,6 +41,7 @@ final class MainThreadWatch: @unchecked Sendable {
     /// The timer ticks once a second; a longer gap than this between its
     /// own ticks means iOS suspended the process.
     static let suspendedGap: Double = 2.5
+    static let awayTicks = 15
     private static let key = "mainThread.stall"
 
     private let lock = NSLock()
@@ -39,6 +52,10 @@ final class MainThreadWatch: @unchecked Sendable {
     private var stallStarted: Date?
     private var written = false
     private var timer: DispatchSourceTimer?
+    private var ticksAway = 0
+    private var sampler: MainThreadSample?
+    /// Where the main thread was when this stall reached `threshold`.
+    private var place = ""
     /// The screen last shown, set on the main thread by `watchName`.
     private var screen = "Library"
 
@@ -48,22 +65,38 @@ final class MainThreadWatch: @unchecked Sendable {
     }
 
     func start() {
-        guard timer == nil else { return }
+        guard !observing else { return }
+        observing = true
         if Thread.isMainThread {
-            MainActor.assumeIsolated { noteState(UIApplication.shared.applicationState != .background) }
+            sampler = MainThreadSample()
+            MainActor.assumeIsolated { noteState(UIApplication.shared.applicationState == .active) }
         }
+        ask()
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.noteState(true)
+            self?.ask()
+        }
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in self?.noteState(false) }
+    }
+    private var observing = false
+    /// Whether it is asking at the moment (tests).
+    var isAsking: Bool { lock.withLock { timer != nil } }
+
+    /// Starts the once-a-second question, if it has stopped.
+    private func ask() {
+        lock.withLock {
+        guard timer == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
         timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))
         timer.setEventHandler { [weak self] in self?.tick() }
         timer.resume()
         self.timer = timer
-        let center = NotificationCenter.default
-        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { [weak self] _ in self?.noteState(true) }
-        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in self?.noteState(false) }
+        }
     }
 
-    private func tick() {
-        let now = Date.now
+    /// `now` is given by tests.
+    func tick(now: Date = .now) {
         let (silent, screen) = lock.withLock { () -> (Double, String) in
             let gap = now.timeIntervalSince(lastTick)
             lastTick = now
@@ -71,6 +104,11 @@ final class MainThreadWatch: @unchecked Sendable {
             if silentRunning == 0 {
                 // Suspended: not a stall. Wait for the next answer afresh.
                 lastAnswer = now; stallStarted = nil; written = false
+            }
+            ticksAway = state == "active" ? 0 : ticksAway + 1
+            if ticksAway > Self.awayTicks, silentRunning < Self.threshold {
+                timer?.cancel()
+                timer = nil
             }
             return (silentRunning, self.screen)
         }
@@ -80,10 +118,14 @@ final class MainThreadWatch: @unchecked Sendable {
                 defer { written = true }
                 return !written
             }
+            if first, let frames = sampler?.read() {
+                let words = MainThreadSample.words(frames)
+                lock.withLock { place = words }
+            }
             if first || Int(silent) % 2 == 0 {
                 UserDefaults.standard.set(["screen": screen, "seconds": silent,
                                            "at": lock.withLock { stallStarted ?? now }.timeIntervalSince1970,
-                                           "state": appState],
+                                           "state": appState, "place": lock.withLock { place }],
                                           forKey: Self.key)
             }
         }
@@ -92,18 +134,19 @@ final class MainThreadWatch: @unchecked Sendable {
 
     private func answered() {
         let now = Date.now
-        let stall: (Double, String)? = lock.withLock {
-            defer { lastAnswer = now; stallStarted = nil; written = false; silentRunning = 0 }
+        let stall: (Double, String, String)? = lock.withLock {
+            defer { lastAnswer = now; stallStarted = nil; written = false; silentRunning = 0; place = "" }
             guard stallStarted != nil else { return nil }
             // What the timer counted while running, plus the last tick's
             // part second: never the time the process was suspended.
-            return (silentRunning + min(1, now.timeIntervalSince(lastTick)), screen)
+            return (silentRunning + min(1, now.timeIntervalSince(lastTick)), screen, place)
         }
-        guard let (seconds, screen) = stall else { return }
+        guard let (seconds, screen, place) = stall else { return }
         UserDefaults.standard.removeObject(forKey: Self.key)
         MainActor.assumeIsolated {
             let state = UIApplication.shared.applicationState == .active ? "" : ", app not in front"
-            BackgroundLog.shared.note(String(format: "The screen stopped responding for %.0f s (%@%@)", seconds, screen, state))
+            BackgroundLog.shared.note(String(format: "The screen stopped responding for %.0f s (%@%@)", seconds, screen, state)
+                                      + (place.isEmpty ? "" : " at " + place))
         }
     }
 
@@ -117,10 +160,24 @@ final class MainThreadWatch: @unchecked Sendable {
 
     /// Read off the main thread from the last value the main thread set.
     private var appState: String { lock.withLock { state } }
-    private var state = "active"
+    private var state = "background"
+    /// Seconds counted without an answer (tests).
+    var silentSeconds: Double { lock.withLock { silentRunning } }
 
     /// Set on the main thread as the app comes and goes.
-    func noteState(_ active: Bool) { lock.withLock { state = active ? "active" : "background" } }
+    func noteState(_ active: Bool, now: Date = .now) {
+        lock.withLock {
+            if active, state != "active" {
+                // Back in front: the time away wasn't the screen's, even if this comes before the timer's next tick.
+                lastTick = now
+                lastAnswer = now
+                silentRunning = 0
+                stallStarted = nil
+                written = false
+            }
+            state = active ? "active" : "background"
+        }
+    }
 
     /// A note from a launch that ended during a stall, said once.
     @MainActor
@@ -132,7 +189,8 @@ final class MainThreadWatch: @unchecked Sendable {
         let at = Date(timeIntervalSince1970: note["at"] as? Double ?? 0)
         let away = (note["state"] as? String).map { $0 == "active" ? "" : ", app not in front" } ?? ""
         BackgroundLog.shared.note(String(format: "Last time the screen had stopped responding for at least %.0f s (%@%@, from %@) when PodSkipper closed — iOS ends an app whose screen doesn't respond for 10 s",
-                                         seconds, screen, away, at.formatted(date: .omitted, time: .standard)))
+                                         seconds, screen, away, at.formatted(date: .omitted, time: .standard))
+                                  + ((note["place"] as? String).flatMap { $0.isEmpty ? nil : ", at " + $0 } ?? ""))
     }
 }
 

@@ -163,7 +163,7 @@ final class Pass38LearnerTests: XCTestCase {
     /// of 1,606 labelled lab sentences: the shipped heads label it well, which
     /// they couldn't if its features came from other readers.
     func testAnchorSetMatchesTheShippedReaders() throws {
-        let readers = SentenceTagger.ensemble
+        let readers = SentenceTagger.bundledURLs.compactMap { SentenceTagger(url: $0) }
         try XCTSkipIf(readers.isEmpty, "this build has no reader")
         let anchor = ReaderAnchor.load(readers: readers)
         XCTAssertGreaterThan(anchor.count, 1_000)

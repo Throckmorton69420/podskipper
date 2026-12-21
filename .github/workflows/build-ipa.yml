@@ -139,6 +139,16 @@ jobs:
           path: PodSkipper.ipa
           retention-days: 30
 
+      # Pass 93: a crash report's addresses can only be named with the symbols of the very build that crashed (a rebuild
+      # of the same commit with a newer Xcode has other addresses), so each build's are kept.
+      - name: Keep the build's symbols
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: PodSkipper-symbols-${{ github.sha }}
+          path: build/Build/Products/Release-iphoneos/PodSkipper.app.dSYM
+          retention-days: 90
+
       # A release gives you a plain HTTPS link you can tap in Safari on the
       # phone. Workflow artifacts download as a .zip behind a login, which is
       # miserable on iOS.

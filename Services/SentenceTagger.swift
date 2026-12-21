@@ -134,14 +134,24 @@ struct SentenceTagger: @unchecked Sendable {
         if let paths = ProcessInfo.processInfo.environment["LAB_TAGGER"] {
             return paths.split(separator: ":").map { URL(fileURLWithPath: String($0)) }
         }
+        // Pass 90: downloaded Neural Engine readers, once prepared in the foreground (`NeuralReaderStore`).
+        return bundledURLs + (addedURLs ?? NeuralReaderStore.readyURLs())
+    }
+
+    /// The readers this build ships, whatever has been added since.
+    static var bundledURLs: [URL] {
         var urls: [URL] = []
         if let first = Bundle.main.url(forResource: "TaggerWeights", withExtension: "bin") { urls.append(first) }
         for n in 2...4 {
             if let more = Bundle.main.url(forResource: "TaggerWeights-\(n)", withExtension: "bin") { urls.append(more) }
         }
-        // Pass 90: downloaded Neural Engine readers, once prepared in the foreground (`NeuralReaderStore`).
-        return urls + NeuralReaderStore.readyURLs()
+        return urls
     }
+
+    /// Tests only (Pass 93): the added readers to read with instead of the ones installed on this device, so a
+    /// reader left in the simulator's storage can't change what a test measures. Call `ReaderCache.shared.releaseNow()`
+    /// after changing it.
+    nonisolated(unsafe) static var addedURLs: [URL]?
 
     /// Pass 38: each reader's `identity` without loading it (a hash of the
     /// file, ~30 ms; loading the readers takes ~110 MB).
@@ -166,7 +176,7 @@ struct SentenceTagger: @unchecked Sendable {
         // The readers are independent: each on its own core.
         let results = Results(count: readers.count)
         DispatchQueue.concurrentPerform(iterations: readers.count) { r in
-            let head = learned.flatMap { $0.head(for: r, base: readers[r].identity) }
+            let head = learned.flatMap { $0.head(base: readers[r].identity) }
             results.set(r, readers[r].readings(sentences, head: head) ?? [])
         }
         // Pass 90: a reader that couldn't read this episode (Neural Engine model failed) is left out.
@@ -1170,10 +1180,9 @@ enum LearnedReaderHeads {
     struct Heads: Sendable {
         /// Per reader: the identity of the reader it was learned on, and the head.
         var heads: [(base: String, head: ReaderHead)]
-        func head(for reader: Int, base: String) -> ReaderHead? {
-            guard reader < heads.count, heads[reader].base == base else { return nil }
-            return heads[reader].head
-        }
+        /// Pass 93: found by the reader's identity, not its place in the list: a reader added or removed since the
+        /// head was learned moves the places, and a reader the learner can't check has no head here at all.
+        func head(base: String) -> ReaderHead? { heads.first { $0.base == base }?.head }
     }
     /// The learner's file of heads ("PSRH", version 1, JSON header length,
     /// header, then each head's float32 tensors: mid weight, mid bias, out

@@ -68,7 +68,7 @@ final class Pass38Tests: XCTestCase {
         // assertion while reading the first part), so it's refused as well.
         let compiled = CoreAIGemmaReadiness.refusal(needsTables: true, decoderPath: portable, machine: "iPhone17,1",
                                                     compiledCopyInstalled: true)
-        XCTAssertTrue(compiled?.contains("can't run on this iPhone yet") == true)
+        XCTAssertTrue(compiled?.contains("can't run on this \(Diagnostics.deviceName) yet") == true)
         // The publisher's own build for the iPhone 17 Pro's chip.
         XCTAssertNil(CoreAIGemmaReadiness.refusal(needsTables: true, decoderPath: "gpu-pipelined-b2/gemma4_e2b_qat_decode_int4lin_tbl_aotc_h18p",
                                                   machine: "iPhone18,1", compiledCopyInstalled: false))

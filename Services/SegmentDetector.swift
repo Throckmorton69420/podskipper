@@ -426,7 +426,7 @@ actor SegmentDetector {
     /// "1C 2A 3a" → [0: C, 1: A, 2: A].
     static func parseLabels(_ reply: String, count: Int) -> [Int: SentenceLabel] {
         var out: [Int: SentenceLabel] = [:]
-        let pattern = try! Regex(#"(\d+)\s*[\.:=\-]?\s*([A-Za-z])\b"#)
+        let pattern = CompiledPattern.of(#"(\d+)\s*[\.:=\-]?\s*([A-Za-z])\b"#)
         for match in reply.matches(of: pattern) {
             guard let n = Int(match.output[1].substring ?? ""), n >= 1, n <= count,
                   let letter = match.output[2].substring?.uppercased().first,
@@ -2371,7 +2371,7 @@ actor SegmentDetector {
             // business, Mountain Dew" and the spot they made for them.
             if f.end - f.start >= 20 {
                 let original = sentences[f.firstSentence...f.lastSentence].map(\.text).joined(separator: " ")
-                var names = original.matches(of: try! Regex(#"[A-Z][a-z]+ [A-Z][a-z]+"#)).map { String(original[$0.range]) }
+                var names = original.matches(of: CompiledPattern.of(#"[A-Z][a-z]+ [A-Z][a-z]+"#)).map { String(original[$0.range]) }
                 if !f.sponsor.isEmpty { names.append(f.sponsor) }
                 let joined = AdDetector.normalise(text).replacingOccurrences(of: " ", with: "")
                 let named = Set(names).contains { name in
@@ -3553,7 +3553,7 @@ actor SegmentDetector {
         if own.count >= 4 { keys.insert(own) }
         let text = sentences[f.firstSentence...f.lastSentence].map(\.text).joined(separator: " ")
         var counts: [String: Int] = [:]
-        for match in text.matches(of: try! Regex(#"[A-Z][a-z]+ [A-Z][a-z]+"#)) {
+        for match in text.matches(of: CompiledPattern.of(#"[A-Z][a-z]+ [A-Z][a-z]+"#)) {
             let key = AdDetector.normalise(String(text[match.range])).replacingOccurrences(of: " ", with: "")
             if key.count >= 6 { counts[key, default: 0] += 1 }
         }
@@ -3733,7 +3733,7 @@ actor SegmentDetector {
         for pattern in [#"brought to you by ([A-Z][\w'&\-]*(?: [A-Z][\w'&\-]*){0,2})"#,
                         #"sponsored by ([A-Z][\w'&\-]*(?: [A-Z][\w'&\-]*){0,2})"#,
                         #"(?:go to|visit|at) ([a-z0-9\-]+)\s?(?:\.|dot )com"#] {
-            if let match = text.firstMatch(of: try! Regex(pattern)), let name = match.output[1].substring {
+            if let match = text.firstMatch(of: CompiledPattern.of(pattern)), let name = match.output[1].substring {
                 return String(name)
             }
         }

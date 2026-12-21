@@ -220,6 +220,8 @@ enum Diagnostics {
         let eventRows = events.map { ["date": iso.string(from: $0.date), "text": $0.text] }
         let url = FileManager.default.temporaryDirectory
             .appending(path: "PodSkipper-diagnostics\(scope.isPartial ? "-partial" : "")-\(Int(Date().timeIntervalSince1970)).json")
+        // Pass 93: what each background window was used for.
+        let windows = scope.parts.contains(.background) ? BackgroundWindowLog.shared.windows.filter { scope.includes($0.opened) } : []
         let background: [String: Any] = ["facts": scope.parts.contains(.background) || scope.parts.contains(.device) ? facts : [:],
                                          "lastRefusal": refusal, "events": eventRows]
         let rest: [String: Any] = ["app": app, "build": build, "device": device, "os": os, "schema": 2,
@@ -268,6 +270,7 @@ enum Diagnostics {
                     try key("schema") { try out.value(2) }
                     try key("scope") { try out.value(scopeBlock) }
                     try key("timings") { try out.encodable(timings) }
+                    try key("windows") { try out.encodable(windows) }
                 }
                 try out.close()
             } catch {

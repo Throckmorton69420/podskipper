@@ -120,9 +120,9 @@ enum AppleCatalog {
             return saved
         }
         guard let page = await text("https://podcasts.apple.com/us/browse"),
-              let script = page.firstMatch(of: try! Regex(#"/assets/index[^"']*\.js"#)).map({ String(page[$0.range]) }),
+              let script = page.firstMatch(of: CompiledPattern.of(#"/assets/index[^"']*\.js"#)).map({ String(page[$0.range]) }),
               let js = await text("https://podcasts.apple.com" + script) else { return nil }
-        let jwt = js.matches(of: try! Regex(#"eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"#))
+        let jwt = js.matches(of: CompiledPattern.of(#"eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"#))
             .map { String(js[$0.range]) }
             .first { expiry($0) != nil }
         if let jwt { UserDefaults.standard.set(jwt, forKey: tokenKey) }

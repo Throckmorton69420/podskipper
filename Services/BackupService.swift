@@ -476,6 +476,18 @@ extension BackupService {
         }.value
     }
 
+    /// Pass 93: drops the staged backup. The marker goes first: while it is there, the next launch puts the backup in place
+    /// over the library, so a marker that can't be removed is an error, never "cancelled". Emptying the staged folder is
+    /// then enough on its own to stop it.
+    static func cancelStaged(ready: URL = readyMarker, staged: URL = staged) throws {
+        let fm = FileManager.default
+        var failure: Error?
+        for url in [ready, staged] where fm.fileExists(atPath: url.path) {
+            do { try fm.removeItem(at: url) } catch { if url == ready { failure = error } }
+        }
+        if let failure, fm.fileExists(atPath: ready.path) { throw failure }
+    }
+
     static var hasPendingRestore: Bool { FileManager.default.fileExists(atPath: readyMarker.path) }
 
     /// At launch, before the library opens: puts a staged backup in place.

@@ -71,7 +71,14 @@ final class ProcessingJobProjectionTests: XCTestCase {
             store.progress("active", id: attempt.id, stage: "detecting", fraction: Double(step) / 100)
         }
 
-        XCTAssertEqual(probe.snapshot.archives, 100, "Keep the existing measured-progress durability interval")
+        // Pass 93, B1: 200 s of progress were 100 rewrites of every job ever run; now the start of the stage and once a minute.
+        XCTAssertEqual(probe.snapshot.archives, 4, "One at the stage's start, then one a minute")
+        XCTAssertEqual(try XCTUnwrap(try saved().jobs["active"]?.stageFraction), 0.91, accuracy: 0.001, "Never more than a minute behind")
+        store.progress("active", id: attempt.id, stage: "building", fraction: 0)
+        XCTAssertEqual(probe.snapshot.archives, 5, "A new stage is saved at once")
+        XCTAssertEqual(try saved().jobs["active"]?.stage, "building")
+        store.progress("active", id: attempt.id, stage: "building", fraction: 1)
+        store.flush()
         XCTAssertEqual(probe.snapshot.projectionKeys, [], "A stable queue must not rewrite compatibility defaults")
         let archive = try saved()
         XCTAssertEqual(archive.version, 1)

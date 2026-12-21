@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import AudioGuard
 import AudioToolbox
 
 /// The playback graph.
@@ -170,6 +171,24 @@ final class AudioEngine: PlaybackEngine {
             }
             return true
         }
+    }
+    /// Tests: the next N hand-overs give the node a buffer of the wrong channel count, for which AVFAudio throws the
+    /// same kind of exception that closed the app on 5 Dec.
+    var wrongBuffersForTesting: Int {
+        get { feedLock.withLock { testWrongBuffers } }
+        set { feedLock.withLock { testWrongBuffers = newValue } }
+    }
+    private var testWrongBuffers = 0
+    private func takeWrongBufferForTesting() -> AVAudioPCMBuffer? {
+        let wanted = feedLock.withLock { () -> Bool in
+            guard testWrongBuffers > 0 else { return false }
+            testWrongBuffers -= 1
+            return true
+        }
+        guard wanted, let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: file?.processingFormat.channelCount == 1 ? 2 : 1),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1_024) else { return nil }
+        buffer.frameLength = 1_024
+        return buffer
     }
     /// Delays to wait before each reopen, shortened by tests.
     var reopenDelaysForTesting: [Double]?
@@ -404,10 +423,10 @@ final class AudioEngine: PlaybackEngine {
         engine.disconnectNodeOutput(leveller)
         engine.disconnectNodeOutput(downmix)
 
-        engine.connect(player, to: timePitch, format: format)
-        engine.connect(timePitch, to: equalizer, format: format)
-        engine.connect(equalizer, to: leveller, format: format)
-        engine.connect(leveller, to: downmix, format: format)
+        connect(player, to: timePitch, format: format)
+        connect(timePitch, to: equalizer, format: format)
+        connect(equalizer, to: leveller, format: format)
+        connect(leveller, to: downmix, format: format)
 
         guard outputOpened else { return }
         let outputFormat: AVAudioFormat?
@@ -417,7 +436,22 @@ final class AudioEngine: PlaybackEngine {
         } else {
             outputFormat = format
         }
-        engine.connect(downmix, to: engine.mainMixerNode, format: outputFormat)
+        connect(downmix, to: engine.mainMixerNode, format: outputFormat)
+    }
+
+    /// Pass 93: AVFAudio reports a format it can't carry, or a node pulled out from under a call, by throwing an
+    /// Objective-C exception; one closed the app on 5 Dec. `AudioGuard` makes the calls that can throw and returns an
+    /// error. A join that failed leaves nothing playing, and the next start says so.
+    private func connect(_ source: AVAudioNode, to destination: AVAudioNode, format: AVAudioFormat?) {
+        do { try PSKAudioGuard.connect(source, to: destination, format: format, in: engine) }
+        catch { audioFailed("joining the sound units", error) }
+    }
+
+    /// Said in the background log and kept for Diagnostics' playback trace.
+    private func audioFailed(_ doing: String, _ error: Error) {
+        let words = Self.describe(error)
+        _ = withFeed { $0.lastFailure = doing + ": " + words }
+        Task { @MainActor in BackgroundLog.shared.note("Sound: \(doing) failed (\(words))") }
     }
 
     /// Pass 89: whether the graph has been joined to the output device. Not at launch: the main mixer is the
@@ -447,7 +481,9 @@ final class AudioEngine: PlaybackEngine {
             let wasRunning = engine.isRunning
             if wasRunning { engine.pause() }
             rebuildConnections(format: currentFormat)
-            if wasRunning { try? engine.start() }
+            if wasRunning {
+                do { try PSKAudioGuard.start(engine) } catch { audioFailed("starting again after a sound change", error) }
+            }
         }
 
         // Preset, repairs and level, all from the one model the equalizer
@@ -589,7 +625,7 @@ final class AudioEngine: PlaybackEngine {
         }
 
         try startEngineIfNeeded()
-        player.play()
+        try PSKAudioGuard.play(player)
         isRunning = true
         if reopen {
             scheduleReopen(generation, after: 0)
@@ -627,7 +663,7 @@ final class AudioEngine: PlaybackEngine {
                 if takeTestFailure(reopen: false) {
                     throw NSError(domain: "com.apple.coreaudio.avfaudio", code: 560_164_718)
                 }
-                if file.framePosition != state.next { file.framePosition = state.next }
+                if file.framePosition != state.next { try PSKAudioGuard.move(file, to: state.next) }
                 try file.read(into: buffer, frameCount: frames)
             } catch {
                 readFailed(generation, error)
@@ -644,8 +680,6 @@ final class AudioEngine: PlaybackEngine {
                 feed.queued += 1
                 feed.reachedEnd = isLast
                 feed.slowestRead = max(feed.slowestRead, took)
-                feed.failedReads = 0
-                feed.readFailure = nil
                 if ranDry { feed.shortGaps += 1 }
                 return true
             }
@@ -654,9 +688,28 @@ final class AudioEngine: PlaybackEngine {
             // The last buffer reports when it has been heard, so the episode
             // ends when its sound does; the others as soon as the node is
             // done with them, so the next second is read straight away.
-            player.scheduleBuffer(buffer, completionCallbackType: isLast ? .dataPlayedBack : .dataConsumed) { [weak self] _ in
-                guard let self else { return }
-                self.feedQueue.async { self.finished(generation, isLast: isLast) }
+            do {
+                try PSKAudioGuard.schedule(takeWrongBufferForTesting() ?? buffer, on: player, callbackType: isLast ? .dataPlayedBack : .dataConsumed) { [weak self] _ in
+                    guard let self else { return }
+                    self.feedQueue.async { self.finished(generation, isLast: isLast) }
+                }
+            } catch {
+                // Not given to the node: this second is read again after a short wait, on a file opened afresh, like
+                // a read that failed.
+                _ = withFeed { feed in
+                    guard feed.generation == generation else { return }
+                    feed.next -= length
+                    feed.queued = max(0, feed.queued - 1)
+                    feed.reachedEnd = false
+                }
+                readFailed(generation, error)
+                return
+            }
+            // Counted as carrying on only once the node has it, so a hand-over that keeps failing gives up like a read.
+            _ = withFeed { feed in
+                guard feed.generation == generation else { return }
+                feed.failedReads = 0
+                feed.readFailure = nil
             }
         }
     }
@@ -767,9 +820,7 @@ final class AudioEngine: PlaybackEngine {
     /// The node's own clock since this schedule began, in file frames
     /// (it counts on over silence). Nil while it isn't rendering.
     private func renderedFrames() -> AVAudioFramePosition? {
-        guard let nodeTime = player.lastRenderTime,
-              let playerTime = player.playerTime(forNodeTime: nodeTime) else { return nil }
-        return playerTime.sampleTime
+        PSKAudioGuard.time(of: player)?.sampleTime
     }
 
     // MARK: - Is sound actually coming out? (Pass 42)
@@ -838,7 +889,7 @@ final class AudioEngine: PlaybackEngine {
         }
         try startEngineIfNeeded()
         clockWatch = RenderClockWatch()
-        player.play()
+        try PSKAudioGuard.play(player)
         isRunning = true
     }
 
@@ -855,8 +906,7 @@ final class AudioEngine: PlaybackEngine {
         }
         if engine.isRunning { engine.stop() }
         if !outputOpened { openOutput(format: currentFormat) }
-        engine.prepare()
-        try engine.start()
+        try PSKAudioGuard.start(engine)
         guard engine.isRunning else { throw PlaybackError.engineWouldNotStart }
         // The buffer size and the device's delay are only final once the
         // session is active and the engine running.
@@ -892,8 +942,7 @@ final class AudioEngine: PlaybackEngine {
     /// — `lastRenderTime` is nil, and the answer is the last position we were
     /// able to measure rather than the start of the current segment.
     var currentTime: Double {
-        guard let nodeTime = player.lastRenderTime,
-              let playerTime = player.playerTime(forNodeTime: nodeTime),
+        guard let playerTime = PSKAudioGuard.time(of: player),
               sampleRate > 0 else {
             return lastMeasuredTime
         }

@@ -335,11 +335,15 @@ enum OvernightWindow {
     nonisolated(unsafe) private static var running = false
 
     static func noteRequest(needsPower: Bool) { UserDefaults.standard.set(needsPower, forKey: key) }
-    static func began() { running = true }
+    /// Pass 93: whether *this* window waited for a charger, noted as it opens. The next request is made while the
+    /// window is still open and used to change the answer: a window on battery then read flat out against iOS's
+    /// background CPU limit, and an overnight one lost its full speed when a job asked for another.
+    nonisolated(unsafe) private(set) static var waitedForPower = false
+    static func began() { waitedForPower = UserDefaults.standard.bool(forKey: key); running = true }
     static func ended() { running = false }
 
     @MainActor static var allowsFullSpeed: Bool {
-        guard running, UserDefaults.standard.bool(forKey: key) else { return false }
+        guard running, waitedForPower else { return false }
         UIDevice.current.isBatteryMonitoringEnabled = true
         let state = UIDevice.current.batteryState
         return state == .charging || state == .full
@@ -477,10 +481,15 @@ final class CPUModelCopy {
             return
         }
         if downloadingID == model.id { stop() }
-        try? FileManager.default.removeItem(at: model.location)
         try? FileManager.default.removeItem(at: resumeURL(model))
-        states[model.id] = .absent
-        CPUModelPresence.shared.note(model, at: nil)
+        do {
+            if FileManager.default.fileExists(atPath: model.location.path) { try FileManager.default.removeItem(at: model.location) }
+            states[model.id] = .absent
+            CPUModelPresence.shared.note(model, at: nil)
+        } catch {
+            // Pass 93: said, not shown as deleted while its gigabytes stay.
+            states[model.id] = .failed("Couldn't delete it: " + error.localizedDescription)
+        }
         // A copy on the external drive still counts.
         CPUModelPresence.shared.refresh()
     }

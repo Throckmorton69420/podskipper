@@ -84,6 +84,7 @@ PY
     [ -f "$SRC/Services/NeuralReaderEncoder.swift" ] && FILES+=("$SRC/Services/NeuralReaderEncoder.swift")
     [ -f "$SRC/Tools/DetectionLab/LabShims.swift" ] && FILES+=("$SRC/Tools/DetectionLab/LabShims.swift")
     [ -f "$SRC/Services/AdPrints.swift" ] && FILES+=("$SRC/Services/AdPrints.swift")
+    [ -f "$SRC/Services/CompiledPattern.swift" ] && FILES+=("$SRC/Services/CompiledPattern.swift")
     xcrun swiftc -O -parse-as-library -o "$OUT" "${FILES[@]}"
     ;;
   adfree)
@@ -91,7 +92,7 @@ PY
     # episode: compare with dai.py's full diff in <key>.dai.json.
     KEY="$2"; SHOW="${3:-}"
     xcrun swiftc -O -parse-as-library -o lab-adfree \
-      "$ROOT/Tools/DetectionLab/LabAdFree.swift" "$ROOT/Services/AdFreeCopy.swift" || exit 1
+      "$ROOT/Tools/DetectionLab/LabAdFree.swift" "$ROOT/Services/AdFreeCopy.swift" "$ROOT/Services/CompiledPattern.swift" || exit 1
     ./lab-adfree "$KEY" "$SHOW"
     ;;
   score)

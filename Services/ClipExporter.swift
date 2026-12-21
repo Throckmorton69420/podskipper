@@ -136,7 +136,7 @@ enum ClipExporter {
 
     /// "12:30", or "1:02:30" past an hour.
     static func stamp(_ seconds: Double) -> String {
-        let total = Int(max(0, seconds).rounded(.down))
+        let total = max(0, seconds.wholeSeconds)
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }

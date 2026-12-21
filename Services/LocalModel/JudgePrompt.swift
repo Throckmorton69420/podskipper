@@ -649,7 +649,7 @@ Answer with JSON only: {"parts": [...]} with one entry per part, each {"first_li
 
     /// The bench's `short`: whole seconds as h:mm:ss.
     static func short(_ seconds: Double) -> String {
-        let s = Int(max(0, seconds))
+        let s = seconds.isFinite ? Int(max(0, seconds)) : 0
         return String(format: "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
     }
 
@@ -749,7 +749,7 @@ Answer with JSON only: {"parts": [...]} with one entry per part, each {"first_li
 
     /// "47 min", "1 h 46 min".
     static func clock(_ seconds: Double) -> String {
-        let s = Int(max(0, seconds)), h = s / 3600, m = s % 3600 / 60
+        let s = seconds.isFinite ? Int(max(0, seconds)) : 0, h = s / 3600, m = s % 3600 / 60
         return h > 0 ? "\(h) h \(m) min" : "\(m) min"
     }
 

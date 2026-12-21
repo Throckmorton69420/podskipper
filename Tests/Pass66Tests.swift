@@ -12,14 +12,14 @@ final class Pass66Tests: XCTestCase {
     /// identities differ). Pass 81: one Ettin reader (`TaggerWeights.bin`, its token table in `.emb.bin`), no
     /// ELECTRA file left beside it, and an anchor set made from it (534 numbers a sentence: 512 + 22 side facts).
     func testReadersAreBundledWithTheirAnchorSet() throws {
-        let identities = SentenceTagger.identities()
-        try XCTSkipIf(identities.isEmpty, "this build has no reader")
-        XCTAssertEqual(identities.count, 1, "TaggerWeights.bin only")
+        // What the build ships, whatever reader this simulator has had added (Pass 93).
+        let readers = SentenceTagger.bundledURLs.compactMap { SentenceTagger(url: $0) }
+        try XCTSkipIf(readers.isEmpty, "this build has no reader")
+        XCTAssertEqual(readers.count, 1, "TaggerWeights.bin only")
         for n in 2...4 {
             XCTAssertNil(Bundle.main.url(forResource: "TaggerWeights-\(n)", withExtension: "bin"), "no ELECTRA reader left over")
         }
-        let readers = SentenceTagger.ensemble
-        XCTAssertEqual(readers.map(\.identity), identities)
+        XCTAssertEqual(Array(SentenceTagger.identities().prefix(1)), readers.map(\.identity))
         XCTAssertTrue(readers.allSatisfy(\.isModern))
         let anchor = ReaderAnchor.load(readers: readers)
         XCTAssertGreaterThan(anchor.count, 1_000, "the anchor set matches the bundled reader")
@@ -271,12 +271,12 @@ final class Pass66Tests: XCTestCase {
             XCTAssertFalse(s.actionDisabled, runtime)
             XCTAssertEqual(s.actionTitle, "Download", runtime)
         }
-        XCTAssertEqual(state(compatible: false, heavy: true).availability, "Heavy for this iPhone · Not downloaded · on your drive")
+        XCTAssertEqual(state(compatible: false, heavy: true).availability, "Heavy for this \(Diagnostics.deviceName) · Not downloaded · on your drive")
         // Downloaded, a heavy model can be chosen and tested (each asks first) and deleted.
         let heavyHere = state(compatible: false, heavy: true, downloaded: true)
         XCTAssertTrue(heavyHere.usable)
         XCTAssertEqual(heavyHere.actionTitle, "Delete")
-        XCTAssertEqual(heavyHere.availability, "Ready · heavy for this iPhone")
+        XCTAssertEqual(heavyHere.availability, "Ready · heavy for this \(Diagnostics.deviceName)")
         // A CPU or MLX model read from the drive: Import and Download still offered for a copy of its own.
         let readsFromDrive = state(downloaded: true, local: false)
         XCTAssertTrue(readsFromDrive.offersImport)
@@ -419,7 +419,7 @@ final class Pass66Tests: XCTestCase {
         addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
         let roomy = CoreAILoadGate.Facts(compiledCopy: false, prepared: false, plainFree: 40_000_000_000, modelBytes: 3_000_000_000)
         let refused = CoreAILoadGate.refusal(id: "qwen3.5-2b", name: "Qwen3.5 2B", facts: roomy, closures: nil, defaults: defaults)
-        XCTAssertEqual(refused?.contains("Try Preparing on iPhone"), true)
+        XCTAssertEqual(refused?.contains("Try Preparing on \(Diagnostics.deviceName)"), true)
         CoreAILoadGate.allowOnPhonePreparation("qwen3.5-2b", defaults: defaults)
         XCTAssertNil(CoreAILoadGate.refusal(id: "qwen3.5-2b", name: "Qwen3.5 2B", facts: roomy, closures: nil, defaults: defaults))
         let tight = CoreAILoadGate.Facts(compiledCopy: false, prepared: false, plainFree: 2_000_000_000, modelBytes: 3_000_000_000)

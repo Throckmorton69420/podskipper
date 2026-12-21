@@ -70,13 +70,21 @@ struct R2Uploader {
     }
 
     /// Pass 54: the keys under `prefix` (ListObjectsV2; up to 1,000).
-    func list(prefix: String) async throws -> [String] {
+    func list(prefix: String) async throws -> [String] { try await listing(prefix: prefix).map(\.key) }
+
+    /// Pass 93: with each file's version tag (nil when the reply doesn't pair them), which changes whenever the file is written.
+    func listing(prefix: String) async throws -> [(key: String, version: String?)] {
         let emptyHash = SHA256.hash(data: Data()).hexString
         let request = try signedRequest(method: "GET", key: "", query: ["list-type": "2", "prefix": prefix],
                                         contentType: nil, payloadHash: emptyHash, contentLength: nil)
         let (data, response) = try await URLSession.shared.data(for: request)
         try Self.check(response, data)
-        return Self.xmlValues("Key", in: data)
+        return Self.listed(data)
+    }
+
+    static func listed(_ data: Data) -> [(key: String, version: String?)] {
+        let keys = xmlValues("Key", in: data), tags = xmlValues("ETag", in: data)
+        return keys.enumerated().map { ($0.element, tags.count == keys.count && !tags[$0.offset].isEmpty ? tags[$0.offset] : nil) }
     }
 
     func delete(key: String) async throws {

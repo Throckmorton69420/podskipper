@@ -157,8 +157,13 @@ final class NeuralReaderInstaller {
         guard fm.fileExists(atPath: weights.path),
               fm.fileExists(atPath: model.appendingPathComponent("coremldata.bin").path) else { throw Failure.incomplete }
         NeuralReaderStore.remove(package.name, in: folder)
-        try fm.moveItem(at: model, to: NeuralReaderStore.modelURL(package.name, in: folder))
-        try fm.moveItem(at: weights, to: NeuralReaderStore.weightsURL(package.name, in: folder))
+        do {
+            try fm.moveItem(at: model, to: NeuralReaderStore.modelURL(package.name, in: folder))
+            try fm.moveItem(at: weights, to: NeuralReaderStore.weightsURL(package.name, in: folder))
+        } catch {
+            NeuralReaderStore.remove(package.name, in: folder)   // Never half a reader.
+            throw error
+        }
         return package.name
     }
 

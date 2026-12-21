@@ -133,7 +133,7 @@ enum ThermalPacing {
     }
 
     static func clock(_ seconds: Double) -> String {
-        let s = max(0, Int(seconds.rounded()))
+        let s = max(0, seconds.rounded().wholeSeconds)
         return String(format: "%d:%02d", s / 60, s % 60)
     }
 

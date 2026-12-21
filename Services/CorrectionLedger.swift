@@ -147,7 +147,7 @@ enum CorrectionLedger {
         if !merged.isEmpty {
             var existing: [CutGrade.Piece] = []
             if let data = segment.mergedFromData { existing = (try? JSONDecoder().decode([CutGrade.Piece].self, from: data)) ?? [] }
-            segment.mergedFromData = try? JSONEncoder().encode(existing + merged)
+            segment.mergedFromData = KeptData.encode(existing + merged, else: segment.mergedFromData, what: "What a joined cut was made from")
             for other in others { context.delete(other) }
             dropModelComedyFlag(segment)
         }
@@ -252,7 +252,7 @@ enum CorrectionLedger {
             }
             var existing: [CutGrade.Piece] = []
             if let data = segment.mergedFromData { existing = (try? JSONDecoder().decode([CutGrade.Piece].self, from: data)) ?? [] }
-            segment.mergedFromData = try? JSONEncoder().encode(existing + merged)
+            segment.mergedFromData = KeptData.encode(existing + merged, else: segment.mergedFromData, what: "What a joined cut was made from")
             segment.containsRaw = containsKinds.dropFirst().joined(separator: ",")
             dropModelComedyFlag(segment)
         }
@@ -323,14 +323,14 @@ enum CorrectionLedger {
         var all = deltas(for: episode).filter { $0.key != delta.key }
         all.append(delta)
         if all.count > perEpisodeLimit { all.removeFirst(all.count - perEpisodeLimit) }
-        episode.correctionLogData = try? JSONEncoder.iso.encode(all)
+        episode.correctionLogData = KeptData.encode(all, else: episode.correctionLogData, what: "A correction", encoder: .iso)
         FinderGrades.note(episode: episode)
         teachReader(episode, all)
     }
 
     private static func forget(key: String, on episode: Episode) {
         let all = deltas(for: episode).filter { $0.key != key }
-        episode.correctionLogData = all.isEmpty ? nil : try? JSONEncoder.iso.encode(all)
+        episode.correctionLogData = all.isEmpty ? nil : KeptData.encode(all, else: episode.correctionLogData, what: "A correction", encoder: .iso)
         FinderGrades.note(episode: episode)
         teachReader(episode, all)
     }

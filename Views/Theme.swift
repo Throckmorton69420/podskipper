@@ -1457,7 +1457,7 @@ struct DetailedProgressView: View {
     }
 
     static func timeLeft(_ seconds: Double) -> String {
-        let total = Int(seconds.rounded())
+        let total = seconds.rounded().wholeSeconds
         if total < 60 { return "\(total)s left" }
         let minutes = total / 60
         if minutes < 60 { return "\(minutes)m \(total % 60)s left" }

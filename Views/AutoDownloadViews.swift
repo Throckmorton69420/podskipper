@@ -15,20 +15,33 @@ struct AutoDownloadSettingsView: View {
                     ForEach(AutoDownloadMode.allCases) { Text($0.label).tag($0.rawValue) }
                 }
                 .feel(.selection, trigger: settings.autoDownloadMode)
-                if settings.autoDownloadMode != AutoDownloadMode.off.rawValue {
+            } footer: {
+                Text("Only New downloads episodes released from now on. All Unplayed also downloads ones you haven’t heard.")
+            }
+            .listRowBackground(Color.white.opacity(0.06))
+
+            // Pass 93, C2: one long paragraph explained four settings at once; each note now sits under its own.
+            if settings.autoDownloadMode != AutoDownloadMode.off.rawValue {
+                Section {
                     Picker("Limit Downloads", selection: $settings.autoDownloadLimit) {
                         ForEach(AutoDownloadLimit.allCases) { Text($0.label).tag($0.rawValue) }
                     }
                     .feel(.selection, trigger: settings.autoDownloadLimit)
-                    Toggle("Find Ads Right Away", isOn: $settings.autoDownloadFindAds)
+                } footer: {
+                    Text("Older automatic downloads are removed. Episodes you downloaded, starred or added to Up Next stay.")
+                }
+                .listRowBackground(Color.white.opacity(0.06))
+
+                Section {
                     // Pass 58: Apple Podcasts 27.3's "Use Cellular Data".
                     Toggle("Use Cellular Data", isOn: Binding(get: { !settings.autoDownloadWiFiOnly },
                                                               set: { settings.autoDownloadWiFiOnly = !$0 }))
+                    Toggle("Find Ads Right Away", isOn: $settings.autoDownloadFindAds)
+                } footer: {
+                    Text("With Find Ads Right Away, new episodes are ad-free by the time you press play.")
                 }
-            } footer: {
-                Text("Only New downloads episodes released from now on. All Unplayed also fetches ones you haven’t heard. The limit removes older automatic downloads — never ones you downloaded yourself, starred, or put in Up Next. With Find Ads Right Away, an episode is ad-free by the time you press play. Each show can have its own rule in its settings.")
+                .listRowBackground(Color.white.opacity(0.06))
             }
-            .listRowBackground(Color.white.opacity(0.06))
 
             Section {
                 Button("Apply Now", systemImage: "arrow.down.circle") {
@@ -36,7 +49,7 @@ struct AutoDownloadSettingsView: View {
                     Task { await AutoDownload.apply(context: context, settings: settings, pipeline: pipeline) }
                 }
             } footer: {
-                Text("Rules also run whenever feeds refresh.")
+                Text("Downloads also update when your shows refresh. A show can have its own rule in its settings.")
             }
             .listRowBackground(Color.white.opacity(0.06))
         }

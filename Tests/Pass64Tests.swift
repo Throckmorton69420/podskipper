@@ -85,7 +85,7 @@ final class Pass64Tests: XCTestCase {
         XCTAssertNil(CoreAILoadGate.refusal(id: "qwen3-4b", name: "Qwen3 4B", facts: ok, closures: nil))
         // Known to close PodSkipper uncompiled: refused until a compiled copy is in.
         let gemma = CoreAILoadGate.refusal(id: "gemma-3-4b-it", name: "Gemma 3 4B", facts: ok, closures: nil)
-        XCTAssertEqual(gemma?.contains("compiled for this iPhone on a Mac"), true)
+        XCTAssertEqual(gemma?.contains("compiled for this \(Diagnostics.deviceName) on a Mac"), true)
         var compiled = ok; compiled.compiledCopy = true
         XCTAssertNil(CoreAILoadGate.refusal(id: "gemma-3-4b-it", name: "Gemma 3 4B", facts: compiled, closures: nil))
         var prepared = ok; prepared.prepared = true
@@ -252,7 +252,7 @@ final class Pass64Tests: XCTestCase {
         XCTAssertNil(PodTestRunner.baselinePace(readTPS: 0, kind: .cpu))
         XCTAssertNil(PodTestRunner.baselinePace(readTPS: 140, kind: .apple))
         XCTAssertEqual(PodTestRunPanel.timeLeftLine(.init(seconds: 3_725, untimed: 0)), "About 1:02:05 left")
-        XCTAssertEqual(PodTestRunPanel.timeLeftLine(.init(seconds: 60, untimed: 2)), "About 0:01:00 left + 2 finders not timed on this iPhone yet")
+        XCTAssertEqual(PodTestRunPanel.timeLeftLine(.init(seconds: 60, untimed: 2)), "About 0:01:00 left + 2 finders not timed on this \(Diagnostics.deviceName) yet")
         XCTAssertEqual(PodTestRunPanel.timeLeftLine(nil), "Time left: measuring")
     }
 

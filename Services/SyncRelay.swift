@@ -123,6 +123,12 @@ protocol RelayTransport: Sendable {
     func put(_ data: Data, name: String) async throws
     func get(name: String) async throws -> Data?
     func names() async throws -> [String]
+    /// The files and each one's version; nil when it isn't known, and then the file is always read.
+    func versions() async throws -> [(name: String, version: String?)]
+}
+
+extension RelayTransport {
+    func versions() async throws -> [(name: String, version: String?)] { try await names().map { ($0, nil) } }
 }
 
 struct R2RelayTransport: RelayTransport {
@@ -137,6 +143,10 @@ struct R2RelayTransport: RelayTransport {
 
     func names() async throws -> [String] {
         try await uploader.list(prefix: folder).map { String($0.dropFirst(folder.count)) }
+    }
+
+    func versions() async throws -> [(name: String, version: String?)] {
+        try await uploader.listing(prefix: folder).map { (String($0.key.dropFirst(folder.count)), $0.version) }
     }
 }
 
@@ -178,6 +188,9 @@ final class RelayStore: SyncStore, @unchecked Sendable {
     private var entries: [String: Entry] = [:]
     /// Devices whose files were read last time, with when each was sent.
     private(set) var devices: [String: (kind: String, sent: Date)] = [:]
+    /// The version of each other device's file already taken in, and whose it is. Pass 93, B2: the check made every minute
+    /// downloaded each whole file (up to about a megabyte) though nothing in it had changed.
+    private var taken: [String: (version: String, device: String)] = [:]
 
     init(transport: RelayTransport, key: SymmetricKey, deviceID: String, file: URL?, clock: @escaping () -> Date = Date.init) {
         self.transport = transport
@@ -237,7 +250,12 @@ final class RelayStore: SyncStore, @unchecked Sendable {
         var changed = Set<String>()
         var seen: [String: (kind: String, sent: Date)] = [:]
         var unreadable: String?
-        for name in try await transport.names() where name.hasSuffix(".sealed") && name != deviceID + ".sealed" {
+        for (name, version) in try await transport.versions() where name.hasSuffix(".sealed") && name != deviceID + ".sealed" {
+            if let version, let known = lock.withLock({ taken[name] }), known.version == version,
+               let device = lock.withLock({ devices[known.device] }) {
+                seen[known.device] = device
+                continue
+            }
             guard let sealed = try await transport.get(name: name) else { continue }
             guard let box = try? AES.GCM.SealedBox(combined: sealed),
                   let plain = try? AES.GCM.open(box, using: key),
@@ -254,6 +272,7 @@ final class RelayStore: SyncStore, @unchecked Sendable {
                         entries[k] = theirs
                     }
                 }
+                taken[name] = version.map { ($0, document.device) }
             }
         }
         lock.withLock { devices = seen }

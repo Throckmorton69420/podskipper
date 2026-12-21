@@ -917,7 +917,7 @@ final class Pass63LearnerTests: XCTestCase {
         XCTAssertTrue(status.lastDecision.hasPrefix("Kept the new reader head"), status.lastDecision)
         XCTAssertEqual(status.rolledBack, false)
         let kept = await learner.keptHeads
-        XCTAssertEqual(kept?.count, SentenceTagger.identities().count)
+        XCTAssertEqual(kept?.count, ReaderAnchor.learnableIdentities().count)
         // Update Learned Reader trains again on the same data and keeps a head.
         let again = await learner.trainNow()
         XCTAssertTrue(again.inUse, again.lastDecision)
@@ -985,7 +985,7 @@ final class Pass63CoreAITests: XCTestCase {
             XCTAssertFalse(resolved.compatible, extra.name)
             XCTAssertTrue(resolved.heavy, extra.name)
             XCTAssertNotNil(resolved.path, extra.name)
-            XCTAssertEqual(resolved.reason?.hasPrefix("Too large for this iPhone: "), true, extra.name)
+            XCTAssertEqual(resolved.reason?.hasPrefix("Too large for this \(Diagnostics.deviceName): "), true, extra.name)
         }
         // …though a 12 GB iPhone could hold Qwen3.5 4B.
         let bigger = CoreAICompatibility.weightBudgetMB(physicalMB: 11_400, increasedLimit: true)
@@ -1144,7 +1144,7 @@ final class Pass63LabTests: XCTestCase {
         XCTAssertEqual(status.rolledBack, false)
         let kept = await learner.keptHeads
         let heads = try XCTUnwrap(kept)
-        XCTAssertEqual(heads.count, SentenceTagger.identities().count)
+        XCTAssertEqual(heads.count, ReaderAnchor.learnableIdentities().count)
         try OnDeviceReaderLearner.encodeHeads(heads).write(to: root.appending(path: "build/p63/UserTaggerHead.bin"))
     }
 }

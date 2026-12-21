@@ -503,7 +503,7 @@ final class FeedPublisher {
                 <guid isPermaLink="false">podskipper-\(e.guid.stableHash)</guid>
                 <pubDate>\(Self.rfc822.string(from: e.publishedAt))</pubDate>
                 <description>\(e.episodeDescription.xmlEscaped)</description>
-                <itunes:duration>\(Int(item.duration))</itunes:duration>
+                <itunes:duration>\(item.duration.wholeSeconds)</itunes:duration>
                 <itunes:summary>\(e.episodeDescription.xmlEscaped)</itunes:summary>
                 <enclosure url="\(item.url.absoluteString.xmlEscaped)" length="\(item.byteCount)" type="audio/mp4"/>
                 <itunes:subtitle>\(Int(removed / 60)) min of ads removed</itunes:subtitle>

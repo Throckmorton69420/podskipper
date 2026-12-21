@@ -347,7 +347,7 @@ enum ModelCutCheck {
     /// Pass 46: the host (or guest) plugging their own work in the first person.
     static func ownPlug(_ text: String) -> Bool {
         let lower = text.lowercased()
-        return lower.firstMatch(of: try! Regex(#"\b(my|our)\s+(?:\w+\s+){0,2}(special|tour|album|book|podcast|patreon|merch|youtube|channel|newsletter|residency|substack|movie|film)\b"#)) != nil
+        return lower.firstMatch(of: CompiledPattern.of(#"\b(my|our)\s+(?:\w+\s+){0,2}(special|tour|album|book|podcast|patreon|merch|youtube|channel|newsletter|residency|substack|movie|film)\b"#)) != nil
             || ["come see me", "come see us", "i'm on tour", "we're on tour", "i'm going on tour"].contains { lower.contains($0) }
     }
 
@@ -859,7 +859,7 @@ enum ModelCutCheck {
     }
 
     static func clock(_ s: Double) -> String {
-        let t = Int(max(0, s))
+        let t = max(0, s.wholeSeconds)
         return String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60)
     }
 }

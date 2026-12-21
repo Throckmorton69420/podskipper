@@ -100,10 +100,14 @@ final class BackupCenter {
 
     /// Pass 35: the staged backup is dropped; nothing on the phone changed.
     func cancelStagedRestore() {
-        try? FileManager.default.removeItem(at: BackupService.readyMarker)
-        try? FileManager.default.removeItem(at: BackupService.staged)
-        BackgroundLog.shared.note("Restore cancelled before it was put in place")
-        state = .idle
+        do {
+            try BackupService.cancelStaged()
+            BackgroundLog.shared.note("Restore cancelled before it was put in place")
+            state = .idle
+        } catch {
+            BackgroundLog.shared.note("The restore couldn't be cancelled: \(error.localizedDescription)")
+            state = .failed("The restore couldn’t be cancelled, so it would still happen when PodSkipper next opens. Free some storage and try again.")
+        }
     }
 
     /// The swap happens as PodSkipper opens, before the library is read,

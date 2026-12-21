@@ -149,7 +149,7 @@ actor OnDeviceReaderLearner {
         /// Pass 43: `silverPolicy` the stored model-read labels follow.
         var silverPolicy: Int?
         /// Pass 46: the readers the stored examples' features came from
-        /// (`SentenceTagger.identities()`); examples for other readers are
+        /// (`ReaderAnchor.learnableIdentities()`); examples for other readers are
         /// stale and are made again from the listener's corrections and the attempt log.
         var examplesReaders: [String]?
         /// Pass 46: what each episode taught, newest first.
@@ -403,7 +403,7 @@ actor OnDeviceReaderLearner {
     /// only when a correction changes — and model-read labels from an older
     /// policy, or for other readers, are gone. One training afterwards.
     nonisolated static func rebuildKey() -> String {
-        "\(silverPolicy):" + SentenceTagger.identities().joined(separator: ",")
+        "\(silverPolicy):" + ReaderAnchor.learnableIdentities().joined(separator: ",")
     }
 
     func needsRebuild() -> Bool {
@@ -691,7 +691,7 @@ actor OnDeviceReaderLearner {
     private func replace(episode: String, show: String, source: Source, sentences: [Sentence],
                          labelled: [Int: (label: Int, weight: Float)], title: String = "", teacher: String = "",
                          retrainAfter: Bool = true) async {
-        let readers = SentenceTagger.ensemble
+        let readers = ReaderAnchor.learnable(SentenceTagger.ensemble)
         guard !readers.isEmpty else { return }
         // The forward pass only over the windows that hold a labelled sentence.
         let needed = Set(labelled.keys)
@@ -786,10 +786,18 @@ actor OnDeviceReaderLearner {
     /// examples from one episode in five held out (when he has corrected at
     /// least three episodes).
     private func train() async {
-        let readers = SentenceTagger.ensemble
+        // Pass 93: only readers with lab sentences to be checked against (`ReaderAnchor`). A larger reader added later
+        // has none: it keeps the head it came with, and the built-in reader goes on learning exactly as before.
+        let readers = ReaderAnchor.learnable(SentenceTagger.ensemble)
         guard !readers.isEmpty, !examples.isEmpty else { set(.idle); return }
         defer { set(.idle) }
         let anchor = ReaderAnchor.load(readers: readers)
+        guard !anchor.isEmpty else {
+            // Never trained unchecked: without the lab's sentences nothing would stop a head from drifting.
+            status.lastDecision = "Nothing learned: this version has no lab sentences to check its reader against."
+            saveStatus()
+            return
+        }
         let goldEpisodes = Set(examples.filter { $0.source == .gold }.map(\.episode))
         let heldOutEpisodes: Set<String> = goldEpisodes.count >= 3
             ? Set(goldEpisodes.filter { Self.stableHash($0) % 5 == 0 }) : []
@@ -828,7 +836,7 @@ actor OnDeviceReaderLearner {
             // The main thread and playback come first between the two readers.
             await Task.yield()
             let base = reader.baseHead
-            let start = current?.head(for: r, base: reader.identity) ?? base
+            let start = current?.head(base: reader.identity) ?? base
             let data = Self.batchable(train + anchorTrain, reader: r)
             let anchorData = Self.batchable(anchorCheck, reader: r)
             // Pass 47: the last epoch still within the lab check, not only
@@ -1160,7 +1168,10 @@ actor OnDeviceReaderLearner {
             if (status.silverPolicy ?? 0) < 46, examples.allSatisfy({ $0.source != .gold }),
                FileManager.default.fileExists(atPath: headURL.path) {
                 try? FileManager.default.removeItem(at: setAsideURL)
-                try? FileManager.default.moveItem(at: headURL, to: setAsideURL)
+                do { try FileManager.default.moveItem(at: headURL, to: setAsideURL) } catch {
+                    // Not kept, then: left in place it would be read again at the next launch.
+                    try? FileManager.default.removeItem(at: headURL)
+                }
                 status.setAside = "The head learned before \(Date.now.formatted(date: .abbreviated, time: .omitted)) came only from model reads that could repeat the reader's own finds; it is kept but not used."
                 status.history = Array(([Date.now.formatted(date: .abbreviated, time: .shortened)
                     + " · Set aside the learned head: it learned from model reads that could repeat the reader's own finds. Using the reader as shipped until checked evidence teaches it."] + status.history).prefix(20))
@@ -1174,7 +1185,7 @@ actor OnDeviceReaderLearner {
             if examples.count != before { saveExamples() }
             saveStatus()
         }
-        let identities = SentenceTagger.identities()
+        let identities = ReaderAnchor.learnableIdentities()
         // Pass 46: examples carry features from the readers that made them;
         // for other readers they are stale (Pass 44 replaced both readers and
         // nothing checked). They go, and are made again by `rebuild`.
@@ -1217,12 +1228,19 @@ actor OnDeviceReaderLearner {
 
     private func saveHeads(_ heads: [(base: String, head: ReaderHead)]) {
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try? Self.encodeHeads(heads).write(to: headURL, options: .atomic)
+        save(Self.encodeHeads(heads), to: headURL, what: "What the reader learned")
     }
 
     private func saveExamples() {
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try? Self.encodeExamples(examples).write(to: examplesURL, options: .atomic)
+        save(Self.encodeExamples(examples), to: examplesURL, what: "The reader's examples")
+    }
+
+    private func save(_ data: Data, to url: URL, what: String) {
+        do { try data.write(to: url, options: .atomic) } catch {
+            let words = error.localizedDescription
+            Task { @MainActor in BackgroundLog.shared.note("\(what) couldn't be saved: \(words)") }
+        }
     }
 
     /// "PSRH", version 1, JSON header length, header, then each head's
@@ -1302,21 +1320,50 @@ actor OnDeviceReaderLearner {
 /// Pass 38: sentences from the lab's labelled episodes as the shipped
 /// readers see them (`tagger.py anchor`), replayed and held out by the
 /// on-device learner so a learned head stays close to what the lab measured.
-/// Same file format as the learner's examples. Used only when it was made
-/// with the readers this build ships (the header names their identities).
+/// Same file format as the learner's examples. The header names the readers
+/// whose features it holds, in order.
+///
+/// Pass 93: matched reader by reader. It used to be used only when the list
+/// of readers was exactly the header's, so adding the larger reader (Pass 90)
+/// switched the replayed sentences, the weight limits and the drift check off
+/// for every reader, and learning ran unchecked.
 enum ReaderAnchor {
     struct Stamp: Codable { var readers: [String] }
 
+    /// The readers this build has lab sentences for.
+    static let covered: [String] = {
+        guard let url = Bundle.main.url(forResource: "ReaderAnchor", withExtension: "json"),
+              Bundle.main.url(forResource: "ReaderAnchor", withExtension: "bin") != nil,
+              let data = try? Data(contentsOf: url),
+              let stamp = try? JSONDecoder().decode(Stamp.self, from: data) else { return [] }
+        return stamp.readers
+    }()
+
+    /// The readers whose learning can be checked: the only ones that learn.
+    static func learnable(_ readers: [SentenceTagger]) -> [SentenceTagger] {
+        readers.filter { covered.contains($0.identity) }
+    }
+
+    /// The same, by identity, without loading a reader.
+    static func learnableIdentities() -> [String] {
+        SentenceTagger.identities().filter(covered.contains)
+    }
+
+    /// The lab sentences with one feature vector per reader of `readers`,
+    /// in that order; empty when any of them has none.
     static func load(readers: [SentenceTagger]) -> [OnDeviceReaderLearner.Example] {
-        guard let url = Bundle.main.url(forResource: "ReaderAnchor", withExtension: "bin"),
-              let stampURL = Bundle.main.url(forResource: "ReaderAnchor", withExtension: "json"),
-              let stamp = try? JSONDecoder().decode(Stamp.self, from: Data(contentsOf: stampURL)),
-              stamp.readers == readers.map(\.identity),
+        let places = readers.compactMap { covered.firstIndex(of: $0.identity) }
+        guard !readers.isEmpty, places.count == readers.count,
+              let url = Bundle.main.url(forResource: "ReaderAnchor", withExtension: "bin"),
               let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return [] }
-        let examples = OnDeviceReaderLearner.decodeExamples(data)
         let inputs = readers.map { $0.config.hidden + $0.config.nfeat }
-        return examples.filter { $0.features.count == readers.count && zip($0.features, inputs).allSatisfy { $0.count == $1 } }
-            .map { var e = $0; e.source = .anchor; return e }
+        return OnDeviceReaderLearner.decodeExamples(data).compactMap { example in
+            guard example.features.count == covered.count else { return nil }
+            var e = example
+            e.features = places.map { example.features[$0] }
+            e.source = .anchor
+            return zip(e.features, inputs).allSatisfy { $0.count == $1 } ? e : nil
+        }
     }
 }
 

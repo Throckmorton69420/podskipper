@@ -210,9 +210,9 @@ enum AdFreeCopy {
         /// Some Spreaker feeds are not well-formed XML; read their items by
         /// pattern instead (the lab found this on a mirror of Your Mom's House).
         static func loose(_ text: String) -> [(title: String, enclosure: String)] {
-            let item = try! Regex(#"<item>(.*?)</item>"#).dotMatchesNewlines()
-            let title = try! Regex(#"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>"#).dotMatchesNewlines()
-            let url = try! Regex(#"<enclosure[^>]*url="([^"]+)""#)
+            let item = CompiledPattern.of(#"<item>(.*?)</item>"#).dotMatchesNewlines()
+            let title = CompiledPattern.of(#"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>"#).dotMatchesNewlines()
+            let url = CompiledPattern.of(#"<enclosure[^>]*url="([^"]+)""#)
             return text.matches(of: item).compactMap { m in
                 let body = String(text[m.range])
                 guard let t = body.firstMatch(of: title), let e = body.firstMatch(of: url),

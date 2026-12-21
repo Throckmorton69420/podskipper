@@ -356,7 +356,7 @@ final class Pass82CompareTests: XCTestCase {
         }
         XCTAssertEqual(Set(ModelBadge.allCases.map(\.title)).count, ModelBadge.allCases.count)
         XCTAssertEqual([ModelBadge.onIPhone, .compiled, .onDrive, .notDownloaded].map(\.title),
-                       ["On iPhone", "Compiled", "On Drive", "Not Downloaded"])
+                       ["On \(Diagnostics.deviceName)", "Compiled", "On Drive", "Not Downloaded"])
     }
 
     func testTheTwoTilesComeFromTheSameTest() {
