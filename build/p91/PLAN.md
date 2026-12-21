@@ -163,3 +163,36 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   Next: train it on the ~2,700 non-eval SponsorBlock episodes that have audio (sb58/65/66; SponsorBlock edges are marked in
   seconds), apply it after the decoder, score eval v9 cost vs the pair by Amendment C (its own disputed regions pooled
   and judged), then port features + trees to Swift if it passes. Eval v9 is never trained on.
+- **Acoustic boundary stage B — design and rule, fixed 20 Dec 22:40 before any eval-v9 number of it exists.**
+  build/p92/edge_stage.py. Scorer: HistGradientBoosting trained only on the 2,140 SponsorBlock episodes outside eval
+  v9 that share no show with it (321 shows; sb58/65/66 audio; SponsorBlock edges). Simulated proposals (3 per true
+  edge, uniform in ±4 sentences) and offset-free features, so the scorer learns the audio, not the pair's errors. The
+  pair's prior enters at apply time as logit p + λ·[stay] − μ·|move|, λ/μ cross-fitted on eval v9's own show folds
+  at b = +0.25 (as b is), applied to ad/selfPromo/crossPromo cut edges at every b. Its own over-cut/missed regions
+  (b −0.5…+1.0) are pooled and judged blind before scoring. **Rule:** G3a does not apply (no probability changes);
+  ship when Amendment C §2 holds (Δcost ≤ +0.25 at the point, CI upper ≤ +1.0) AND the point Δcost < 0 (a stage
+  that adds code must help); then port it to Swift (vDSP features + the trees) and check parity. Reported alongside:
+  plug-scored cost, English-only (the transcript check finds only 2 of 941 episodes non-English, so it equals the
+  full set to within noise), share of episodes meeting ≤ 10 heard and ≤ 5 cut s/h. Dry run on 298 training episodes:
+  top-1 true edge 62.3 % of windows (chance 11.1 %), show-grouped CV.
+- **Stage B decided 20 Dec 23:20: dropped, before fetching data or porting.** (1) The audio-only scorer trained on the
+  2,140 non-eval episodes does not transfer to the pair's edges (true edge top-1 49 % in pair-centred windows vs the
+  pair's own 69 %); cross-fitted λ/μ keep every edge (cost 8.24 unchanged). (2) The pair trained on every non-eval
+  sb58/65/66 episode (`EXTERNAL`), so its edges there are in-sample, and a shippable stage would need new SponsorBlock
+  episodes. Before paying for that, a go/no-go fit on eval's own other show folds (optimistic; never a ship gate):
+  probe-style re-ranker Δcost +1.02 [+0.55, +1.58]. That exposed a mapping bug (edges indexed by first/last sentence
+  overlapped, one boundary late for an edge 0.3 s into a sentence); after mapping to the time-nearest boundary, +0.34
+  [−0.17, +0.90]. Re-ranker trained on EVERY edge with the true cost change per candidate as its target: **Δcost −0.07
+  [−0.27, +0.10]** (margin 1 s: −0.06 [−0.13, +0.02]). Even optimistically the stage is worth ≤ 0.27 s/h (~3 %).
+  The probe's edge-seconds gain (v2: 5,538 → 3,492 s on edges with a true edge within ±4) doesn't reach cost: 37 % of
+  pair ad edges have no true edge within ±4, and moving outward pays show cut at 2×. Where the heard seconds are (b +0.25):
+  untouched breaks 2.44 s/h (40 %), > 4 sentences from an edge 1.53 (25 %), ≤ 4 sentences 1.66 (27 %), partial
+  sentences 0.54 (9 %). So 65 % is content the Reader doesn't recognise. Round 2's lever stays new label information
+  for the Reader (students, targeted Qwen4, his corrections), not boundaries. Files: build/p92/edge_stage.py,
+  edge_cv.py (v1), edge_cv2.py (cost target), edge_model_v2.py (probe, corrected mapping), edge_diag.py.
+- **Thinking-on rematch staged 20 Dec 22:38.** Dry run (45 windows over A/B/C): schema kept and thinking on (reasoning
+  in every answer), 45/45 valid JSON, all finish=stop; completion median 648 tokens (p90 1,899; thinking off: 84);
+  ≈ 34 s/window per account with 3 slots; llama-server prebuilt (63 MB, removes the 37-min build). Full run = the
+  remaining 490 windows ≈ 4.6 h on one account: build/p92/q4think/saturday.sh (detached) waits for 26 Dec 00:05 UTC
+  and the first finished B/C student, holds that account, pushes <owner>/p92-q4-think-full (kits uploaded to B and C),
+  collects, then collect → score.py check/pool → fuse.py cuts/pool q4think → "ready to judge". The rule (a/b/c) above.

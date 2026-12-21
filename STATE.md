@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-20 21:50, Pass 92; before that 2026-12-16, Pass 91: unattended corpus labelling + students; rethink in build/p91/RETHINK.md)
+# STATE — PodSkipper (updated 2026-12-20 23:25, Pass 92; before that 2026-12-16, Pass 91: unattended corpus labelling + students; rethink in build/p91/RETHINK.md)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -26,21 +26,20 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
-## Pass 92 (20 Dec 21:50) — GPU week spent; rematch dry run; Bonsai out ([PLAN](build/p91/PLAN.md) "Pass 92")
-- Kaggle: A/B/C at 29/30 GPU h until **Sat 26 Dec 00:00 UTC** (students used it: 3 sessions each, checkpoints saved,
-  ≈ 7/11/7 h left; driver resumes them). Holds `build/p91/hold-{A,B,C}` until `build/p92/q4think/collect.sh` ends.
-- Qwen4 thinking-on dry run on the leftover hour (A/B/C `p92-q4-think`, pushed 21:38, end ~22:35): saves llama-server,
-  probes grammar+thinking, thinking tokens/window → full rematch Saturday. vLLM closed (no checkpoint fits 2×T4).
-- q4-r2 stopped 19 Dec (240 new eps had no tx files): tx written, tail rerun `build/p91/q4-r2b.sh` → logs/q4-r2b.log.
-- Bonsai 27B: Δcost +49.5 [36.5, 64.8] alone, +2.3 [−1.6, 6.3] checked → not a labeller. out21 judged (86 regions).
-- SponsorBlock instrument: only 39 unused channels → deferred (~7 % narrower CI).
-- **Qwen4 fusion retest decided (400 eps, out22 judged):** fused vs pair Δcost −0.87 [−2.02, +0.17], Δsens +0.29
-  [−0.19, 0.96] → fails the pre-written ΔSens CI lower > 0: not in round-2 targets (promising, unresolved). Alone +6.88
-  [2.34, 11.97]. Thinking-on rule fixed in PLAN before results.
-- Edge probe: pauses weak at the pair's 1,020 wrong edges (AUC 0.68; beats pair's boundary 58 %); audio features for
-  all 941 eval eps → SSD p92/edgefeats; `build/p92/edge_model.py` show-held-out re-ranker: pause+audio fixes 346 / breaks 102 wrong/right edges, edge-error
-  seconds 4,064 → 3,475 (−14.5 %; pause alone −8 %) → build the acoustic boundary stage (train on non-eval SB audio).
-- Check: `tail -3 build/p91/logs/q4-r2b.log build/p92/logs/q4think.log build/p91/logs/driver.log`
+## Pass 92 (20 Dec 23:25) — GPU week spent; Bonsai out; fusion unresolved; boundary stage dropped; rematch staged ([PLAN](build/p91/PLAN.md) "Pass 92")
+- Kaggle: A/B/C at 29/30 GPU h until **Sat 26 Dec 00:00 UTC**; students (≈ 7/11/7 h left, checkpoints saved) resume
+  then via the driver (PID in build/p91/logs, supervisor). Holds released.
+- Bonsai 27B: Δcost +49.5 [36.5, 64.8] alone → not a labeller. **Qwen4 fusion at 400 eps (all judged):** Δcost −0.87
+  [−2.02, +0.17], Δsens +0.29 [−0.19, 0.96] → not in round-2 targets (promising, unresolved). vLLM closed (too big).
+- **Thinking-on rematch:** dry run OK (schema + thinking, 45/45 valid, median 648 tokens, 34 s/window/account,
+  llama-server prebuilt). Full 490 windows staged: `build/p92/q4think/saturday.sh` detached (PID in
+  build/p92/logs/q4think-full.log.pid) waits for 26 Dec 00:05 UTC + first finished B/C student, holds it, runs ≈ 4.6 h,
+  collects and scores to "ready to judge" (then judge batches, score.py/fuse.py report q4think, rule a/b/c in PLAN).
+- **Acoustic boundary stage B dropped:** even fit on eval's own other folds with a cost target, Δcost −0.07 [−0.27,
+  +0.10] (≤ 3 %). The probe's −14.5 % was partly a mapping artifact; 65 % of heard ads are untouched breaks or > 4
+  sentences from an edge → round 2 = new label information for the Reader.
+- SponsorBlock instrument: 39 unused podcast channels only → deferred.
+- Check: `tail -3 build/p92/logs/q4think-full.log build/p91/logs/driver.log`
 
 ## Pass 91c (16 Dec) — self-assessment, rethink, gates restored ([RETHINK](build/p91/RETHINK.md))
 - **Where the pair's v9 cost (8.03 s/h) is** (`build/p91/errors*.py`): 45 % ads heard inside breaks it cut (edge

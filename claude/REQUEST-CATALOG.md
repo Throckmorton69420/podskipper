@@ -1,12 +1,25 @@
 # PodSkipper — Current Request Catalog
 
-Updated **14 December 2026** (Pass 89; Pass 88; Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
+Updated **20 December 2026** (Pass 92; Pass 89; Pass 88; Pass 87; Pass 86; Pass 85; Pass 84; Pass 83; Pass 82; Pass 76; Pass 75; Pass 71 base text below). The base rows below were reconciled on 3 October (regression implementation 8698c0a); the overlay directly below adds Pass 28–32 and supersedes the base row each overlay row names. Branch `codex/complete-project-recovery` is merged into `main` (PR #22 merged). Product intent is in the [Specification](../PodSkipper%20%E2%80%94%20Product%20Specification%20%26%20Decisions.md); originals of replaced catalogs are [archived](archive/2026-10-02-reconciliation/README.md).
 
 **178 base acceptance/decision rows plus P21–P23 and the X28–X80 overlay rows.** IDs previously used for the active U/P/M/D/L/A/V/B/F/C catalog retain their identity; new subcriteria extend those groups. B01–B12 here are current data requirements, distinct from historical unpadded B1–B195 in the [crosswalk](reconciliation/LEGACY-CROSSWALK.md). Repeated/quoted material does not count as a new adopted requirement.
 
 Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; **PARTIAL** = implementation exists but one or more acceptance gates remain; **REGRESSED** = later user acceptance failed; **FAILED** = measured quality gate failed; **BUILT / PHONE UNVERIFIED** or **SIMULATOR EVIDENCE / PHONE UNVERIFIED** = only the named level is proved; **DECIDED** = binding intent, not feature completion; **DEFERRED/DECLINED/SUPERSEDED/HISTORICAL** = preserved scope state. No row is declared whole-product phone verified.
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
+
+## Pass 92 overlay (20 December 2026): his /opus-execution continuation — rematch, judging, students, instrument, audio probe
+
+Source: his 20 Dec continuation brief (full delegation; the most accurate Reader from our resources). Evidence: HANDOFF
+§1z30; `build/p91/PLAN.md` "Pass 92"; STATE.md "Pass 92".
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X92-01 | **Qwen4 fair rematch, thinking on (same 160) + vLLM speed check** | X91-03 | **I/L:** runner `--thinking/--max-tokens/--no-schema`; dry run OK (45/45 valid, median 648 tokens, 34 s/window/account); 490 windows staged for 26 Dec (saturday.sh); rule a/b/c fixed first. vLLM: no int4 checkpoint fits 32 GB → llama.cpp. **IN PROGRESS (unattended)** |
+| X92-02 | **Judge pooled regions; Bonsai and Qwen4 fusion reports** | X91-03 | **L:** out21/out22 judged; Bonsai alone +49.5 [36.5, 64.8] (out); fusion on 400 −0.87 [−2.02, +0.17], Δsens CI includes 0 → not in targets. **DONE** |
+| X92-03 | **Students: G3 by Amendment C** | X91-02 | Students wait for the 26 Dec quota (≈ 7/11/7 h). **BLOCKED (quota)** |
+| X92-04 | **Grow the eval instrument (more SponsorBlock episodes)** | — | Only 39 unused podcast channels (410 videos) → ~7 % narrower CI; **DEFERRED** |
+| X92-05 | **Audio probe at the pair's break edges before any acoustic stage** | X91-05 | **L:** probe positive on edge seconds; the stage built and tested: Δcost −0.07 [−0.27, +0.10] even fit on eval folds → **DECLINED (does not pay)** |
 
 ## Pass 90–91 overlay (15 December 2026): his Reader direction — learn from every episode, beat every on-device model
 
