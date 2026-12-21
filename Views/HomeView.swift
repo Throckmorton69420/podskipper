@@ -43,13 +43,14 @@ struct HomeView: View {
         // data while the swipe had already animated it out — the mismatch
         // behind his two crashes removing an episode (25 and 30 Nov).
         let queued = queue.filter { $0.isLive && $0.isInQueue }
+        let notice = RefreshNotice.shared.shows
         return List {
-            if RefreshNotice.shared.shows {
+            if notice {
                 RefreshNoticeRow(notice: .shared)
                     .plainRow(top: 4, bottom: 12)
             }
             if !continuing.isEmpty {
-                SectionHeader("Continue Playing")
+                SectionHeader("Continue Playing", top: notice ? Metrics.sectionTop : Metrics.firstSectionTop)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(continuing) { episode in
@@ -71,7 +72,8 @@ struct HomeView: View {
             }
 
             if !fresh.isEmpty {
-                ShelfHeader(title: "New Episodes", identifier: "home.newEpisodes.all", route: .newEpisodes)
+                ShelfHeader(title: "New Episodes", identifier: "home.newEpisodes.all", route: .newEpisodes,
+                            top: notice || !continuing.isEmpty ? Metrics.sectionTop : Metrics.firstSectionTop)
                 ForEach(fresh) { episode in
                     EpisodeListRow(episode: episode,
                                    removal: EpisodeRemoval(title: "Remove", systemImage: "minus.circle") {
@@ -83,7 +85,8 @@ struct HomeView: View {
                 }
             }
 
-            ShelfHeader(title: "Up Next", identifier: "home.upNext", route: .upNext)
+            ShelfHeader(title: "Up Next", identifier: "home.upNext", route: .upNext,
+                        top: notice || !continuing.isEmpty || !fresh.isEmpty ? Metrics.sectionTop : Metrics.firstSectionTop)
             if queued.isEmpty {
                 Text("Episodes you add with Play Next or Play Last appear here.")
                     .font(.subheadline)
@@ -173,6 +176,7 @@ private struct ShelfHeader: View {
     let title: String
     let identifier: String
     let route: HomeRoute
+    var top: CGFloat = Metrics.sectionTop
 
     var body: some View {
         NavigationLink(value: route) {
@@ -189,7 +193,7 @@ private struct ShelfHeader: View {
         .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityIdentifier(identifier)
         .accessibilityAddTraits(.isHeader)
-        .plainRow(top: Metrics.sectionTop, bottom: Metrics.sectionBottom)
+        .plainRow(top: top, bottom: Metrics.sectionBottom)
     }
 }
 

@@ -134,11 +134,11 @@ struct SensitivityPicker: View {
             DisclosureGroup("Advanced", isExpanded: $showAdvanced) {
                 VStack(alignment: .leading, spacing: 6) {
                     Stepper(value: $threshold, in: 20...95, step: 5) {
-                        Text("Confidence threshold: \(threshold)")
+                        Text("How sure before skipping: \(threshold) %")
                             .font(.system(size: Metrics.metaSize).monospacedDigit())
                     }
                     .feel(.selection, trigger: threshold)
-                    Text("A passage is cut only when detection is at least this sure it is an ad. Lower catches more and risks more.")
+                    Text("Lower skips more ads, but may skip some of the show too.")
                         .font(.system(size: Metrics.metaSize))
                         .foregroundStyle(.tertiary)
                         .fixedSize(horizontal: false, vertical: true)

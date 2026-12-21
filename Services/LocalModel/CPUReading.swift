@@ -520,8 +520,12 @@ final class CPUModelCopy {
             try? FileManager.default.removeItem(at: temp)
             throw URLError(.cannotDecodeContentData, userInfo: [NSLocalizedDescriptionKey: "The download didn't match the model's checksum; nothing was kept."])
         }
-        try? FileManager.default.removeItem(at: model.location)
-        try FileManager.default.moveItem(at: temp, to: model.location)
+        // The copy in use goes only once the new one is in its place.
+        if FileManager.default.fileExists(atPath: model.location.path) {
+            _ = try FileManager.default.replaceItemAt(model.location, withItemAt: temp)
+        } else {
+            try FileManager.default.moveItem(at: temp, to: model.location)
+        }
         CPUModelPresence.shared.note(model, at: model.location)
         await MainActor.run { CPUModelCopy.shared.finished(model, run: run) }
     }

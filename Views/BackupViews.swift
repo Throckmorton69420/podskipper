@@ -206,7 +206,7 @@ struct BackupSection: View {
             }
             .accessibilityIdentifier("backup.manage")
             .contentRow()
-            Text("A backup is one file with your shows, what you've played and how far, stars and bookmarks, transcripts, every ad found and your edits to them, diagnostics and settings. It's saved in the Files app under On My \(Diagnostics.deviceName) → PodSkipper. To move to a new copy of PodSkipper, open that copy and choose Restore from Backup (or tap the file in Files).")
+            Text("One file with your shows, listening history, stars, bookmarks, transcripts, ads found, corrections and settings. It’s saved in Files, under On My \(Diagnostics.deviceName) → PodSkipper. To move to another copy of PodSkipper, choose Restore from Backup there.")
                 .font(.footnote).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
@@ -221,7 +221,7 @@ struct BackupSection: View {
                 // Pass 35: tapping the file shares it (it did nothing on his phone).
                 FileResultRow(url: file, onDelete: {
                     try? FileManager.default.removeItem(at: file)
-                    center.historyFile = nil
+                    if !FileManager.default.fileExists(atPath: file.path) { center.historyFile = nil }
                     tick += 1
                 })
                 .contentRow()
@@ -474,7 +474,7 @@ struct ManageBackupsView: View {
             Section {
                 LabeledContent("Stored backup data", value: formattedBytes(stored.total))
             } footer: {
-                Text("A backup file is checked as a whole when restored, so parts can't be removed from inside one. To keep a smaller backup, make one of just the parts you want, then delete the larger one.")
+                Text("Parts can’t be removed from a finished backup. For a smaller one, back up only the parts you want, then delete the larger file.")
             }
             if let note { Section { ResultNoteRow(note: note) } }
             Section("Backup Files") {

@@ -1224,32 +1224,47 @@ struct TimedLine: Codable, Hashable, Identifiable {
 
 /// Small in-memory caches for values that are expensive to derive and never
 /// change unless the episode is re-processed.
+///
+/// Pass 93: each behind a lock. An `Episode` reads and fills them from whichever thread its context belongs to, and two
+/// threads changing one dictionary at once end the app.
 enum DerivedCache {
-    nonisolated(unsafe) static var silence: [String: [ClosedRange<Double>]] = [:]
-    nonisolated(unsafe) static var transcript: [String: [TimedLine]] = [:]
-    nonisolated(unsafe) static var notes: [String: String] = [:]
-    nonisolated(unsafe) static var summaries: [String: String] = [:]
+    final class Box<Value>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [String: Value] = [:]
+        /// Newest last, when only so many are kept.
+        private var order: [String] = []
+        private let limit: Int?
+        init(limit: Int? = nil) { self.limit = limit }
+
+        subscript(key: String) -> Value? {
+            get { lock.withLock { values[key] } }
+            set {
+                lock.withLock {
+                    values[key] = newValue
+                    guard let limit else { return }
+                    order.removeAll { $0 == key }
+                    if newValue != nil { order.append(key) }
+                    while order.count > limit { values[order.removeFirst()] = nil }
+                }
+            }
+        }
+    }
+
+    static let silence = Box<[ClosedRange<Double>]>()
+    /// Transcripts are kept for the few most recently used episodes, not for
+    /// every episode opened in the session: with word times each can be
+    /// megabytes.
+    static let transcript = Box<[TimedLine]>(limit: 4)
+    static let notes = Box<String>()
+    static let summaries = Box<String>()
 
     static func clear(_ guid: String) {
         silence[guid] = nil
         transcript[guid] = nil
-        transcriptOrder.removeAll { $0 == guid }
         notes[guid] = nil
     }
 
-    /// Transcripts are kept for the few most recently used episodes, not for
-    /// every episode opened in the session: with word times each can be
-    /// megabytes.
-    nonisolated(unsafe) private static var transcriptOrder: [String] = []
-    static func rememberTranscript(_ lines: [TimedLine], for guid: String) {
-        transcript[guid] = lines
-        transcriptOrder.removeAll { $0 == guid }
-        transcriptOrder.append(guid)
-        while transcriptOrder.count > 4 {
-            let oldest = transcriptOrder.removeFirst()
-            transcript[oldest] = nil
-        }
-    }
+    static func rememberTranscript(_ lines: [TimedLine], for guid: String) { transcript[guid] = lines }
 }
 
 enum ProcessingState: String, Codable {

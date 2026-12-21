@@ -348,7 +348,7 @@ final class FeedPublisher {
         // episode published before it disappeared from Apple Podcasts on its
         // next refresh while its audio sat on R2 with nothing pointing at it.
         let handled = Set(published.map { $0.episode.guid })
-        let earlier = Self.inFeed(podcast, in: context).compactMap { episode -> PublishedEpisode? in
+        let earlier = try Self.inFeed(podcast, in: context).compactMap { episode -> PublishedEpisode? in
             guard !handled.contains(episode.guid),
                   let string = episode.publishedURL,
                   let url = URL(string: string) else { return nil }
@@ -393,12 +393,13 @@ final class FeedPublisher {
             .filter { $0.processingState == .ready }.prefix(limit))
     }
 
-    /// A show's episodes that are in its ad-free feed.
-    static func inFeed(_ podcast: Podcast, in context: ModelContext) -> [Episode] {
+    /// A show's episodes that are in its ad-free feed. Throws when the library can't be read (Pass 93): the feed is written
+    /// whole from this list, so "none" would take every episode out of Apple Podcasts.
+    static func inFeed(_ podcast: Podcast, in context: ModelContext) throws -> [Episode] {
         let feedURL = podcast.feedURL
         let descriptor = FetchDescriptor<Episode>(
             predicate: #Predicate { $0.podcast?.feedURL == feedURL && $0.publishedURL != nil })
-        return (try? context.fetch(descriptor)) ?? []
+        return try context.fetch(descriptor)
     }
 
     /// Take episodes out of a show's ad-free feed and rewrite the feed.
@@ -414,7 +415,7 @@ final class FeedPublisher {
         isPublishing = true
         defer { isPublishing = false; stage = .idle; stageFraction = 0 }
         let removed = Set(episodes.map(\.guid))
-        let remaining = Self.inFeed(podcast, in: context).compactMap { episode -> PublishedEpisode? in
+        let remaining = try Self.inFeed(podcast, in: context).compactMap { episode -> PublishedEpisode? in
             guard !removed.contains(episode.guid), let string = episode.publishedURL,
                   let url = URL(string: string) else { return nil }
             return PublishedEpisode(episode: episode, url: url,

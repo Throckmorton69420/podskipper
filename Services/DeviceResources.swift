@@ -30,7 +30,7 @@ struct DeviceResources: Sendable {
         let f = { (n: Int64) in ByteCountFormatter.string(fromByteCount: n, countStyle: .memory) }
         var lines: [Line] = [
             Line(title: "Device", value: Diagnostics.deviceModel, source: .measured),
-            Line(title: "iOS", value: device.systemVersion, source: .measured),
+            Line(title: Diagnostics.systemName, value: device.systemVersion, source: .measured),
             Line(title: "App", value: "\(info["CFBundleShortVersionString"] ?? "?") · build \(BuildInfo.commit)", source: .measured),
             // 0 means iOS gave no figure (the simulator, or no memory limit applies).
             os_proc_available_memory() > 0

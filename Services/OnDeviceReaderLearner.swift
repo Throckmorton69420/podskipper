@@ -447,7 +447,12 @@ actor OnDeviceReaderLearner {
         status.rebuiltFor = Self.rebuildKey()
         if applies { LearnedReaderHeads.current = nil }
         keptHeads = nil
-        for url in [headURL, examplesURL] { try? FileManager.default.removeItem(at: url) }
+        for url in [headURL, examplesURL] where FileManager.default.fileExists(atPath: url.path) {
+            do { try FileManager.default.removeItem(at: url) } catch {
+                // Left there it would be back at the next launch: say so rather than "reset".
+                status.lastDecision = "Reset until PodSkipper next opens: what it had learned couldn’t be deleted. Reset again then."
+            }
+        }
         saveStatus()
         set(.idle)
     }

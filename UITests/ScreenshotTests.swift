@@ -1349,8 +1349,9 @@ final class ScreenshotTests: XCTestCase {
         let make = app.buttons["diagnostics.export.make"].firstMatch
         for _ in 0..<6 where !(make.exists && make.isHittable) { app.swipeUp(); sleep(1) }
         make.tap()
-        // The share sheet opens over the page; the file row stays under it.
-        settle(timeout: 3)
+        // The share sheet opens over the page; the file row stays under it. On a busy Mac it can take longer than a fixed wait.
+        _ = app.otherElements["ActivityListView"].firstMatch.waitForExistence(timeout: 20)
+        settle(timeout: 1)
         capture("d1b-diagnostics-export")
         if app.buttons["Close"].exists { app.buttons["Close"].tap() } else { app.swipeDown(velocity: .fast) }
         settle(timeout: 1)

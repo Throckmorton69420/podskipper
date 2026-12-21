@@ -60,11 +60,11 @@ struct ReaderLearningView: View {
                     .accessibilityIdentifier("readerLearning.activity")
                 }
             } footer: {
-                Text("Learning starts by itself a moment after you save a correction in What Was Skipped, after two different models agree on an episode, and when PodSkipper opens with something new to learn. Update Learned Reader learns again now from everything gathered.")
+                Text("PodSkipper learns by itself after you save a correction in What Was Skipped, or when two different models agree on an episode. Update Learned Reader learns again now from everything gathered.")
             }
             Section {
             } footer: {
-                Text("Your confirmations, edits, locks, added cuts and Not an Ad teach the reader the most. Reads by an on-device model that scored 70 % or more on its test teach it too. Each change is checked against labelled episodes and your own earlier corrections before it is used; if it does worse, the previous version stays. Everything stays on this \(Diagnostics.deviceName) and is included in backups.")
+                Text("Your corrections teach the reader the most. On-device models that scored 70 % or more on their test teach it too. A change is used only if it does no worse on checked episodes and your earlier corrections. Everything stays on this \(Diagnostics.deviceName) and in your backups.")
             }
             // Pass 46: what each episode taught, and from whom — the listener's
             // corrections, two different models agreeing on what each found
@@ -85,7 +85,7 @@ struct ReaderLearningView: View {
                 } header: {
                     Text("What It Learned From")
                 } footer: {
-                    Text("Only stretches models of two different families each found by themselves count; what the reader found on its own never teaches it.")
+                    Text("Counts only what two different kinds of model each found by themselves. The reader never learns from its own answers.")
                 }
             }
             if let setAside = status.setAside {

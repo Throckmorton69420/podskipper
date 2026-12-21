@@ -28,7 +28,7 @@ struct ExternalModelLibraryView: View {
             if model.inventory.connected {
                 SectionHeader("On the Drive")
                 if model.inventory.items.isEmpty {
-                    Text(model.reading ? "Reading the drive…" : "No model PodSkipper knows is in this folder or the folders under it. On your Mac, Scripts/ssd_models.py puts them in PodSkipper/models on the drive.")
+                    Text(model.reading ? "Reading the drive…" : "No model PodSkipper knows is in this folder or the folders inside it. Choose the folder that holds your models.")
                         .font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true).contentRow()
                 }
@@ -152,7 +152,7 @@ struct ExternalModelLibraryView: View {
     static func graph(_ graph: CoreAIGraph?) -> String? {
         switch graph {
         case .compiled(let chip)?: "compiled on a Mac for \(chip) (only the compiled copy is imported)"
-        case .portable?: "portable build (Core AI prepares it on this \(Diagnostics.deviceName))"
+        case .portable?: "prepared on this \(Diagnostics.deviceName) the first time it’s used"
         case nil: nil
         }
     }

@@ -60,8 +60,8 @@ struct TidyUpView: View {
                         }
                         if episodes.count > 12 { Text("and \(episodes.count - 12) more").font(.caption).foregroundStyle(.secondary) }
                     } footer: {
-                        Text(episodes.isEmpty ? "Nothing is past “Delete played after” or over “Keep at most”."
-                             : "Played downloads past “Delete played after”, or the oldest played ones over “Keep at most”. Transcripts and ads found stay.")
+                        Text(episodes.isEmpty ? "Nothing is past “Delete Played After” or over “Keep at Most”."
+                             : "Played downloads past “Delete Played After”, or the oldest played ones over “Keep at Most”. Transcripts and ads found stay.")
                     }
                     if report.partialBytes > 0 {
                         Section {

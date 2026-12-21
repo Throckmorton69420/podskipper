@@ -146,6 +146,8 @@ struct SettingsView: View {
                 BottomClearance()
             }
             .listStyle(.plain)
+            // The invisible rows jumps land on are no height, not the list's usual 44 (every row that shows has its own padding).
+            .environment(\.defaultMinListRowHeight, 1)
             .environment(\.pageTitle, group.title)
             .confirmationHost()
         }
@@ -518,7 +520,7 @@ struct SettingsView: View {
             // prompts with the phone locked): iOS asks that itself, and has
             // no "always allow".
             if !Diagnostics.isMac {
-            Text("When you lock the \(Diagnostics.deviceName), iOS shows the job's progress on the Lock Screen. If it thinks the job is going slower than it should, iOS itself asks whether to keep going: tap Continue to let it carry on. iOS has no setting to allow this for good, and an app can't answer for you. PodSkipper reports every downloaded byte, transcribed second and model token so the progress keeps moving. If the job is stopped, nothing is lost: it carries on from where it was when you open PodSkipper.")
+            Text("The Lock Screen shows how a job is going. If iOS asks whether to keep going, tap Continue; it has no setting to always allow it. If the job is stopped, nothing is lost: it carries on when you open PodSkipper.")
             .font(.subheadline).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("processing.backgroundExplanation")
@@ -674,75 +676,59 @@ struct SettingsView: View {
             // Pass 58: Apple Podcasts 27.3's names for these.
             SectionHeader("Download Options")
             NavigationLink { AutoDownloadSettingsView() } label: {
-                HStack {
-                    Text("Automatic Download Options")
-                    Spacer()
+                LabeledContent("Automatic Download Options") {
                     Text(AutoDownload.summary(mode: AutoDownloadMode(rawValue: settings.autoDownloadMode) ?? .off,
                                               limit: AutoDownloadLimit(rawValue: settings.autoDownloadLimit) ?? .recent3))
-                        .foregroundStyle(.secondary).font(.footnote).lineLimit(1)
                 }
             }
             .contentRow()
             // Pass 66: Apple Podcasts 27.3's Video Streaming Options.
             NavigationLink { VideoStreamingSettingsView() } label: {
-                HStack {
-                    Text("Video Streaming Options")
-                    Spacer()
+                LabeledContent("Video Streaming Options") {
                     Text(settings.videoStreamingOverCellular ? "Wi‑Fi and Cellular" : "Wi‑Fi Only")
-                        .foregroundStyle(.secondary).font(.footnote).lineLimit(1)
                 }
             }
             .accessibilityIdentifier("settings.videoStreaming")
             .contentRow()
+            SectionHeader("Downloads")
             // Pass 45: one way into the downloads (a second "Downloaded
             // Episodes" row further down opened the same page).
             NavigationLink { StorageView(initialKind: .audio) } label: {
-                HStack {
-                    Text("Downloaded Episodes")
-                    Spacer()
-                    Text(storageText).foregroundStyle(.secondary)
+                LabeledContent("Downloaded Episodes") {
+                    Text(storageText)
                         .contentTransition(.numericText())
                 }
             }
             .accessibilityIdentifier("storage.audioLink")
             .contentRow()
-            Picker("Keep at most", selection: $settings.storageLimitGB) {
+            Picker("Keep at Most", selection: $settings.storageLimitGB) {
                 Text("No limit").tag(0.0)
                 ForEach(storageOptions, id: \.self) { Text("\($0, specifier: "%g") GB").tag($0) }
             }
             .feel(.selection, trigger: settings.storageLimitGB)
             .contentRow()
-            Toggle("Remove played downloads", isOn: $settings.removePlayedDownloads)
+            Toggle("Remove Played Downloads", isOn: $settings.removePlayedDownloads)
                 .contentRow()
             Text("Keeps the transcript and ad markers. Each show can override this.")
                 .font(.footnote).foregroundStyle(.secondary)
                 .contentRow()
-            Picker("Delete played after", selection: $settings.deletePlayedAfterDays) {
+            Picker("Delete Played After", selection: $settings.deletePlayedAfterDays) {
                 Text("Never").tag(0)
                 ForEach(retentionOptions, id: \.self) { Text("\($0) days").tag($0) }
             }
             .feel(.selection, trigger: settings.deletePlayedAfterDays)
             .contentRow()
-            NavigationLink { StorageView(initialKind: .transcripts) } label: {
-                Label("Transcripts", systemImage: "text.alignleft")
-            }
+            SectionHeader("Storage")
+            NavigationLink { StorageView(initialKind: .transcripts) } label: { Text("Transcripts") }
             .accessibilityIdentifier("storage.transcripts")
             .contentRow()
-            NavigationLink { ModelStorageView() } label: {
-                Label("Models and Caches", systemImage: "cpu")
-            }
+            NavigationLink { ModelStorageView() } label: { Text("Models and Caches") }
             .accessibilityIdentifier("modelStorage.open")
             .contentRow()
-            NavigationLink { LogFilesView() } label: {
-                Label("Log Files", systemImage: "doc.text")
-            }
+            NavigationLink { LogFilesView() } label: { Text("Log Files") }
             .accessibilityIdentifier("diagnostics.logsLink")
             .contentRow()
-            Button {
-                showsTidyUp = true
-            } label: {
-                Label("Tidy Up…", systemImage: "sparkles")
-            }
+            Button("Tidy Up…") { showsTidyUp = true }
             .accessibilityIdentifier("storage.tidy")
             .contentRow()
             // On this row, not the section's Group: a Group's modifiers go on

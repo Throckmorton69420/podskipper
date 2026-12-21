@@ -1220,7 +1220,7 @@ struct DiagnosticsDataPage: View {
             case .timings: "Processing timings"
             case .background: "Background activity log"
             case .attempts: "Ad-finder attempt records"
-            case .reports: "iOS reports"
+            case .reports: "\(Diagnostics.systemName) reports"
             case .playback: "Playback and sound records"
             }
         }
@@ -1229,7 +1229,7 @@ struct DiagnosticsDataPage: View {
             case .timings: "How long each episode's steps took (Speed and Episodes Processed use these)."
             case .background: "What happened in the background, launches and sound output changes."
             case .attempts: "Each model's proposals per episode, kept for comparing finders. The cuts themselves stay."
-            case .reports: "Crash, hang and daily reports iOS sent."
+            case .reports: "Crash, hang and daily reports \(Diagnostics.systemName) sent."
             case .playback: "Play, pause, route and format changes, for silent-playback problems."
             }
         }

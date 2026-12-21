@@ -56,6 +56,51 @@ final class CloudRecordsTests: XCTestCase {
                           now: Date(timeIntervalSince1970: 2_000_000_000 + seconds))
     }
 
+    /// Pass 93, A8: one failed read of the library used to look like "everything deleted here".
+    func testALibraryThatCannotBeReadDeletesNothingElsewhere() async throws {
+        struct Unreadable: Error {}
+        let phone = try device(), pad = try device()
+        phone.context.insert(Bookmark(timestamp: 42, note: "Keep me", episode: phone.episode))
+        phone.context.insert(SmartFilter(name: "Commute"))
+        await sync(phone, at: 0)
+        await sync(pad, at: 10)
+        XCTAssertEqual(try pad.context.fetchCount(FetchDescriptor<Bookmark>()), 1)
+        // What an empty answer does: a deletion of each goes out.
+        let asEmpty = await CloudRecords.sync(context: phone.context, store: copy(of: store), defaults: scratch(from: phone.defaults),
+                                              now: Date(timeIntervalSince1970: 2_000_000_020), read: { _, _ in CloudRecords.Snapshot() })
+        XCTAssertEqual(asEmpty.sent[.bookmarks], 1)
+        XCTAssertEqual(asEmpty.sent[.stations], 1)
+        // What a failed one does now: nothing.
+        let before = store.values
+        let failed = await CloudRecords.sync(context: phone.context, store: store, defaults: phone.defaults,
+                                             now: Date(timeIntervalSince1970: 2_000_000_030), read: { _, _ in throw Unreadable() })
+        XCTAssertNotNil(failed.unread)
+        XCTAssertEqual(store.values, before)
+        await sync(pad, at: 40)
+        XCTAssertEqual(try pad.context.fetchCount(FetchDescriptor<Bookmark>()), 1)
+        XCTAssertEqual(try pad.context.fetchCount(FetchDescriptor<SmartFilter>()), 1)
+    }
+
+    /// The other device's records, damaged or from a newer version, aren't replaced by this device's alone.
+    func testRecordsThatCannotBeReadAreLeftAsTheyAre() async throws {
+        let phone = try device()
+        phone.context.insert(Bookmark(timestamp: 42, note: "Mine", episode: phone.episode))
+        let theirs = Data("{\"from\": \"a newer version\"}".utf8)
+        store.values[CloudRecords.Kind.bookmarks.key] = theirs
+        let outcome = await sync(phone, at: 0)
+        XCTAssertEqual(outcome.unreadKinds, [.bookmarks])
+        XCTAssertEqual(store.values[CloudRecords.Kind.bookmarks.key], theirs)
+        XCTAssertNotNil(store.values[CloudRecords.Kind.shows.key], "the other kinds still go")
+    }
+
+    private func copy(of store: FakeStore) -> FakeStore { let made = FakeStore(); made.values = store.values; return made }
+    private func scratch(from defaults: UserDefaults) -> UserDefaults {
+        let name = "CloudRecordsTests.scratch." + UUID().uuidString, made = UserDefaults(suiteName: name)!
+        for (key, value) in defaults.dictionaryRepresentation() where key.hasPrefix("cloudRecords") { made.set(value, forKey: key) }
+        addTeardownBlock { made.removePersistentDomain(forName: name) }
+        return made
+    }
+
     func testShowSettingsBookmarksStationsAndCorrectionsReachTheOtherDevice() async throws {
         let phone = try device(), pad = try device()
         await sync(phone, at: 0); await sync(pad, at: 1)
@@ -329,7 +374,7 @@ final class Pass60CloudRecordsTests: XCTestCase {
         }
         // The old way: read and decide on the main thread.
         let oldStart = Date()
-        let snapshot = CloudRecords.snapshot(phone.container.mainContext, defaults: phone.defaults)
+        let snapshot = try CloudRecords.snapshot(phone.container.mainContext, defaults: phone.defaults)
         var scratch = CloudRecords.Outcome()
         _ = CloudRecords.decide(snapshot, store: CloudRecordsTests.FakeStore(), ledger: CloudRecords.Ledger(defaults: phone.defaults),
                                 now: Date(timeIntervalSince1970: 2_000_000_000), outcome: &scratch)

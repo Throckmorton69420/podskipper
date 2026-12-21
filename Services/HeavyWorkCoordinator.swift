@@ -21,7 +21,9 @@ final class HeavyWorkCoordinator {
         let continuation: CheckedContinuation<Lease, Error>
     }
 
-    private(set) var current: Lease?
+    private(set) var current: Lease? {
+        didSet { if self === Self.shared { HangLog.shared.working.store(current != nil, ordering: .relaxed) } }
+    }
     @ObservationIgnored private var waiters: [Waiter] = []
     var isBusy: Bool { current != nil }
     var waitingOwners: [String] { waiters.map(\.owner) }

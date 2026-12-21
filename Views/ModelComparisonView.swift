@@ -99,7 +99,7 @@ struct ModelComparisonView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Core AI is still preparing \(job.name) · " + CoreAIPreparation.clock(context.date.timeIntervalSince(job.started)))
                     .font(.subheadline.weight(.semibold))
-                Text("You stopped the test. \(Diagnostics.systemName) gives apps no way to interrupt this step, so it finishes by itself and is kept for next time. Other tests wait until it ends. Closing PodSkipper ends it now, but it starts over the next time this model loads.")
+                Text("You stopped the test, but this \(Diagnostics.deviceName) can’t interrupt this step. It finishes by itself and is kept for next time; other tests wait for it. Closing PodSkipper ends it now, and it starts over next time.")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Close PodSkipper Now", role: .destructive) {
@@ -187,7 +187,7 @@ struct ModelComparisonView: View {
             #endif
         case .coreAI:
             #if targetEnvironment(simulator)
-            return "Core AI inference requires a physical device."
+            return "Core AI models run on a real iPhone or iPad only."
             #else
             return coreAI.isReady ? nil : "Download and switch on a model this \(Diagnostics.deviceName) can run to test it."
             #endif
@@ -541,7 +541,7 @@ struct BenchmarkResultView: View {
             }
             Text(measurements).foregroundStyle(.secondary).monospacedDigit()
             if !result.isComparable {
-                Text("Earlier sample or cutting policy; excluded from current ranking.").foregroundStyle(.secondary)
+                Text("From an earlier version of the test, so it isn’t ranked.").foregroundStyle(.secondary)
             }
         }
         .font(.subheadline)

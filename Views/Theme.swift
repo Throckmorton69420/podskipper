@@ -203,6 +203,7 @@ enum Metrics {
     /// Above a section header. Apple leaves a lot of air here — 50pt from the
     /// end of one section to the top of the next heading.
     static var sectionTop: CGFloat { UIScale.pt(34) }
+    static var firstSectionTop: CGFloat { UIScale.pt(8) }
     /// Between a section header and its first row.
     static var sectionBottom: CGFloat { UIScale.pt(10) }
 
@@ -969,6 +970,9 @@ struct PressGlowStyle: ButtonStyle {
 
 struct SectionHeader<Trailing: View>: View {
     let title: String
+    /// `Metrics.firstSectionTop` for the first thing on a page: the air belongs between sections, and under a page's
+    /// title it read as an empty band (Pass 93).
+    var top: CGFloat = Metrics.sectionTop
     @ViewBuilder var trailing: Trailing
     /// A page already titled this (a Settings group page): no second copy.
     @Environment(\.pageTitle) private var pageTitle
@@ -995,7 +999,7 @@ struct SectionHeader<Trailing: View>: View {
         // Uses the same adaptive gutter as the rows underneath it. With a
         // hardcoded 20 here, every heading sat flush left on an iPad while its
         // own rows were indented — a visible misalignment down every screen.
-        .plainRow(top: Metrics.sectionTop, bottom: Metrics.sectionBottom)
+        .plainRow(top: top, bottom: Metrics.sectionBottom)
     }
 }
 
@@ -1005,7 +1009,7 @@ extension EnvironmentValues {
 }
 
 extension SectionHeader where Trailing == EmptyView {
-    init(_ title: String) { self.init(title: title, trailing: { EmptyView() }) }
+    init(_ title: String, top: CGFloat = Metrics.sectionTop) { self.init(title: title, top: top, trailing: { EmptyView() }) }
 }
 
 /// The blank row at the bottom of every list, so the last item clears the
@@ -1447,8 +1451,8 @@ struct DetailedProgressView: View {
             // A job he started asks iOS to carry on (continued processing,
             // `BackgroundWork`); iOS can still pause it, and then it resumes
             // from its saved answers when the app is open (pass 19).
-            Text("A job you start carries on when you lock the \(Diagnostics.deviceName) or leave the app, "
-                 + "with its progress on the Lock Screen. If iOS pauses it, nothing is lost: "
+            Text("A job you start carries on when you lock the \(Diagnostics.deviceName) or leave the app"
+                 + (Diagnostics.isMac ? ". " : ", with its progress on the Lock Screen. ") + "If \(Diagnostics.systemName) pauses it, nothing is lost: "
                  + "it carries on by itself when you open PodSkipper.")
                 .font(.footnote)
                 .foregroundStyle(.tertiary)

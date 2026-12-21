@@ -77,7 +77,7 @@ struct DevicesSection: View {
                                 + (cloud.usesRelay ? " (iCloud isn't used for sync now)" : ""))
                     .font(.subheadline).contentRow()
                 if others.isEmpty, cloud.isAvailable, !cloud.usesRelay {
-                    Text("No other device has written to this iCloud store. Open PodSkipper on your other device and tap Sync Now there: if it still isn't listed here, that device's copy is signed with a different iCloud store (compare the store above on both). Copies signed by different developers can never share one; sync them through your Cloudflare storage below instead.")
+                    Text("No other device is syncing here yet. Open PodSkipper on your other device and tap Sync Now there. If it still isn’t listed, compare the iCloud store above on both: when they differ, iCloud can’t connect them, so sync through your Cloudflare storage below.")
                         .font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentRow()
@@ -88,7 +88,7 @@ struct DevicesSection: View {
                      + cloud.keptUnfollowed.sorted().joined(separator: ", ") + ".")
                     .font(.footnote).foregroundStyle(.secondary).contentRow()
             }
-            Text("Syncs: the shows you follow, and shows you unfollow; where you are (a pause reaches your other device straight away), played and starred for about 1,500 recent episodes; your listening and sound settings; each show's own settings and what it has learned; bookmarks; stations; your ad corrections on up to 200 episodes; and the ads found on up to 150 recent episodes, which your other device uses until it finds its own (only when its copy is the same length). The newest change wins — a rewind too — and corrections made on this device are never replaced by another device's. Through iCloud, both devices must show the same iCloud store above and use the same Apple Account; otherwise sync through your Cloudflare storage below. Not synced: device settings (models, downloads, storage, notifications, text size), listening statistics, media, transcripts and models. Not yet confirmed between two of your devices: “Last received” shows when something arrives.")
+            Text("Syncs the shows you follow, what you’ve played and where you are, stars, bookmarks, stations, your sound and show settings, your ad corrections, and the ads found in recent episodes. The newest change wins, but another device never replaces corrections you made on this one. Downloads, transcripts, models, statistics and settings for this device only stay here.")
                 .font(.footnote).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()

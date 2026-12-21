@@ -63,6 +63,10 @@ enum CloudRecords {
         /// batches of other devices' records were applied on it.
         var builtOffMain = false
         var batches = 0
+        /// Pass 93: nothing was sent or applied, because this couldn't be read.
+        var unread: String?
+        /// Kinds left alone because what other devices sent couldn't be read.
+        var unreadKinds: [Kind] = []
     }
 
     /// Keys that describe how he listens, not this device.
@@ -316,28 +320,29 @@ enum CloudRecords {
 
     static func bookmarkID(_ guid: String, _ t: Double) -> String { guid + "@" + String(format: "%.1f", t) }
 
-    /// This device's records, from `context` (the builder's own).
-    static func snapshot(_ context: ModelContext, defaults: UserDefaults) -> Snapshot {
+    /// This device's records, from `context` (the builder's own). Pass 93: throws when the library can't be read. "None" would
+    /// say every bookmark and station was deleted here, and the other device would delete its own.
+    static func snapshot(_ context: ModelContext, defaults: UserDefaults) throws -> Snapshot {
         var s = Snapshot()
         s.settings = settingsSnapshot(defaults).map { ["app": $0] } ?? [:]
-        let podcasts = (try? context.fetch(FetchDescriptor<Podcast>())) ?? []
+        let podcasts = try context.fetch(FetchDescriptor<Podcast>())
         s.shows = Dictionary(podcasts.map { ($0.feedURL, ShowValue($0)) }, uniquingKeysWith: { a, _ in a })
-        let bookmarks = (try? context.fetch(FetchDescriptor<Bookmark>())) ?? []
+        let bookmarks = try context.fetch(FetchDescriptor<Bookmark>())
         s.bookmarks = Dictionary(bookmarks.map { (bookmarkID($0.episodeGUID, $0.timestamp), BookmarkValue($0)) },
                                  uniquingKeysWith: { a, _ in a })
-        let stations = (try? context.fetch(FetchDescriptor<SmartFilter>())) ?? []
+        let stations = try context.fetch(FetchDescriptor<SmartFilter>())
         s.stations = Dictionary(stations.map { ($0.name, StationValue($0)) }, uniquingKeysWith: { a, _ in a })
         // Cuts of reviewed episodes, most recent first, capped.
         var reviewed = FetchDescriptor<Episode>(predicate: #Predicate { $0.correctionLogData != nil },
                                                 sortBy: [SortDescriptor(\.lastProcessedAt, order: .reverse)])
         reviewed.fetchLimit = cutsLimit
-        let reviewedEpisodes = ((try? context.fetch(reviewed)) ?? []).filter { $0.adSegments.contains(where: \.isReviewed) }
+        let reviewedEpisodes = try context.fetch(reviewed).filter { $0.adSegments.contains(where: \.isReviewed) }
         s.cuts = Dictionary(reviewedEpisodes.map { ($0.guid, CutsValue($0)) }, uniquingKeysWith: { a, _ in a })
         // Pass 51: found ads of episodes nobody has reviewed.
         var processed = FetchDescriptor<Episode>(predicate: #Predicate { $0.lastProcessedAt != nil && $0.audioFileLength > 0 },
                                                  sortBy: [SortDescriptor(\.lastProcessedAt, order: .reverse)])
         processed.fetchLimit = foundLimit * 2
-        let foundLocal = ((try? context.fetch(processed)) ?? [])
+        let foundLocal = try context.fetch(processed)
             .filter { $0.detectorVersion == AdDetector.version && !$0.adSegments.isEmpty
                       && !$0.adSegments.contains(where: \.isReviewed) }
             .prefix(foundLimit)
@@ -375,11 +380,13 @@ enum CloudRecords {
     /// `batch` at a time, letting the main thread draw between batches.
     @MainActor
     static func sync(context: ModelContext, store: Store, defaults: UserDefaults = .standard,
-                     now: Date = .now, batch: Int = 25) async -> Outcome {
+                     now: Date = .now, batch: Int = 25,
+                     read: @escaping @Sendable (ModelContext, UserDefaults) throws -> Snapshot = { try CloudRecords.snapshot($0, defaults: $1) }) async -> Outcome {
         // The builder reads what is saved: his edits pending here first.
         context.saveOrReport()
         let prepared = await CloudRecordsBuilder(container: context.container)
-            .prepare(store: store, defaults: defaults, now: now)
+            .prepare(store: store, defaults: defaults, now: now, read: read)
+        if prepared.outcome.unread != nil { return prepared.outcome }
         var outcome = prepared.outcome
         var applier = Applier(context: context, defaults: defaults, localCuts: prepared.localCuts)
         for (index, item) in prepared.pending.enumerated() {
@@ -430,39 +437,39 @@ enum CloudRecords {
             self.localCuts = localCuts
         }
 
-        private mutating func show(_ feed: String) -> Podcast? {
+        private mutating func show(_ feed: String) throws -> Podcast? {
             if shows == nil {
-                shows = Dictionary(((try? context.fetch(FetchDescriptor<Podcast>())) ?? []).map { ($0.feedURL, $0) },
+                shows = Dictionary(try context.fetch(FetchDescriptor<Podcast>()).map { ($0.feedURL, $0) },
                                    uniquingKeysWith: { a, _ in a })
             }
             return shows?[feed]
         }
 
-        private mutating func bookmark(_ id: String) -> Bookmark? {
+        private mutating func bookmark(_ id: String) throws -> Bookmark? {
             if bookmarks == nil {
-                bookmarks = Dictionary(((try? context.fetch(FetchDescriptor<Bookmark>())) ?? [])
+                bookmarks = Dictionary(try context.fetch(FetchDescriptor<Bookmark>())
                     .map { (CloudRecords.bookmarkID($0.episodeGUID, $0.timestamp), $0) }, uniquingKeysWith: { a, _ in a })
             }
             return bookmarks?[id]
         }
 
-        private mutating func station(_ name: String) -> SmartFilter? {
+        private mutating func station(_ name: String) throws -> SmartFilter? {
             if stations == nil {
-                stations = Dictionary(((try? context.fetch(FetchDescriptor<SmartFilter>())) ?? []).map { ($0.name, $0) },
+                stations = Dictionary(try context.fetch(FetchDescriptor<SmartFilter>()).map { ($0.name, $0) },
                                       uniquingKeysWith: { a, _ in a })
             }
             return stations?[name]
         }
 
         /// Whether this device's record changed after the snapshot was read.
-        private mutating func changedSince(_ item: Pending) -> Bool {
+        private mutating func changedSince(_ item: Pending) throws -> Bool {
             guard let before = item.localDigest else { return false }
             let now: String?
             switch item.change {
             case .settings: now = CloudRecords.settingsSnapshot(defaults).map { Ledger.digest($0) }
-            case .show: now = show(item.id).map { Ledger.digest(ShowValue($0)) }
-            case .bookmark: now = bookmark(item.id).map { Ledger.digest(BookmarkValue($0)) }
-            case .station: now = station(item.id).map { Ledger.digest(StationValue($0)) }
+            case .show: now = try show(item.id).map { Ledger.digest(ShowValue($0)) }
+            case .bookmark: now = try bookmark(item.id).map { Ledger.digest(BookmarkValue($0)) }
+            case .station: now = try station(item.id).map { Ledger.digest(StationValue($0)) }
             case .cuts: now = CloudRecords.episode(item.id, context).map { Ledger.digest(CutsValue($0)) }
             case .found: return false   // `takesFound` guards anything found or corrected here
             }
@@ -470,7 +477,12 @@ enum CloudRecords {
         }
 
         mutating func apply(_ item: Pending) -> Result {
-            if changedSince(item) { return .changedHereSince }
+            // The library couldn't be read just now: the next sync applies it.
+            do { return try applied(item) } catch { return .waiting }
+        }
+
+        private mutating func applied(_ item: Pending) throws -> Result {
+            if try changedSince(item) { return .changedHereSince }
             switch item.change {
             case .settings(let value):
                 guard let value else { return .applied }
@@ -479,13 +491,13 @@ enum CloudRecords {
                 return .applied
             case .show(let value):
                 guard let value else { return .applied }
-                guard let target = show(item.id) else { return .waiting }
+                guard let target = try show(item.id) else { return .waiting }
                 value.apply(to: target)
                 touched = true
                 return .applied
             case .bookmark(let value):
                 if let value {
-                    if let existing = bookmark(item.id) {
+                    if let existing = try bookmark(item.id) {
                         existing.note = value.note
                     } else {
                         guard let episode = CloudRecords.episode(value.guid, context) else { return .waiting }
@@ -494,7 +506,7 @@ enum CloudRecords {
                         context.insert(made)
                         bookmarks?[item.id] = made
                     }
-                } else if let existing = bookmark(item.id) {
+                } else if let existing = try bookmark(item.id) {
                     context.delete(existing)
                     bookmarks?[item.id] = nil
                 }
@@ -502,7 +514,7 @@ enum CloudRecords {
                 return .applied
             case .station(let value):
                 if let value {
-                    if let existing = station(item.id) {
+                    if let existing = try station(item.id) {
                         value.apply(to: existing)
                     } else {
                         let made = SmartFilter(name: value.name)
@@ -510,7 +522,7 @@ enum CloudRecords {
                         context.insert(made)
                         stations?[item.id] = made
                     }
-                } else if let existing = station(item.id) {
+                } else if let existing = try station(item.id) {
                     context.delete(existing)
                     stations?[item.id] = nil
                 }
@@ -581,7 +593,15 @@ enum CloudRecords {
     ) -> [Pending] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        var remote = store.data(forKey: kind.key).flatMap { try? decoder.decode([String: Stamped<Value>].self, from: $0) } ?? [:]
+        var remote: [String: Stamped<Value>] = [:]
+        if let data = store.data(forKey: kind.key), !data.isEmpty {
+            // There but unreadable (damaged, or a newer version's): left as it is, not replaced by this device's records alone.
+            guard let read = try? decoder.decode([String: Stamped<Value>].self, from: data) else {
+                outcome.unreadKinds.append(kind)
+                return []
+            }
+            remote = read
+        }
         var remoteChanged = false
         var pending: [Pending] = []
         for id in Set(remote.keys).union(local.keys).union(ledger.ids(kind)).sorted() {
@@ -698,11 +718,13 @@ enum CloudRecords {
         /// the settings store (`PreferenceWriter`) is what the next sync reads.
         /// Only for the app's own settings store; others (tests) are written
         /// and read directly.
+        /// Read by the builder off the main thread, written on it.
         nonisolated(unsafe) private static var saved: [String: [String: Entry]]?
+        private static let savedLock = NSLock()
 
         init(defaults: UserDefaults) {
             self.defaults = defaults
-            if defaults === UserDefaults.standard, let saved = Self.saved {
+            if defaults === UserDefaults.standard, let saved = Self.savedLock.withLock({ Self.saved }) {
                 all = saved
             } else {
                 let decoder = JSONDecoder()
@@ -716,7 +738,7 @@ enum CloudRecords {
         func save() {
             let data = try? JSONEncoder().encode(all)
             if defaults === UserDefaults.standard {
-                Self.saved = all
+                Self.savedLock.withLock { Self.saved = all }
                 PreferenceWriter.set(data, forKey: Self.key)
             } else {
                 defaults.set(data, forKey: Self.key)
@@ -745,13 +767,18 @@ actor CloudRecordsBuilder {
 
     init(container: ModelContainer) { self.container = container }
 
-    func prepare(store: CloudRecords.Store, defaults: UserDefaults, now: Date) -> CloudRecords.Prepared {
+    func prepare(store: CloudRecords.Store, defaults: UserDefaults, now: Date,
+                 read: @Sendable (ModelContext, UserDefaults) throws -> CloudRecords.Snapshot) -> CloudRecords.Prepared {
         let offMain = pthread_main_np() == 0
         let context = ModelContext(container)
         context.autosaveEnabled = false
-        let snapshot = CloudRecords.snapshot(context, defaults: defaults)
         let ledger = CloudRecords.Ledger(defaults: defaults)
         var outcome = CloudRecords.Outcome()
+        let snapshot: CloudRecords.Snapshot
+        do { snapshot = try read(context, defaults) } catch {
+            outcome.unread = "the library (" + error.localizedDescription + ")"
+            return CloudRecords.Prepared(pending: [], outcome: outcome, ledger: ledger, localCuts: [], builtOffMain: offMain)
+        }
         let pending = CloudRecords.decide(snapshot, store: store, ledger: ledger, now: now, outcome: &outcome)
         return CloudRecords.Prepared(pending: pending, outcome: outcome, ledger: ledger,
                                      localCuts: Set(snapshot.cuts.keys), builtOffMain: offMain)

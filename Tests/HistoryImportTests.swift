@@ -7,6 +7,17 @@ final class HistoryImportTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let feed = "https://example.invalid/Show.xml"
 
+    /// Pass 93, D4: shows that couldn't be reached used to be left out without a word.
+    func testShowsThatCouldNotBeReachedAreNamed() async throws {
+        let container = try library()
+        let archive = try data([], shows: [["feedURL": "https://example.invalid/Missing.xml", "title": "The Missing Show", "subscribed": 1]])
+        let result = try await HistoryImport.importData(archive, into: container.mainContext,
+                                                        fetchFeed: { _ in throw URLError(.notConnectedToInternet) })
+        XCTAssertEqual(result.showsNotReached, ["The Missing Show"])
+        XCTAssertTrue(result.summary.contains("Couldn’t reach The Missing Show, so it wasn’t followed"), result.summary)
+        XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<Podcast>()), 0)
+    }
+
     private func data(_ rows: [[String: Any]], version: Any = 3,
                       format: String = HistoryImport.format,
                       shows: [[String: Any]] = []) throws -> Data {

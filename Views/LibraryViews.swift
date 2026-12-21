@@ -982,7 +982,7 @@ struct EpisodeMenuItems: View {
                 if !isCurrent {
                     Button("Remove Download", systemImage: "trash") {
                         Feel.warning.play()
-                        DownloadManager.remove(episode)
+                        RemovalNotice.shared.remove([episode])
                         context.saveOrReport()
                         LibraryTotals.shared.invalidate()
                     }
@@ -2524,9 +2524,7 @@ struct ShowDetailView: View {
     /// Never the one that is playing: its file is open.
     private func batchRemoveDownloads() {
         let playing = player.currentEpisode?.guid
-        for episode in selectedEpisodes where episode.isDownloaded && episode.guid != playing {
-            DownloadManager.remove(episode)
-        }
+        RemovalNotice.shared.remove(selectedEpisodes.filter { $0.isDownloaded && $0.guid != playing })
         finishBatch()
     }
 
@@ -2590,13 +2588,11 @@ struct ShowDetailView: View {
     /// `ProcessingPipeline.clearDownloads()` uses for the whole library.
     /// Transcripts and found ads are kept.
     private func removeDownloads() {
-        for episode in podcast.episodes where episode.isDownloaded {
-            DownloadManager.remove(episode)
-        }
+        RemovalNotice.shared.remove(podcast.episodes.filter(\.isDownloaded))
         context.saveOrReport()
         LibraryTotals.shared.invalidate()
         CountsCache.invalidate(podcast)
-        Haptics.success()
+        if RemovalNotice.shared.text == nil { Haptics.success() }
     }
 
     private func unfollowShow() {

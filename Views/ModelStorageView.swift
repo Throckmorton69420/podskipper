@@ -170,7 +170,7 @@ struct ModelStorageView: View {
         } header: {
             Text("Model Caches")
         } footer: {
-            Text("Core AI prepares each model for this \(Diagnostics.deviceName) the first time it loads and keeps the result, so later loads are quick. A model's prepared copy is removed when you delete that model; PodSkipper doesn't clear them all at once, because which file belongs to which model can't be told from the files.")
+            Text("Core AI prepares each model for this \(Diagnostics.deviceName) the first time it’s used and keeps the result, so later loads are quick. Deleting a model removes its prepared copy too.")
         }
     }
 
@@ -276,7 +276,7 @@ struct ModelStorageView: View {
             message += " A CPU model's .gguf file goes, with its stopped download or import."
         }
         if items.contains(where: { $0.engine == .coreAI }) {
-            message += " For a Core AI model, only this copy goes, with any compiled copy installed in it, Core AI's prepared copy of it for this \(Diagnostics.deviceName), and its own stopped download. Other versions or builds of the same model stay, each with its own Delete."
+            message += " For a Core AI model, only this version goes, with everything prepared from it. Other versions stay, each with its own Delete."
         }
         message += " Your episodes, transcripts, corrections, other models and earlier test results are kept."
         if !chosen.isEmpty {
@@ -378,7 +378,7 @@ struct ModelStorageView: View {
     private func askRemovePrepared(_ report: ModelStorage.Report) {
         confirm = Confirmation(
             title: "Remove all prepared copies?",
-            message: "Removes every copy Core AI prepared for this \(Diagnostics.deviceName) (\(formattedBytes(report.compiledBytes)) measured), including those of models read from your external drive. Downloaded models stay; each is prepared again the next time it loads, which can take many minutes for large ones.",
+            message: "Removes every copy Core AI prepared for this \(Diagnostics.deviceName) (\(formattedBytes(report.compiledBytes))). Your downloaded models stay. Each is prepared again the next time it’s used, which can take many minutes for a large one.",
             actionTitle: "Remove Prepared Copies") {
             let failures = await Task.detached(priority: .userInitiated) { CoreAIPreparation.removeAllPrepared() }.value
             await measure()
@@ -432,7 +432,7 @@ struct ModelStorageView: View {
         }.value
         await measure()
         note = failure.map { ResultNote(text: $0, failed: true) }
-            ?? ResultNote(text: "\(name(item)) now loads the copy compiled for this \(Diagnostics.deviceName). Whether iOS accepts it is only known when the model next loads: run one Basic test. If it fails to load, Remove Compiled Copy goes back to the download.")
+            ?? ResultNote(text: "\(name(item)) now uses the copy made for this \(Diagnostics.deviceName). Run one Basic test to check that it loads. If it doesn’t, Remove Compiled Copy goes back to the download.")
         BackgroundLog.shared.note("Models and Caches: " + (note?.text ?? ""))
     }
 

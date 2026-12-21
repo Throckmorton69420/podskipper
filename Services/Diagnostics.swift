@@ -222,6 +222,9 @@ enum Diagnostics {
             .appending(path: "PodSkipper-diagnostics\(scope.isPartial ? "-partial" : "")-\(Int(Date().timeIntervalSince1970)).json")
         // Pass 93: what each background window was used for.
         let windows = scope.parts.contains(.background) ? BackgroundWindowLog.shared.windows.filter { scope.includes($0.opened) } : []
+        // One line of numbers a day (iOS's reports, reduced as they came, and the windows), and where the screen stopped answering.
+        let days = scope.parts.contains(.dailyReports) ? DailyTotalsStore.shared.days(windows: windows, from: scope.from, to: scope.to) : []
+        let hangs = scope.parts.contains(.crashes) ? HangLog.shared.kept.filter { scope.includes($0.last) } : []
         let background: [String: Any] = ["facts": scope.parts.contains(.background) || scope.parts.contains(.device) ? facts : [:],
                                          "lastRefusal": refusal, "events": eventRows]
         let rest: [String: Any] = ["app": app, "build": build, "device": device, "os": os, "schema": 2,
@@ -239,9 +242,11 @@ enum Diagnostics {
                     try key("background") { try out.value(rest["background"]!) }
                     try key("build") { try out.value(rest["build"]!) }
                     try key("cleanups") { try out.encodable(cleanups) }
+                    try key("days") { try out.value(days) }
                     try key("device") { try out.value(rest["device"]!) }
                     try key("edits") { try out.value(rest["edits"]!) }
                     try key("exportedAt") { try out.value(ISO8601DateFormatter().string(from: .now)) }
+                    try key("hangs") { try out.encodable(hangs) }
                     try key("libraryRecovery") { try out.encodable(recovery) }
                     try key("metricKit") {
                         try out.raw("[")

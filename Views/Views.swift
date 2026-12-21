@@ -38,11 +38,13 @@ struct PodSkipperApp: App {
         // iOS's own reports on battery, heat, hangs and crashes (Settings →
         // Diagnostics). As early as possible: reports are delivered once.
         MetricsSubscriber.shared.subscribe()
+        DailyTotalsStore.shared.launched(BuildInfo.commit)
         // Pass 40: iOS's heat states as they change, with times (Diagnostics).
         HeatLog.start()
         // Pass 55: a screen that stops responding, with which screen it was.
         MainThreadWatch.noteEarlierStall()
         MainThreadWatch.shared.start()
+        HangLog.shared.start()
         ReaderPacing.start()
         // Pass 38: what the reader learned on this iPhone, back in use.
         Task.detached(priority: .utility) { await OnDeviceReaderLearner.shared.restore() }
@@ -81,6 +83,7 @@ struct PodSkipperApp: App {
                 #endif
                 // Every switch in the app ticks when it flips (task 10).
                 .toggleStyle(.feel)
+                .modifier(RemovalAlert())
                 .task {
                     // Pass 89: once per process. Each Mac window is a scene of this group, and iOS can reconnect a
                     // scene it discarded; neither may configure the pipeline or restore the last session twice.
@@ -95,6 +98,7 @@ struct PodSkipperApp: App {
                     #if DEBUG
                     LabStoreWrites.startIfAsked(container: container)
                     LabDownloadedLibrary.runIfAsked(container: container)
+                    LabLargeLibrary.runIfAsked(container: container)
                     #endif
 
                     // The library's services, unless a background window that started the app has set them up already.
@@ -357,7 +361,7 @@ private struct AppStartup {
             // on the library's shared-memory file): when storage is the
             // likely reason, say so and what to do.
             if let free = LibraryStore.shortOfSpace() {
-                var startup = AppStartup(settings: settings, error: "Your \(Diagnostics.deviceName) is almost out of storage (\(ByteCountFormatter.string(fromByteCount: free, countStyle: .file)) free right now), so your library can’t be opened just now. Nothing has been deleted or replaced. Free some space in Settings → General → iPhone Storage; PodSkipper opens your library by itself when there’s room.")
+                var startup = AppStartup(settings: settings, error: "Your \(Diagnostics.deviceName) is almost out of storage (\(ByteCountFormatter.string(fromByteCount: free, countStyle: .file)) free right now), so your library can’t be opened just now. Nothing has been deleted or replaced. Free some space in Settings → General → \(Diagnostics.deviceName) Storage; PodSkipper opens your library by itself when there’s room.")
                 startup.failure = (error as? LibraryStore.OpenFailure)?.report ?? LibraryStore.describe(error)
                 startup.lowStorage = true
                 return startup

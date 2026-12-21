@@ -177,6 +177,30 @@ final class ResponsivenessLabUITests: XCTestCase {
     } }
     func testPass58PerfNew() throws { try perfScroll { app in app.tabBars.buttons["New"].firstMatch.tap() } }
 
+    /// Pass 93, B5: Home, Library, the longest show and Up Next used while the library is being written to. The app's own hang
+    /// log says where the main thread was; `build/p93/hangs.sh` reads it. LAB_HANGS=1, with `-LabLargeLibrary`'s library.
+    func testPass93HangsWhileWorking() throws {
+        try XCTSkipUnless(Self.labEnvironment["LAB_HANGS"] == "1", "lab measurement; set LAB_HANGS=1")
+        let app = XCUIApplication()
+        if Self.labEnvironment["LAB_IDLE_STORE"] != "1" { app.launchArguments += ["-LabStoreWrites", "75"] }
+        app.launch()
+        func flick() { for _ in 0..<4 { app.swipeUp(velocity: .fast) }; for _ in 0..<4 { app.swipeDown(velocity: .fast) } }
+        XCTAssertTrue(app.tabBars.buttons["Home"].firstMatch.waitForExistence(timeout: 30))
+        sleep(3)
+        flick()
+        Self.openShows(app); sleep(1); flick()
+        let show = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Large 0")).firstMatch
+        for _ in 0..<15 where !(show.exists && show.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(show.exists, "the longest show")
+        show.tap(); sleep(1); flick()
+        app.tabBars.buttons["Home"].firstMatch.tap(); sleep(1)
+        let next = app.descendants(matching: .any)["home.upNext"].firstMatch
+        for _ in 0..<12 where !(next.exists && next.isHittable) { app.swipeUp(velocity: .slow) }
+        if next.exists { next.tap(); sleep(1); flick() }
+        XCUIDevice.shared.press(.home)   // The log is written as the app leaves the screen.
+        sleep(3)
+    }
+
     private static func openShows(_ app: XCUIApplication) {
         app.tabBars.buttons["Library"].firstMatch.tap()
         sleep(2)

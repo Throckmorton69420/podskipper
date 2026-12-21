@@ -110,7 +110,7 @@ enum OPMLService {
             return ImportResult(added: 0, skipped: 0, failed: ["No feeds found in that file."])
         }
 
-        let existing = Set(((try? context.fetch(FetchDescriptor<Podcast>())) ?? []).map(\.feedURL))
+        let existing = Set(try context.fetch(FetchDescriptor<Podcast>()).map(\.feedURL))
         var result = ImportResult(added: 0, skipped: 0, failed: [])
 
         for (index, feedURL) in feeds.enumerated() {

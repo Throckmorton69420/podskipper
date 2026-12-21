@@ -726,7 +726,10 @@ final class ProcessingPipeline {
         for guid in pending where userTasks[guid] == nil {
             var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.guid == guid })
             descriptor.fetchLimit = 1
-            guard let episode = try? context.fetch(descriptor).first else {
+            // Dropped only when the episode is gone, not when the library couldn't be read just now (Pass 93).
+            let found: [Episode]
+            do { found = try context.fetch(descriptor) } catch { continue }
+            guard let episode = found.first else {
                 setUnfinished(guid, false)
                 continue
             }
@@ -1824,7 +1827,8 @@ final class ProcessingPipeline {
                 await OnDeviceReaderLearner.shared.trainIfDue()
                 return
             }
-            let corrected = (try? context.fetch(FetchDescriptor<Episode>(predicate: #Predicate { $0.correctionLogData != nil }))) ?? []
+            // Not "no corrections" when they can't be read: the reader would be taught without them.
+            guard let corrected = try? context.fetch(FetchDescriptor<Episode>(predicate: #Predicate { $0.correctionLogData != nil })) else { return }
             let gold = corrected.compactMap { episode -> OnDeviceReaderLearner.GoldRequest? in
                 let deltas = CorrectionLedger.deltas(for: episode)
                 guard !deltas.isEmpty, episode.hasTranscript else { return nil }
@@ -3340,9 +3344,7 @@ final class ProcessingPipeline {
             for guid in waitingQueue {
                 var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.guid == guid })
                 descriptor.fetchLimit = 1
-                if (try? context.fetch(descriptor).first) == nil {
-                    cancelWaiting(guid)
-                }
+                if let found = try? context.fetch(descriptor), found.isEmpty { cancelWaiting(guid) }
             }
         }
         if isRunning {

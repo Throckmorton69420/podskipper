@@ -69,17 +69,17 @@ struct ModelCatalogContent: View {
 
     var body: some View {
         Text(mode == .coreAI
-             ? "Core AI uses compiled Apple-runtime files. MLX versions of the same models use separate weights and need their own download."
+             ? "Core AI models are separate downloads from the MLX versions of the same models."
              : mode == .cpu
-             ? "A CPU model is its own download (one GGUF file), separate from the MLX and Core AI copies of the same model. The one you select reads for the other finders when the \(Diagnostics.deviceName) is locked, and everywhere when CPU models are chosen in Find Ads With."
-             : "MLX uses GPU weights. A Core AI download of the same model cannot be used by this runtime.")
+             ? "A CPU model is a separate download. The one you choose reads in place of the other finders while the \(Diagnostics.deviceName) is locked, and always when Find Ads With is set to CPU models."
+             : "MLX models are separate downloads from the Core AI versions of the same models.")
             .font(.subheadline).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true).contentRow()
         TextField("Search models", text: $search)
             .font(.body).accessibilityIdentifier("model.\(prefix).search").contentRow()
         if mode == .coreAI {
             // Pass 30: say plainly what a Core AI model reads.
-            Text("A Core AI model reads the stretches PodSkipper's reader and the audio flagged (with a minute and a half either side, and the first and last three minutes), not every line: reading whole episodes, these models called ordinary talk an ad. Every cut a model makes is checked against the episode's own words before it is kept.")
+            Text("A Core AI model reads only the stretches PodSkipper’s reader or the audio pointed to, and the first and last three minutes. Each cut it makes is checked against the episode’s own words before it’s kept.")
                 .font(.subheadline).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
@@ -180,7 +180,7 @@ struct ModelCatalogContent: View {
     /// the gate still refuses without).
     static func preparationConfirmation(_ entry: CoreAIModelDescriptor, perform: @escaping @MainActor () -> Void) -> Confirmation {
         Confirmation(title: "Prepare \(entry.name) on this \(Diagnostics.deviceName)?",
-                     message: "Preparing \(entry.name) on this \(Diagnostics.deviceName) closed PodSkipper before, and Core AI's compiler can use many gigabytes while it works. The safer way is a copy compiled on your Mac (Scripts/ssd_models.sh), imported from your external drive. Try preparing it here anyway? Keep PodSkipper open until it finishes.",
+                     message: "Preparing \(entry.name) on this \(Diagnostics.deviceName) closed PodSkipper before, because it needs a lot of memory. Importing a copy made on your Mac is safer. Try here anyway? Keep PodSkipper open until it finishes.",
                      actionTitle: "Try Preparing on \(Diagnostics.deviceName)", destructive: false) {
             CoreAILoadGate.allowOnPhonePreparation(entry.id)
             perform()

@@ -352,7 +352,7 @@ struct ReadyAheadCard: View {
                 .accessibilityIdentifier("ReadyAheadHeader")
 
                 if expanded {
-                    Text("PodSkipper finds the ads in what will play next, before you get there. It takes Up Next first — episodes you haven't heard before ones you're replaying — then carries on through the show that's playing, in that show's order, skipping what you've played. It waits in Low Power Mode or when the \(Diagnostics.deviceName) is hot. Change how many in Settings → Playback.")
+                    Text("PodSkipper finds the ads in what plays next before you get there: Up Next first, then the rest of the show that’s playing. It waits in Low Power Mode or when the \(Diagnostics.deviceName) is hot. Change how many in Settings → Playback.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

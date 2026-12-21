@@ -278,6 +278,10 @@ final class CloudSync {
                 }
                 let outcome = await CloudRecords.sync(context: context, store: self.store)
                 self.noteRecords(outcome)
+                if let unread = outcome.unread { BackgroundLog.shared.note("Sync skipped: couldn't read \(unread)") }
+                if !outcome.unreadKinds.isEmpty {
+                    BackgroundLog.shared.note("Sync left alone what couldn't be read from your other device: " + outcome.unreadKinds.map { $0.title.lowercased() }.joined(separator: ", "))
+                }
             } while self.recordsAgain
             let after = self.recordsAfter
             self.recordsAfter = []
@@ -316,7 +320,11 @@ final class CloudSync {
     /// background.
     func push() {
         guard isAvailable, enabled, let context = AppLibrary.context else { return }
-        let shows = (try? context.fetch(FetchDescriptor<Podcast>())) ?? []
+        // Pass 93: a library that can't be read isn't one without shows.
+        guard let shows = try? context.fetch(FetchDescriptor<Podcast>()) else {
+            BackgroundLog.shared.note("Sync skipped: the library couldn't be read")
+            return
+        }
         store.set(shows.map { ["feed": $0.feedURL, "title": $0.title] }, forKey: Key.shows)
 
         notePresence()
@@ -419,7 +427,10 @@ final class CloudSync {
 
     private func merge() async {
         guard let context = AppLibrary.context else { return }
-        let local = (try? context.fetch(FetchDescriptor<Podcast>())) ?? []
+        guard let local = try? context.fetch(FetchDescriptor<Podcast>()) else {
+            BackgroundLog.shared.note("Sync skipped: the library couldn't be read")
+            return
+        }
         let have = Set(local.map(\.feedURL))
         let remote = (store.array(forKey: Key.shows) as? [[String: String]]) ?? []
         let gone = (store.dictionary(forKey: Key.unfollowed) as? [String: Double]) ?? [:]

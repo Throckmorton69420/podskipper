@@ -58,6 +58,36 @@ final class StorageCleanupTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: outside.path))
     }
 
+    /// Pass 93, A8: a removal that is refused or fails is said, not taken for done.
+    @MainActor func testARefusedRemovalSaysWhy() throws {
+        let busy = episode(), free = episode()
+        busy.guid = "busy"; free.guid = "free"
+        let notice = RemovalNotice()
+        var asked: [String] = []
+        XCTAssertEqual(notice.remove([busy, free], protectedGUIDs: ["busy"], using: { episode, _ in asked.append(episode.guid); return .init() }), 1)
+        XCTAssertEqual(asked, ["free"])
+        XCTAssertEqual(notice.text, "“\(busy.title)” is in use. Remove it when PodSkipper has finished with it.")
+        XCTAssertEqual(notice.remove([free], protectedGUIDs: [], using: { _, _ in .init(failed: ["a.mp3"]) }), 0)
+        XCTAssertEqual(notice.text, "“\(free.title)” couldn’t be removed. Try again.")
+        XCTAssertEqual(notice.remove([free], protectedGUIDs: [], using: { _, _ in .init() }), 1)
+        XCTAssertNil(notice.text)
+    }
+
+    /// Pass 93, A7: several threads through the caches at once. The caches without a lock crash under this (3 of 3, run by themselves).
+    func testDerivedCachesTakeSeveralThreadsAtOnce() {
+        DispatchQueue.concurrentPerform(iterations: 20_000) { i in
+            let guid = "pass93-race-\(i % 40)"
+            DerivedCache.notes[guid] = String(i)
+            DerivedCache.silence[guid] = [0...Double(i)]
+            DerivedCache.rememberTranscript([], for: guid)
+            _ = DerivedCache.transcript[guid]
+            if i % 7 == 0 { DerivedCache.clear(guid) }
+        }
+        let kept = (0..<40).filter { DerivedCache.transcript["pass93-race-\($0)"] != nil }.count
+        XCTAssertLessThanOrEqual(kept, 4, "only the last few transcripts stay in memory")
+        for i in 0..<40 { DerivedCache.clear("pass93-race-\(i)") }
+    }
+
     func testFailedAudioAndCompanionDeletionKeepOnlyTheirIndexEntriesAndReferences() throws {
         let directory = home.appending(path: "Episodes")
         try write("video", at: directory.appending(path: "legacy.mp4"))

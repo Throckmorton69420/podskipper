@@ -301,7 +301,7 @@ struct ActivityView: View {
                     }
                 }
             } footer: {
-                Text("Paused by you, interrupted by iOS, or left unfinished when the app closed. Everything done so far is kept; Resume carries on from there.")
+                Text("Paused by you, interrupted by \(Diagnostics.systemName), or left unfinished when the app closed. Everything done so far is kept; Resume carries on from there.")
             }
         }
     }

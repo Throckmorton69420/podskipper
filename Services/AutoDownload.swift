@@ -104,9 +104,10 @@ enum AutoDownload {
 
     private static var running = false
 
-    /// What each show's rule wants on the phone right now, newest first.
+    /// What each show's rule wants on the phone right now, newest first. Throws when the library can't be read (Pass 93):
+    /// "nothing" would have `apply` remove every episode the rule downloaded.
     static func wanted(for podcast: Podcast, settings: AppSettings, context: ModelContext,
-                       now: Date = .now) -> [Episode] {
+                       now: Date = .now) throws -> [Episode] {
         let mode = podcast.effectiveAutoDownloadMode(settings)
         guard mode != .off, !podcast.isArchived else { return [] }
         let limit = podcast.effectiveAutoDownloadLimit(settings)
@@ -123,7 +124,7 @@ enum AutoDownload {
             predicate: #Predicate { $0.podcast?.feedURL == feedURL && !$0.isPlayed && !$0.isArchived },
             sortBy: [SortDescriptor(\.publishedAt, order: .reverse)])
         descriptor.fetchLimit = 60
-        var list = ((try? context.fetch(descriptor)) ?? [])
+        var list = try context.fetch(descriptor)
             .filter { minimum == 0 || $0.duration == 0 || $0.duration >= minimum }
             .filter { episode in
                 let title = episode.title.lowercased()
@@ -150,7 +151,10 @@ enum AutoDownload {
         running = true
         defer { running = false }
 
-        let podcasts = (try? context.fetch(FetchDescriptor<Podcast>())) ?? []
+        guard let podcasts = try? context.fetch(FetchDescriptor<Podcast>()) else {
+            BackgroundLog.shared.note("Automatic downloads skipped: the library couldn't be read")
+            return
+        }
         var wantedIDs = Set<String>()
         var toFetch: [Episode] = []
         var toProcess: [Episode] = []
@@ -161,7 +165,10 @@ enum AutoDownload {
                 // meaning the whole back catalogue.
                 podcast.autoDownloadSince = .now
             }
-            let keep = Self.wanted(for: podcast, settings: settings, context: context)
+            guard let keep = try? Self.wanted(for: podcast, settings: settings, context: context) else {
+                BackgroundLog.shared.note("Automatic downloads skipped: the library couldn't be read")
+                return
+            }
             wantedIDs.formUnion(keep.map(\.guid))
 
             toFetch += keep.filter { !$0.isDownloaded }
@@ -177,8 +184,8 @@ enum AutoDownload {
             && !wantedIDs.contains(episode.guid)
             && !episode.isStarred && !episode.isInQueue
             && PlayerEngine.shared.currentEpisode?.guid != episode.guid {
-            DownloadManager.remove(episode)
-            episode.wasAutoDownloaded = false
+            // Kept because it is in use: still the rule's, so a later pass takes it.
+            if DownloadManager.remove(episode) > 0 { episode.wasAutoDownloaded = false }
         }
         context.saveOrReport()
 

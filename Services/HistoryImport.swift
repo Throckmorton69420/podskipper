@@ -79,6 +79,8 @@ enum HistoryImport {
         /// Shows whose catalogue could not be fetched, so their episodes could
         /// not be matched.
         var showsUnindexed = 0
+        /// Shows followed there that couldn't be followed here: their feed didn't answer.
+        var showsNotReached: [String] = []
         /// Repeated titles or conflicting feed aliases cannot select an episode.
         var ambiguous = 0
         var duplicateRows = 0
@@ -97,6 +99,10 @@ enum HistoryImport {
             }
             if notInFeed > 0 {
                 text += " \(notInFeed) \(notInFeed == 1 ? "is" : "are") from shows you follow but no longer in those shows' feeds — publishers often drop old episodes — so there was nothing to mark."
+            }
+            if !showsNotReached.isEmpty {
+                let names = showsNotReached.prefix(3).joined(separator: ", "), more = showsNotReached.count - 3
+                text += " Couldn’t reach \(names)\(more > 0 ? " and \(more) more" : ""), so \(showsNotReached.count == 1 ? "it wasn’t" : "they weren’t") followed; import again to try once more."
             }
             if showsUnindexed > 0 {
                 text += " \(showsUnindexed) show\(showsUnindexed == 1 ? "" : "s") couldn't be fetched; import again once they have been."
@@ -204,9 +210,10 @@ enum HistoryImport {
         }.value
         try Task.checkCancellation()
         var added = 0
+        var unreached: [String] = []
 
         // 1. Follow what is followed there and missing here.
-        let podcasts = (try? context.fetch(FetchDescriptor<Podcast>())) ?? []
+        let podcasts = try context.fetch(FetchDescriptor<Podcast>())   // Not "none": it would follow every show again.
         var known = Set(podcasts.map { normal($0.feedURL) }.filter { !$0.isEmpty })
         let missing = file.shows.filter { ($0.subscribed ?? 0) == 1 && !normal($0.feedURL).isEmpty }
             .sorted { $0.feedURL < $1.feedURL }
@@ -215,7 +222,11 @@ enum HistoryImport {
             let key = normal(show.feedURL)
             guard !known.contains(key) else { continue }
             progress?("Following \(index + 1) of \(missing.count) shows")
-            guard let feed = try? await fetchFeed(show.feedURL) else { continue }
+            guard let feed = try? await fetchFeed(show.feedURL) else {
+                try Task.checkCancellation()
+                unreached.append(show.title ?? show.feedURL)
+                continue
+            }
             try Task.checkCancellation()
             let podcast = Podcast(feedURL: show.feedURL, title: feed.title, author: feed.author,
                                   summary: feed.summary, artworkURL: feed.artworkURL)
@@ -246,6 +257,7 @@ enum HistoryImport {
         progress?("Marking what you've played")
         var result = try await status.applyHistory(file)
         result.showsAdded = added
+        result.showsNotReached = unreached
         await status.refreshSummary()
         result.showsUnindexed = max(0, status.totalShows - status.indexedShows)
         return result

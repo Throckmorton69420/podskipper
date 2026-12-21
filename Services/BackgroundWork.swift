@@ -360,7 +360,7 @@ final class BackgroundWork {
         AppRouter.shared.noteInterrupted(guid)
         Task {
             await NotificationService.notifyJobProblem(
-                episode, title: "Paused by iOS",
+                episode, title: "Paused by \(Diagnostics.systemName)",
                 body: "Everything so far is kept. It carries on by itself when you open PodSkipper.")
         }
     }

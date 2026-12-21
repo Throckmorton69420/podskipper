@@ -83,9 +83,7 @@ enum EpisodeBatch {
     /// Never the one that is playing: its file is open.
     static func removeDownloads(_ episodes: [Episode], context: ModelContext) {
         let playing = PlayerEngine.shared.currentEpisode?.guid
-        for episode in episodes where episode.isDownloaded && episode.guid != playing {
-            DownloadManager.remove(episode)
-        }
+        RemovalNotice.shared.remove(episodes.filter { $0.isDownloaded && $0.guid != playing })
         finish(context, episodes)
     }
 
@@ -606,5 +604,15 @@ struct PageMenuLabel: View {
     var title = "More"
     var body: some View {
         Label(title, systemImage: "ellipsis")
+    }
+}
+
+/// Says why a download he asked to remove is still there (`RemovalNotice`), over whichever page asked.
+struct RemovalAlert: ViewModifier {
+    private var notice: RemovalNotice { .shared }
+    func body(content: Content) -> some View {
+        content.alert("Download Kept", isPresented: Binding(get: { notice.text != nil }, set: { if !$0 { notice.text = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(notice.text ?? "") }
     }
 }

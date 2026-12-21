@@ -162,6 +162,8 @@ final class MetricsSubscriber: NSObject, MXMetricManagerSubscriber, @unchecked S
             // explicitly removed here must not be recreated by that replay.
             guard !deletedNames.contains(name), deletedBefore == nil || stamp >= deletedBefore! else { return }
             do {
+                // Pass 93: its numbers are kept long after the report itself has made way for newer ones.
+                if self === Self.shared { DailyTotalsStore.shared.take(json, name: name, ended: stamp) }
                 try operations.write(json, folder.appending(path: name))
                 let all = try reportFiles()
                 for old in all.dropFirst(Self.keep) { try operations.remove(old.url) }
@@ -204,6 +206,10 @@ final class MetricsSubscriber: NSObject, MXMetricManagerSubscriber, @unchecked S
                     // payloads cannot undo even a partially interrupted clear.
                     defaults.set(deletedBefore, forKey: Self.cutoffKey)
                     defaults.set(Array(deletedNames).sorted(), forKey: Self.namesKey)
+                    if self === Self.shared {
+                        DailyTotalsStore.shared.clear(before: cutoff)
+                        if cutoff == nil { HangLog.shared.clear() }
+                    }
                     for report in selected {
                         let bytes = (try? operations.size(report.url)) ?? 0
                         do {
