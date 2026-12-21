@@ -26,7 +26,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
-## Pass 93 prep (21 Dec) — whole-app pass while Kaggle waits ([PASS93-PROMPT](claude/PASS93-PROMPT.md))
+## Pass 93 prep (21 Dec) — whole-app pass while Kaggle waits ([PASS93-PROMPT](claude/PASS93-PROMPT.md); Opus 5.6, effort high)
 - `kaggle quota` 21 Dec 21:30 UTC: A 0.19 h, B 0.15 h, C 0.16 h GPU left until Sat 26 Dec 00:00 UTC (the 20 h of TPU
   listed can't be used through the API). Reader jobs alive: driver 3358, supervisor 2147, saturday.sh 27017.
 - **Top finding (not fixed):** background windows that cold-launch the app mostly do nothing (iPad log: 112 of 124). The

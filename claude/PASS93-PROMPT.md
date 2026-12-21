@@ -1,6 +1,8 @@
 # PodSkipper Pass 93: make the app itself far better while the Reader waits for Kaggle
 
-Written 21 Dec 2026. Model: Opus 5.5, effort `high`.
+Written 21 Dec 2026 for Opus 5.6 at effort `high`, in the Claude Mac app. Started with `/opus-execution`, whose rules
+apply except where this file is stricter. Work in the repo folder itself, not a worktree: `build/` and
+`.claude/keep-working` are not in git, so a worktree would lack the scripts, logs and list below.
 
 ## The goal
 
@@ -29,6 +31,7 @@ Repo: `/Users/shashankpandya/Developer/podskipper`, branch `main`. Check `get_us
 It runs unattended beside you. All three Kaggle accounts are out of GPU hours (0.15–0.19 h left each) until
 **Sat 26 Dec 00:00 UTC**, when its jobs resume by themselves.
 
+- This overrides `/opus-execution`'s standing permission to use Kaggle and to keep every account busy.
 - Never stop, pause, restart or edit these: `build/p91/driver.py`, `build/p90/supervisor.sh`,
   `build/p92/q4think/saturday.sh`. Don't use the Kaggle accounts.
 - Don't touch `build/p90/`, `build/p91/`, `build/p92/`, `Tools/ReaderData/` (running `detach.py` is fine), the SSD's
@@ -128,7 +131,9 @@ Motion. Playback ticks should redraw only what shows the time.
 
 **C1.** The last full screenshot tour was on 27.2 (Pass 70). Do one on the 27.3 iPhone and iPad simulators and the Mac
 build: light, dark, largest text, Reduce Motion, Increase Contrast, landscape. Compare with the Apple references, run
-the accessibility audit per screen, and fix every clipped, misaligned, dead-end or off-reference screen.
+the accessibility audit per screen, and fix every clipped, misaligned, dead-end or off-reference screen. Don't stop at
+"nothing is broken": spacing, type, colour, motion and transitions should look as finished as Apple's. Put each changed
+screen beside the Apple reference where one exists, and keep improving it until it holds up.
 
 **C2.** Seen in the 14 Dec screenshots: Downloads & Storage has a large empty band above "Download Options" and mixes
 rows with and without icons; Automatic Download Options has a dense explanatory paragraph; the "Choose Shows…" title
@@ -178,7 +183,8 @@ archive `claude/OPUS-5.5-PLAN.md` and `claude/PASS90-PROMPT.md`. Leave the untra
 6. Say what is proven where: compiled, tested, seen in the simulator, or confirmed on a device.
 7. After each batch, update the catalog (Pass 93 overlay), HANDOFF (§1z31) and STATE.
 
-**Tools.** Simulators: iPhone 16 Pro `4244A908-1D13-466F-98A0-ECD414C93650`, iPad Pro 11-inch (M4)
+**Tools.** To look at or operate the app, use the Mac app's simulator tools and call `attach` first, so I can watch.
+Simulators: iPhone 16 Pro `4244A908-1D13-466F-98A0-ECD414C93650`, iPad Pro 11-inch (M4)
 `A64F7C4E-3141-46D5-B0F3-53075815313B`. Pass `IPHONEOS_DEPLOYMENT_TARGET=27.0` to every `xcodebuild`.
 `build/p93/unit-full.sh` runs the whole suite (21 Dec: 834 tests, 3 skipped, the 2 failures in A2, about 7 minutes).
 Also `Scripts/uitest.sh <Test> <tag> <sim>`, `Scripts/device-build.sh`, `Scripts/mac-build.sh [--run]`, and
