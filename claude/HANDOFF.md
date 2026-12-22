@@ -31,6 +31,47 @@ the pass, from his two exports, `build/p93/days-before.txt`. Reader untouched (d
   and spacing edits (Downloads rows, Home's first section) are built, not yet looked at. Batch 1's own IPA run was replaced by this one.
 - **Test tools:** `build/p93/unit.sh <tag> ALL` runs the suite split over both simulators (233 s instead of about 7 min);
   `build/p93/ui.sh <tag> tests` runs UI tests on both at once; `build/p93/same-finds.sh` compares the ad finder with a commit.
+- **Batch 3, functionality:** `QueueSync` — one shared Up Next under `sync.upNext.v1`; a three-way join (last agreed list, this device's
+  changes, the other's list), so both devices' additions and removals survive; an episode counts as removed only while it is still in the
+  library, so a rebuilt or restored library empties nothing elsewhere; older builds ignore the key. `LibrarySearch` compares titles and
+  guests off the main thread for Search and the Library. `SyncTally` → "syncDays" (applied, sent, applied again, per kind and day).
+- **Batch 3, races (A7):** the app target checks concurrency at `targeted`, packages at `minimal`. `LockedValue` (in `AdDetector.swift`, which
+  the detection lab compiles alone) guards the reply cache, the vote trace and four flags. 51 warnings remain at that level, all read (key paths, report
+  dictionaries handed over once). Every other `nonisolated(unsafe)` and
+  `@unchecked Sendable` was read: lab switches set before reading starts, or behind their lock.
+- **Batch 3, look (C):** tour of 18 screens in three modes with `testPass58AccessibilityAudit`. Fixed: `Metrics.symbol` (symbols grow with
+  the largest text), Ad Skipping's symbols over their names, iPad Library tiles, Up Next's Play All, Skip Outro in the iPad player,
+  Settings labels in title case, artwork hidden from VoiceOver. 27.3's audit reports contrast failures on text that measures 5.3 to 1 or
+  better in the same screenshot, so contrast is listed apart and judged from the screenshots; the test now names small controls itself.
+- **Batch 3, memory (B3):** `AwayMemory.release()` on `.background`, and `releaseIfAway()` where a background task or the 30-second grace
+  ends. A suspended app gets no memory warning and runs no timer, so `ReaderCache`'s 60-second release and the picture cache could stay for
+  hours. The simulator can't show the phone's 180–430 MB (no covers, no reading there); the next export decides.
+- **Batch 3, coloured grounds:** use `.quiet`, not `.secondary`, for text on artwork colour. `Text.foregroundStyle(.secondary)` ignores
+  hierarchical levels set outside it; shapes and symbols take them (render test, 21 Dec).
+- **Batch 3, iPad first tab:** whichever tab shows at launch is laid out 64 pt low by iPadOS 27.3. Title mode, sidebar style, accessory and
+  minimizing were each ruled out with a build; `tabBarPlaced` adds Home one turn later.
+- **Batch 3, hangs (B5):** `AVPlayer`s in `VideoEngine`, `StreamEngine` and `VideoSync` are made on first use (`made`; `stop()` never makes
+  one). A show's page: `ShowEpisodes.all` one query, `summary` off the main thread, `nextUp`/`newest` kept with the list. Measure with
+  `build/p93/hangs.sh seed|run|clear` on an optimized build (`chain16.sh`); `build/p93/profile.sh` samples the main thread page by page
+  (Instruments can't attach to simulator apps by PID here; `sample` can).
+- **Batch 3, idle (B6):** Home at rest, no downloads: nothing written, 4.0 wake-ups a second on both devices before. Half were `HangLog`'s
+  timer, the rest `MainThreadWatch` asking the main thread to answer. Both rest while the main thread waits and its next turn starts them
+  (`HangLog.isResting`, `MainThreadWatch.ask`). After: idle wake-ups 4.0 to 0.4 a second on both devices, nothing written, 1.0 % CPU (iPhone) and 0.4 % (iPad).
+- **Batch 3, a link that starts the app (A9, batch 1's own fault):** `LaunchSetup.ready()` waits, so a widget's episode could begin opening
+  before the last session was restored, and was replaced by it. `AppRouter.libraryReady` is now set after `restoreLastSession`, which also
+  leaves an episode being opened alone (`phase == .idle`). Builds `e5d34f3` and `6a8402a` have the fault.
+- **Launch budget (B7):** `Scripts/launch-check.sh <simulator> 3200` (debug build, 74 shows: 2,975 ms, spread 82).
+- **Batch 3, removed episodes (A10):** five simulator crash reports on 21 Dec, all in the unit tests' host app: two in a test helper, three in
+  `VideoSourceResolver.resolve` reading an episode whose test library was gone. XCTest reported 0 failures, since the app died after the
+  last test. The app had a related gap: `unfollowShow` deleted the show while `PlayerEngine.currentEpisode` kept its episode. The player now
+  watches `ModelContext.didSave` and lets go (`letGoIfRemoved`). `ProcessingPipeline.stopIfRemoved` does the same for a job, and `forgetRemoved` keeps it from being resumed. After any `await`, check `episode.wasRemoved` before using it (not `!isLive`: episodes played from a preview or a Home card are never saved, `testAnEpisodeOfAShowYouDontFollowKeepsPlaying`). A test that starts a player keeps
+  its `ModelContainer` for the whole run. `build/p93/crashes.sh`, called by `unit.sh` and `ui.sh`, fails a run that left a crash report.
+- **Batch 3, iPad landscape video:** the picture was there and in step; the name `player.wide` on the container replaced the names of
+  everything inside it, so tests and assistive tools could not find the picture. The container is now `.contain`.
+- **Gates, batch 3 (21 Dec):** 907 unit tests, 0 failures, 4 skipped; ten UI tests on both devices; the accessibility audit passes on both for the first
+  time (17 and 20 items before; it lists but does not fail on contrast, iOS's own fold-out arrows, and four player pills that do grow); video in iPad landscape;
+  same finds 11 of 11; device and Mac builds; no crash report left by the final runs.
+- **Code, batch 3:** 765561f. Pushed alone; IPA run 50962596264.
 
 ## 1z30. Pass 92 (20 Dec): the leftover GPU hour, Bonsai and Qwen4 fusion decided, the boundary stage tested and dropped
 build/p91/PLAN.md "Pass 92"; STATE.md "Pass 92". Judged blind: out21 (Bonsai, 86 regions) and out22 (Qwen4 on 240

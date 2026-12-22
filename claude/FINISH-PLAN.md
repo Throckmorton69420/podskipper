@@ -12,7 +12,7 @@ Where things stand today, honestly:
 
 | Phase | State |
 |---|---|
-| Pass 93 (21 Dec) | **in progress:** the whole app: background work, stalls, crashes, disk, sync, 27.3 look, backup, Diagnostics. Findings and evidence `build/p93/AUDIT.md`; HANDOFF §1z31 when the first batch lands |
+| Pass 93 (21 Dec) | **in progress:** the whole app: background work, stalls, crashes, disk, sync, 27.3 look, backup, Diagnostics. Findings and evidence `build/p93/AUDIT.md`; HANDOFF §1z31. Batches 1–3 pushed; left: Mac look, final gates, his phone pass and Settings proposal |
 | Passes 90–92 (15–20 Dec) | **Reader: T400 + S3b pair shipped** (519dc8c, 8c98fdb), added from Files, on the Neural Engine; the phone half is checklist B16. Corpus labels and three students run on Kaggle from 26 Dec; Bonsai and the boundary stage dropped, Qwen4 fusion unresolved (§1z26–§1z30) |
 | Pass 89 (14 Dec) | **built (simulator):** finished episodes leave Continue Playing, long press lifts the right part of a row, iPad layout against Apple Podcasts 27.3 (§1z25) |
 | Pass 88 (14 Dec) | **measured (Mac lab):** Neural Engine headroom, whole-corpus plan, separation against cutoff (§1z24) |

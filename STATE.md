@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-21 18:00, Pass 93: whole-app pass; before that Pass 92, 20 Dec: Reader week)
+# STATE — PodSkipper (updated 2026-12-21 21:45, Pass 93: whole-app pass; before that Pass 92, 20 Dec: Reader week)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -30,8 +30,10 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Finish line:** every finding A1–E2 fixed with before/after numbers or written down with why not; unit + UI green on both
   27.3 simulators; device and Mac builds; IPA + one phone checklist. Findings `build/p93/AUDIT.md`, route `build/p93/PLAN.md`.
 - **Batches 1 and 2 pushed:** e5d34f3, 6a8402a (IPA: the run for 6a8402a holds both; `curl …/actions/runs?per_page=2`).
-- **Now, batch 3:** whole-app tour + accessibility audit in three modes (`build/p93/chain7.out`), text-size and mini player fixes; then
-  B measurements (`hangs.sh`, `meter.py`, `Scripts/launch-check.sh`), A7 (targeted → complete), D, final gates.
+- **Batch 3 pushed: 765561f** (one Up Next on both devices, search off the main thread, less memory held, fewer hangs, idle 4.0 → 0.4 wake-ups/s,
+  text sizes and contrast, links that start the app, removed shows let go). 907 unit tests, UI on both, no crash report left by any run.
+- **Left:** the Mac app looked at with a large library (`build/p93/mac-check.sh`), final gates, one phone pass (his:
+  [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md)), and his answer on `build/p93/D3-SETTINGS-PROPOSAL.md`.
 - **Tools:** `build/p93/unit.sh <tag> ALL`, `ui.sh <tag> tests`, `same-finds.sh`, `meter.py <iphone|ipad>` (wake-ups, CPU, writes, memory).
 - Reader jobs run unattended until Sat 26 Dec 00:00 UTC: driver 3358, supervisor 2147, saturday.sh 27017. Leave them alone.
 
