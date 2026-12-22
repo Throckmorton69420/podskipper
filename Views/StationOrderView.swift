@@ -13,7 +13,7 @@ struct StationOrderView: View {
     var body: some View {
         List {
             Section {
-                ForEach(episodes) { episode in
+                ForEach(episodes, id: \.guid) { episode in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(episode.title).font(.body)
                         Text(episode.podcast?.title ?? "Unknown Show")
@@ -33,6 +33,7 @@ struct StationOrderView: View {
             if episodes.isEmpty {
                 ContentUnavailableView("No Matching Episodes", systemImage: filter.iconName,
                     description: Text("Change the station's rules to include episodes."))
+                    .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle("Episode Order")

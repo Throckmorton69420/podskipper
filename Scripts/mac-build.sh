@@ -43,6 +43,18 @@ for name, target in spec['targets'].items():
         s['CODE_SIGN_IDENTITY'] = '-'
         s['CODE_SIGN_STYLE'] = 'Manual'
         s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.yourname.podskipper'
+        # Pass 93: the app's pink for the Mac's own sliders and progress bars, which ignore SwiftUI's tint and were blue.
+        # Only when the Mac's accent colour is Multicolour; a colour the person chose wins. Theme.accentHot's values.
+        colors = root / 'build/mac-project/MacColors.xcassets'
+        accent = colors / 'AccentColor.colorset'
+        accent.mkdir(parents=True, exist_ok=True)
+        about = {'author': 'xcode', 'version': 1}
+        (colors / 'Contents.json').write_text(json.dumps({'info': about}))
+        (accent / 'Contents.json').write_text(json.dumps({'info': about, 'colors': [{'idiom': 'universal', 'color': {
+            'color-space': 'srgb',
+            'components': {'red': '1.000', 'green': '0.190', 'blue': '0.500', 'alpha': '1.000'}}}]}))
+        target['sources'] = list(target['sources']) + [{'path': 'build/mac-project/MacColors.xcassets'}]
+        s['ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME'] = 'AccentColor'
         # Several windows, as Apple Podcasts for Mac (UIApplicationSupportsMultipleScenes true there, false on iOS),
         # and no CarPlay scene. Written to the Mac project's own Info.plist: Support/Info.plist is the phone's.
         info = target['info']

@@ -589,7 +589,7 @@ struct FilterResultsView: View {
             ContentUnavailableView("No New Episodes",
                 systemImage: filter.iconName,
                 description: Text("Episodes will appear as they become available. Station Settings, in the ⋯ menu, changes how this station works."))
-                .plainRow(top: 40, bottom: 40)
+                .messageRow()
         }
     }
 

@@ -444,7 +444,7 @@ struct LibraryView: View {
             ContentUnavailableView("Start Your Library",
                 systemImage: "square.stack",
                 description: Text("Followed shows, saved episodes and stations will show up here. Tap + to search for a show, or look in New."))
-                .plainRow(top: 40, bottom: 40)
+                .messageRow()
         }
     }
 
@@ -1686,7 +1686,7 @@ struct ShowDetailView: View {
         // messy (and not something Apple Podcasts' show page does, as he
         // remembers it). Only
         // selection puts words there ("3 Selected").
-        .navigationTitle(selecting ? selectionTitle : "")
+        .untitledPage(podcast.title, words: selecting ? selectionTitle : nil)
         .processingBanner(pipeline, publisher: FeedPublisher.shared)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(selecting)
@@ -1915,35 +1915,35 @@ struct ShowDetailView: View {
     /// others rather than wrapping (his 27 Oct screenshot: "Latest Episode"
     /// in two lines, twice Publish's height).
     private var actionRow: some View {
-        GlassEffectContainer(spacing: 10) {
-            ViewThatFits(in: .horizontal) {
+        // Not in a GlassEffectContainer: a menu opened from inside one takes no taps where it lies over the container,
+        // so its item there (Select Episodes on the iPad) did nothing (Pass 93).
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                showPlayButton
+                publishButton(fills: false)
+                moreMenu
+            }
+            // A narrow phone: Publish as its symbol, still one row.
+            HStack(spacing: 10) {
+                showPlayButton
+                publishButton(fills: false, iconOnly: true)
+                moreMenu
+            }
+            // Pass 76: 27.3's shorter play label before giving the
+            // button a row of its own (`PlayButtonPresenter.Data.Label
+            // .shortFallback`; in English only "Play" is shorter).
+            if playTitle != shortPlayTitle {
                 HStack(spacing: 10) {
-                    showPlayButton
-                    publishButton(fills: false)
-                    moreMenu
-                }
-                // A narrow phone: Publish as its symbol, still one row.
-                HStack(spacing: 10) {
-                    showPlayButton
+                    showPlayButton(title: shortPlayTitle)
                     publishButton(fills: false, iconOnly: true)
                     moreMenu
                 }
-                // Pass 76: 27.3's shorter play label before giving the
-                // button a row of its own (`PlayButtonPresenter.Data.Label
-                // .shortFallback`; in English only "Play" is shorter).
-                if playTitle != shortPlayTitle {
-                    HStack(spacing: 10) {
-                        showPlayButton(title: shortPlayTitle)
-                        publishButton(fills: false, iconOnly: true)
-                        moreMenu
-                    }
-                }
-                VStack(spacing: 10) {
-                    showPlayButton
-                    HStack(spacing: 10) {
-                        publishButton(fills: true)
-                        moreMenu
-                    }
+            }
+            VStack(spacing: 10) {
+                showPlayButton
+                HStack(spacing: 10) {
+                    publishButton(fills: true)
+                    moreMenu
                 }
             }
         }
@@ -2215,7 +2215,7 @@ struct ShowDetailView: View {
             ContentUnavailableView("Nothing matches",
                 systemImage: "line.3.horizontal.decrease",
                 description: Text("Try a different filter."))
-                .plainRow(top: 40, bottom: 40)
+                .messageRow()
         }
     }
 
@@ -2241,62 +2241,57 @@ struct ShowDetailView: View {
     private var selectionActionBar: some View {
         let chosen = selectedEpisodes
         let allPlayed = !chosen.isEmpty && chosen.allSatisfy(\.isPlayed)
-        return GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                Button {
-                    batchMarkPlayed(!allPlayed)
-                } label: {
-                    GlassButtonLabel(title: allPlayed ? "Unplayed" : "Played",
-                                     systemImage: allPlayed ? "circle" : "checkmark.circle")
-                }
-                .buttonStyle(.glass)
-                .disabled(chosen.isEmpty)
-
-                // Pass 43: Find Ads Again when everything ticked is done (and,
-                // as on every other page, while another job runs: they join
-                // the line).
-                let again = selectedNeedingAds.isEmpty && !EpisodeBatch.doneBefore(chosen, pipeline: pipeline).isEmpty
-                Button {
-                    if again { EpisodeBatch.findAdsAgain(chosen, pipeline: pipeline); finishBatch() }
-                    else { batchFindAds() }
-                } label: {
-                    GlassButtonLabel(title: again ? "Find Again" : "Find Ads",
-                                     systemImage: again ? "arrow.clockwise" : "wand.and.sparkles")
-                }
-                .buttonStyle(.glass)
-                .disabled(selectedNeedingAds.isEmpty && !again)
-                .accessibilityLabel(again ? "Find Ads Again" : "Find Ads")
-                .accessibilityIdentifier("selection.findAds")
-
-                // The same publishing view as the Publish button beside Play,
-                // with what is ticked here still ticked.
-                Button {
-                    beginPublishing(keeping: selection)
-                } label: {
-                    Label("Publish", systemImage: "dot.radiowaves.up.forward")
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 24)
-                }
-                .buttonStyle(.glass)
-                .disabled(chosen.isEmpty)
-
-                Menu {
-                    batchMenuContent
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(width: 34, height: 24)
-                }
-                .buttonStyle(.glass)
-                .accessibilityLabel("Selection Actions")
-                .accessibilityIdentifier("Selection Actions")
-                .disabled(chosen.isEmpty)
+        // Not in a GlassEffectContainer: a menu opened from inside one takes no taps where it lies over the container,
+        // so its item there (Select Episodes on the iPad) did nothing (Pass 93).
+        return HStack(spacing: 8) {
+            Button {
+                batchMarkPlayed(!allPlayed)
+            } label: {
+                BarLabel(title: allPlayed ? "Unplayed" : "Played",
+                         systemImage: allPlayed ? "circle" : "checkmark.circle")
             }
-            .buttonBorderShape(.capsule)
+            .buttonStyle(.glass)
+            .disabled(chosen.isEmpty)
+
+            // Pass 43: Find Ads Again when everything ticked is done (and,
+            // as on every other page, while another job runs: they join
+            // the line).
+            let again = selectedNeedingAds.isEmpty && !EpisodeBatch.doneBefore(chosen, pipeline: pipeline).isEmpty
+            Button {
+                if again { EpisodeBatch.findAdsAgain(chosen, pipeline: pipeline); finishBatch() }
+                else { batchFindAds() }
+            } label: {
+                BarLabel(title: again ? "Find Again" : "Find Ads",
+                         systemImage: again ? "arrow.clockwise" : "wand.and.sparkles")
+            }
+            .buttonStyle(.glass)
+            .disabled(selectedNeedingAds.isEmpty && !again)
+            .accessibilityLabel(again ? "Find Ads Again" : "Find Ads")
+            .accessibilityIdentifier("selection.findAds")
+
+            // The same publishing view as the Publish button beside Play,
+            // with what is ticked here still ticked.
+            Button {
+                beginPublishing(keeping: selection)
+            } label: {
+                BarLabel(title: "Publish", systemImage: "dot.radiowaves.up.forward")
+            }
+            .buttonStyle(.glass)
+            .disabled(chosen.isEmpty)
+
+            Menu {
+                batchMenuContent
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 34, height: 24)
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel("Selection Actions")
+            .accessibilityIdentifier("Selection Actions")
+            .disabled(chosen.isEmpty)
         }
+        .buttonBorderShape(.capsule)
         .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, 8)
     }
@@ -2656,6 +2651,9 @@ struct EpisodeRow: View {
     /// Whether an episode from an earlier year says so in its date. The show
     /// page says it with a year heading between the rows instead.
     var yearInDate = true
+    /// False while the row is being chosen: it has nothing to open then, and a list can follow the link in a row on a
+    /// tap the row itself doesn't take (seen once in a UI test, Pass 93: a tap to tick an episode opened its page).
+    var opensPage = true
     @Environment(\.modelContext) private var context
     @Environment(ProcessingPipeline.self) private var pipeline
     @Environment(AppSettings.self) private var settings
@@ -2683,35 +2681,16 @@ struct EpisodeRow: View {
             // in Apple Podcasts opens it. The controls below stay their own
             // buttons, outside the link, so tapping Play or Find Ads doesn't
             // also push a screen.
-            NavigationLink(value: EpisodeRoute(episode)) {
-                HStack(alignment: .top, spacing: Metrics.rowTextGap) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        if showsShowName, let show = episode.podcast?.title, !show.isEmpty {
-                            Text(show)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.quiet)
-                                .lineLimit(UIScale.systemTypeSize.isAccessibilitySize ? 2 : 1)
-                                .padding(.bottom, -4)
-                        }
-                        metaLine
-                        title
-                        notes
-                        if let status {
-                            EpisodeRowStatusLine(status: status)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Artwork(url: episode.artworkURL ?? episode.podcast?.artworkURL,
-                            size: Metrics.artRow)
-                }
-                .contentShape(Rectangle())
+            if opensPage {
+                NavigationLink(value: EpisodeRoute(episode)) { summary }
+                    .buttonStyle(.plain)
+                    // A link in a list row gets a disclosure chevron; Apple's rows
+                    // have none (the first screenshot of this showed one beside
+                    // every cover).
+                    .navigationLinkIndicatorVisibility(.hidden)
+            } else {
+                summary
             }
-            .buttonStyle(.plain)
-            // A link in a list row gets a disclosure chevron; Apple's rows
-            // have none (the first screenshot of this showed one beside
-            // every cover).
-            .navigationLinkIndicatorVisibility(.hidden)
 
             actionRow
 
@@ -2735,6 +2714,32 @@ struct EpisodeRow: View {
         .contextMenu {
             EpisodeMenuItems(episode: episode, onSelect: onSelect, onPublish: onPublish)
         }
+    }
+
+    /// What the row says about the episode, and its cover.
+    private var summary: some View {
+        HStack(alignment: .top, spacing: Metrics.rowTextGap) {
+            VStack(alignment: .leading, spacing: 7) {
+                if showsShowName, let show = episode.podcast?.title, !show.isEmpty {
+                    Text(show)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.quiet)
+                        .lineLimit(UIScale.systemTypeSize.isAccessibilitySize ? 2 : 1)
+                        .padding(.bottom, -4)
+                }
+                metaLine
+                title
+                notes
+                if let status {
+                    EpisodeRowStatusLine(status: status)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Artwork(url: episode.artworkURL ?? episode.podcast?.artworkURL,
+                    size: Metrics.artRow)
+        }
+        .contentShape(Rectangle())
     }
 
     /// The line above the title, the way the Podcasts app writes it: the

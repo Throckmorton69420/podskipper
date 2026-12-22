@@ -394,7 +394,7 @@ struct DiscoverView: View {
             }
             .fullWidthRow()
         } else if errorMessage == nil {
-            ProgressView().frame(maxWidth: .infinity).plainRow(top: 40, bottom: 40)
+            ProgressView().messageRow()
         }
 
         if !topEpisodes.isEmpty {
@@ -716,13 +716,13 @@ struct DiscoverView: View {
             && myEpisodes.isEmpty && transcriptHits.isEmpty && peopleShows.isEmpty
             && episodesWithPerson.isEmpty {
             if isSearching {
-                ProgressView().frame(maxWidth: .infinity).plainRow(top: 40, bottom: 40)
+                ProgressView().messageRow()
             } else if searchErrorMessage == nil {
                 // Apple's words (27.2 `NO_SEARCH_RESULTS_CONTENT_UNAVAILABLE_VIEW_*`).
                 ContentUnavailableView("No Results", systemImage: "magnifyingglass",
                                        description: Text("We couldn’t find anything for “\(trimmed)”. Try something else."))
                     .accessibilityIdentifier("catalog.search.empty")
-                    .plainRow(top: 40, bottom: 40)
+                    .messageRow()
             }
         }
     }
@@ -1409,9 +1409,9 @@ struct ShowPreviewView: View {
                     Button("Retry") { Task { await load() } }
                         .accessibilityIdentifier("preview.show.retry")
                 }
-                .plainRow(top: 30, bottom: 30)
+                .messageRow(30)
             } else {
-                ProgressView().frame(maxWidth: .infinity).plainRow(top: 30, bottom: 30)
+                ProgressView().frame(maxWidth: .infinity).messageRow(30)
             }
             BottomClearance()
         }

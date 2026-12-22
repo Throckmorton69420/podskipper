@@ -523,7 +523,7 @@ final class ProcessingPipeline {
             // so the next file says what iOS allows a locked phone.
             let away = JobHeartbeat.shared.takeAwayCounts()
             BackgroundLog.shared.note("Back in the app: " + (isRunning ? "\(stage.label) \(Int(overallFraction * 100))%" : "no job running")
-                                      + (limited > 0 ? " · iOS made the model wait \(limited)×" : "")
+                                      + (limited > 0 ? " · \(Diagnostics.systemName) made the model wait \(limited)×" : "")
                                       + (away.answered + away.refused > 0
                                          ? " · while away the model answered \(away.answered), refused \(away.refused)" : ""))
         }
@@ -4044,7 +4044,7 @@ final class ProcessingPipeline {
         openWindow = (window.id, tally, window.charging)
         windowLog.open(window)
         guard kind == .processing else { return }
-        BackgroundLog.shared.note("iOS opened a processing window (\(window.charging ? "charging" : "on battery"))"
+        BackgroundLog.shared.note("\(Diagnostics.systemName) opened a processing window (\(window.charging ? "charging" : "on battery"))"
                                   + (window.startedApp ? " — started PodSkipper for it" : "")
                                   + (isRunning ? " — job running" : "") + (unfinishedJobs.isEmpty ? "" : " — \(unfinishedJobs.count) of yours unfinished"))
     }
@@ -4307,7 +4307,7 @@ final class ProcessingPipeline {
         request.earliestBeginDate = Date(timeIntervalSinceNow: 2 * 60 * 60)
         Task {
             do { try await BackgroundWork.submit(request) }
-            catch { BackgroundLog.shared.note("iOS did not schedule background work: \(await BackgroundWork.explain(error))") }
+            catch { BackgroundLog.shared.note("\(Diagnostics.systemName) did not schedule background work: \(await BackgroundWork.explain(error))") }
         }
     }
 
@@ -4329,7 +4329,7 @@ final class ProcessingPipeline {
         request.earliestBeginDate = earliest
         Task {
             do { try await BackgroundWork.submit(request) }
-            catch { BackgroundLog.shared.note("iOS did not schedule background work: \(await BackgroundWork.explain(error))") }
+            catch { BackgroundLog.shared.note("\(Diagnostics.systemName) did not schedule background work: \(await BackgroundWork.explain(error))") }
         }
     }
 }

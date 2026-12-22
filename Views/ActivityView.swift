@@ -204,7 +204,7 @@ struct ActivityView: View {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 10, trailing: 12))
         } header: {
-            Text("Now")
+            Text("Now").listGutter()
         }
     }
 
@@ -256,9 +256,11 @@ struct ActivityView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("activity.lineHeader")
+                .listGutter()
             } footer: {
                 if lineOpen, pipeline.waitingQueue.count > 1 {
                     Text("Touch and hold, then drag to change the order. Swipe left to take one out.")
+                        .listNote().listGutter()
                 }
             }
         }
@@ -300,8 +302,10 @@ struct ActivityView: View {
                         .font(.caption.weight(.semibold))
                     }
                 }
+                .listGutter()
             } footer: {
                 Text("Paused by you, interrupted by \(Diagnostics.systemName), or left unfinished when the app closed. Everything done so far is kept; Resume carries on from there.")
+                    .listNote().listGutter()
             }
         }
     }
@@ -309,7 +313,7 @@ struct ActivityView: View {
     @ViewBuilder
     private var failedSection: some View {
         if !pipeline.failedJobs.isEmpty {
-            Section("Needs Attention") {
+            Section {
                 ForEach(Array(pipeline.failedJobs.prefix(40))) { job in
                     let status = EpisodeRowStatus(text: job.reason ?? "This task did not finish.",
                                                   symbol: "exclamationmark.triangle.fill", tone: .warning)
@@ -319,6 +323,8 @@ struct ActivityView: View {
                         MissingEpisodeRow(title: job.title, status: status)
                     }
                 }
+            } header: {
+                Text("Needs Attention").listGutter()
             }
         }
     }
@@ -338,13 +344,15 @@ struct ActivityView: View {
                         Text(event.date, format: .relative(presentation: .named))
                             .font(.caption2).foregroundStyle(.quiet)
                     }
+                    .listGutter()
                 }
                 if !historyOpen, BackgroundLog.shared.events.count > 8 {
                     Button("Show More") { withAnimation(.snappy) { historyOpen = true } }
                         .font(.footnote)
+                        .listGutter()
                 }
             } header: {
-                Text("What Happened")
+                Text("What Happened").listGutter()
             }
         }
     }
@@ -353,7 +361,7 @@ struct ActivityView: View {
     private var finishedSection: some View {
         if !finished.isEmpty {
             let order = selecting ? finished.map(\.persistentModelID) : []
-            Section("Finished") {
+            Section {
                 ForEach(finished) { episode in
                     EpisodeListRow(episode: episode, status: finishedNotes[episode.guid],
                                    choosing: EpisodeChoosing(
@@ -371,6 +379,8 @@ struct ActivityView: View {
                                        }),
                                    changed: reload)
                 }
+            } header: {
+                Text("Finished").listGutter()
             }
         }
     }

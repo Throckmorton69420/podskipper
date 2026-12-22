@@ -97,14 +97,14 @@ enum ModelStorage {
                 case .coreAIStore: "Core AI keeps its locks and work in progress here while it prepares a model for this \(Diagnostics.deviceName). Which model each file belongs to can't be told from the files. Each model's prepared copy is removed with that model (Delete in Models and Caches), through Core AI itself."
                 case .compiledModels: "Prepared copies of models made by Apple's machine-learning runtime for this \(Diagnostics.deviceName). They are reused: removing them makes the next load of each model prepare it again, which can take many minutes."
                 case .modelCompileScratch: "Files named like the work of Apple's graphics or model compilers. PodSkipper can't tell which model made them, whether they are reused, or whether something still needs them; that's only known by name, not proven."
-                case .interruptedDownload: "Partly received files from downloads iOS stopped or the app was closed during."
+                case .interruptedDownload: "Partly received files from downloads \(Diagnostics.systemName) stopped or the app was closed during."
                 case .backupStaging: "Folders and part-written archives from making a backup. A finished backup is kept elsewhere."
                 case .shareExports: "Copies made to share: Diagnostics, Results, OPML, history and backups. The originals stay."
                 case .clips: "Audio clips made to share."
-                case .systemCache: "Caches iOS frameworks keep for the app. They are rebuilt when needed."
+                case .systemCache: "Caches \(Diagnostics.systemName) frameworks keep for the app. They are rebuilt when needed."
                 case .demo: "Files from the demo mode."
                 case .unknown: "Files PodSkipper can't identify. They are in PodSkipper's own temporary or cache folder, but what made them, and whether anything still needs them, is unknown. They are never removed automatically."
-                case .leftoverWork: "Folders iOS makes for a file being written and then swapped into place. Core AI's compiler prepares a model in one; when PodSkipper closes part-way, the folder is left behind with gigabytes in it. One left by an earlier launch belongs to nothing, and PodSkipper removes those by itself when it opens and before it prepares a model."
+                case .leftoverWork: "Folders \(Diagnostics.systemName) makes for a file being written and then swapped into place. Core AI's compiler prepares a model in one; when PodSkipper closes part-way, the folder is left behind with gigabytes in it. One left by an earlier launch belongs to nothing, and PodSkipper removes those by itself when it opens and before it prepares a model."
                 }
             }
 
@@ -129,7 +129,7 @@ enum ModelStorage {
                 case .backupStaging: "Nothing: finished backups are kept elsewhere."
                 case .shareExports: "Nothing: these are copies made to share; the originals stay."
                 case .clips: "The clip files go; make them again from the episode."
-                case .systemCache: "iOS frameworks rebuild what they need, which can be slower the first time."
+                case .systemCache: "\(Diagnostics.systemName) frameworks rebuild what they need, which can be slower the first time."
                 case .demo: "Nothing outside the demo mode."
                 case .unknown: "Unknown: whatever made it may need it again."
                 case .leftoverWork: "Nothing, unless a model is being prepared or a file saved at this moment (then that work starts again)."
@@ -407,7 +407,7 @@ enum ModelStorage {
     static func classifyWithEvidence(name: String, area: String) -> (kind: ScratchEntry.Kind, evidence: String) {
         let lower = name.lowercased()
         if area == "tmp", lower.hasPrefix("nsird_") {
-            return (.leftoverWork, "Named like a folder iOS makes for a file being written and swapped into place")
+            return (.leftoverWork, "Named like a folder \(Diagnostics.systemName) makes for a file being written and swapped into place")
         }
         if lower == "coreai-cache" { return (.coreAIStore, "The folder Core AI itself uses while preparing models") }
         if lower == "com.apple.e5rt.e5bundlecache" { return (.compiledModels, "The cache folder Apple's model runtime (E5) uses") }

@@ -365,7 +365,7 @@ struct PreviewEpisodeDetailView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .amoledScreen()
-        .navigationTitle("")
+        .untitledPage(route.title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $openShow) {
             ShowPreviewView(previewEpisode: resolvedRoute)

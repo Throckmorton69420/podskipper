@@ -147,6 +147,7 @@ struct PersonView: View {
                 ContentUnavailableView("No Matches", systemImage: "person.crop.circle.badge.questionmark",
                     description: Text("No tagged episodes in your library or public catalog shows matched \(route.name)."))
                     .accessibilityIdentifier("person.empty")
+                    .frame(maxWidth: .infinity)
                     .contentRow()
             }
             BottomClearance()
@@ -154,7 +155,7 @@ struct PersonView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .amoledScreen()
-        .navigationTitle("")
+        .untitledPage(route.name)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $previewShow) { ShowPreviewView(show: $0) }
         .accessibilityIdentifier("PersonPage")

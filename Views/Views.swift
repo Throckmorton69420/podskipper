@@ -451,6 +451,28 @@ private struct LibraryRecoveryView: View {
 }
 
 #if targetEnvironment(macCatalyst)
+/// While this is on screen its window shows no title: the page under Now Playing kept its name over it (Pass 93).
+private struct WindowTitleHidden: UIViewRepresentable {
+    func makeUIView(context: Context) -> Probe { Probe() }
+    func updateUIView(_ view: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        private weak var titlebar: UITitlebar?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let window {
+                titlebar = window.windowScene?.titlebar
+                titlebar?.titleVisibility = .hidden
+            } else {
+                titlebar?.titleVisibility = .visible
+            }
+        }
+    }
+}
+#endif
+
+#if targetEnvironment(macCatalyst)
 /// Pass 89: UIKit gives a Mac Catalyst app File › Duplicate, Move, Rename… and Export As… (its document group);
 /// Apple Podcasts for Mac has none, and PodSkipper has no documents for them to act on. SwiftUI's commands can't
 /// reach that group, nor did `UIMainMenuSystem`'s document preference.
@@ -773,6 +795,7 @@ struct RootView: View {
                 .environment(settings)
                 .environment(ProcessingPipeline.shared)
                 .modelContext(modelContext)
+                .background { WindowTitleHidden() }
         }
         #endif
         // Narrowed to compact (Split View, Slide Over) on a sidebar Library

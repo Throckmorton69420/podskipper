@@ -319,6 +319,34 @@ extension View {
         modifier(AdaptiveRow(top: top, bottom: bottom, showsSeparator: false))
     }
 
+    /// "Nothing here yet" and the like in a list, in the middle of the page (on the Mac it hugged its words at the left).
+    func messageRow(_ air: CGFloat = 40) -> some View {
+        frame(maxWidth: .infinity).plainRow(top: air, bottom: air)
+    }
+
+    /// The page's side margins for a List's own headers, footers and simple rows. The list's default is none at all
+    /// on the Mac, where Activity's words touched the sidebar (Pass 93).
+    func listGutter() -> some View {
+        modifier(ListGutter())
+    }
+
+    /// The small grey note under a plain List's section. A plain list draws a footer as body text in white; the settings
+    /// pages' grouped lists already draw it like this.
+    func listNote() -> some View {
+        font(.footnote).foregroundStyle(.quiet)
+    }
+
+    /// A page with nothing in its bar (a show, an episode, a person); `words` while something is being chosen on it.
+    /// The Mac writes the app's name there when the title is empty and puts quotation marks around a blank one, so
+    /// there the page has its name, for the Window menu, and the bar leaves it out.
+    func untitledPage(_ name: @autoclosure () -> String, words: String? = nil) -> some View {
+        #if targetEnvironment(macCatalyst)
+        navigationTitle(words ?? name()).toolbar(removing: words == nil ? .title : nil)
+        #else
+        navigationTitle(words ?? "")
+        #endif
+    }
+
     /// True black page, with a real material where content passes under the
     /// bars.
     ///
@@ -2363,11 +2391,24 @@ extension EnvironmentValues {
     @Entry var inGlassSheet: Bool = false
 }
 
+private struct ListGutter: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        content.listRowInsets(.horizontal, sizeClass == .regular ? Metrics.gutterWide : Metrics.gutter)
+    }
+}
+
 private struct AmoledScreen: ViewModifier {
     @Environment(\.inGlassSheet) private var inGlassSheet
 
     func body(content: Content) -> some View {
         content
+            #if targetEnvironment(macCatalyst)
+            // Pass 93: an empty page's message hugs its words on the Mac, so the black page was a small box on grey
+            // and the activity bar floated in the middle of the window.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #endif
             .scrollContentBackground(.hidden)
             .background(inGlassSheet ? Color.clear.ignoresSafeArea() : Theme.background.ignoresSafeArea())
             // Soft, everywhere, as Apple Podcasts does: a variable blur that

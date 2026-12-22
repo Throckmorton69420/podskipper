@@ -61,7 +61,7 @@ struct PublishView: View {
                 ContentUnavailableView("Nothing to publish",
                     systemImage: "dot.radiowaves.up.forward",
                     description: Text("Process an episode first, then come back."))
-                    .plainRow(top: 40, bottom: 40)
+                    .messageRow()
             }
 
             BottomClearance()

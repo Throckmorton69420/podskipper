@@ -167,7 +167,7 @@ struct EpisodeDetailView: View {
         .accessibilityIdentifier("EpisodePage")
         .scrollContentBackground(.hidden)
         .amoledScreen()
-        .navigationTitle("")
+        .untitledPage(episode.title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $previewShow) { ShowPreviewView(show: $0) }
         .sheet(item: $chapterEditor) { request in

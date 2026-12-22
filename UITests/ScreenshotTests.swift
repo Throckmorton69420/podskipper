@@ -2421,9 +2421,9 @@ final class ScreenshotTests: XCTestCase {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
 
-        guard ["Quiet Hours", "Hard Drive Full", "The Long Way Round"]
-            .contains(where: { tapAnything($0) && app.buttons["More"].waitForExistence(timeout: 3) })
-        else {
+        // From the Library: on Home these names are on episode rows, which open the episode's page.
+        _ = tapTab("Library"); settle(timeout: 2)
+        guard openSeededShow() else {
             capture("b0-FAILED-no-show")
             XCTFail("Could not open a show — nothing below this was tested.")
             return
@@ -2469,19 +2469,29 @@ final class ScreenshotTests: XCTestCase {
                 select.tap()
                 settle(timeout: 2)
                 capture("b6-select-empty")
+                // Tapped in the middle, where a person would, and counted: a tap there opened the episode's page, and
+                // this test only photographed it.
                 let rows = app.descendants(matching: .any).matching(identifier: "SelectableEpisode")
-                for index in 0..<2 where rows.count > index {
-                    let row = rows.element(boundBy: index)
-                    if row.isHittable { row.tap() } else { _ = tapCentre(of: row) }
+                XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3), "Rows can be chosen.")
+                for index in 0..<2 {
+                    for _ in 0..<4 where rows.count > index && rows.element(boundBy: index).frame.midY > app.mainWindow.frame.maxY - 260 {
+                        app.swipeUp(velocity: .slow); settle(timeout: 1)
+                    }
+                    rows.element(boundBy: index).coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)).tap()
+                    XCTAssertTrue(app.staticTexts["\(index + 1) Selected"].firstMatch.waitForExistence(timeout: 3),
+                                  "A tap on row \(index + 1) chose it.")
                 }
-                settle(timeout: 2)
                 capture("b7-select-two")
                 let actions = app.buttons["Selection Actions"].firstMatch
                 if actions.waitForExistence(timeout: 2), actions.isHittable {
                     actions.tap()
                     settle(timeout: 2)
                     capture("b8-select-actions-menu")
-                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+                    // The item that lies over the bar: it took no taps while the bar was one glass container.
+                    let last = app.buttons["Play Last"].firstMatch
+                    XCTAssertTrue(last.exists, "The bar's menu has Play Last.")
+                    last.tap()
+                    XCTAssertTrue(last.waitForNonExistence(timeout: 4), "Play Last in the bar's menu did nothing.")
                     settle(timeout: 2)
                 }
                 if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
@@ -2510,6 +2520,9 @@ final class ScreenshotTests: XCTestCase {
                 capture("b11-FAILED-no-publish-show")
                 XCTFail("Could not open a show from the Publish tab.")
             }
+        } else {
+            capture("b10-FAILED-no-feeds")
+            XCTFail("Library's Ad-Free Feeds page didn't open.")
         }
     }
 
@@ -5876,7 +5889,17 @@ final class ScreenshotTests: XCTestCase {
         // Twice: the first tap on the Library tab only pops to its root.
         _ = tapTab("Library")
         settle(timeout: 2)
-        return tapAnything("Ad-Free Feeds")
+        // The page itself, not just a tap: on the iPad the tap once landed on Saved, and Saved was photographed as Publish.
+        // The button is "Ad-Free Feeds, 2" there, and the cell around it holds all nine.
+        let feeds = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ad-Free Feeds'")).firstMatch
+        for _ in 0..<2 {
+            guard feeds.waitForExistence(timeout: 3) else { return false }
+            scrollIntoView(feeds)
+            feeds.tap(); settle(timeout: 2)
+            if app.navigationBars["Ad-Free Feeds"].firstMatch.waitForExistence(timeout: 3) { return true }
+            back(); settle(timeout: 2)
+        }
+        return false
     }
 
     /// The tab bar shrinks to one button after a scroll down. A small scroll
@@ -6661,6 +6684,10 @@ final class ScreenshotTests: XCTestCase {
                 back(); settle(timeout: 1)
             }
         }
+
+        // The two-minute demo episode ended during a slow run, and "Up next hasn't been processed" covered the next page.
+        let pause = app.buttons["Pause"].firstMatch
+        if pause.exists { if pause.isHittable { pause.tap() } else { _ = tapCentre(of: pause) }; settle(timeout: 1) }
 
         expandTabBar(for: "Search")
         if tapTab("Search") { settle(timeout: 3); audit("search") }

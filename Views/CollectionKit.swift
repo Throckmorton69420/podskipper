@@ -494,85 +494,85 @@ struct EpisodeSelectionBar<More: View>: View {
 
     var body: some View {
         let allPlayed = !chosen.isEmpty && chosen.allSatisfy(\.isPlayed)
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                Button {
-                    EpisodeBatch.markPlayed(chosen, !allPlayed, context: context); done()
-                } label: {
-                    BarLabel(title: allPlayed ? "Unplayed" : "Played",
-                                     systemImage: allPlayed ? "circle" : "checkmark.circle")
-                }
-                .buttonStyle(.glass)
-                .disabled(chosen.isEmpty)
-
-                // Pass 43: Find Ads Again when everything chosen is done.
-                let needAds = EpisodeBatch.needingAds(chosen, pipeline: pipeline)
-                let again = needAds.isEmpty && !EpisodeBatch.doneBefore(chosen, pipeline: pipeline).isEmpty
-                Button {
-                    if again { EpisodeBatch.findAdsAgain(chosen, pipeline: pipeline) }
-                    else { EpisodeBatch.findAds(chosen, pipeline: pipeline) }
-                    done()
-                } label: {
-                    // "Find Ads Again" didn't fit beside Played and Play Last.
-                    BarLabel(title: again ? "Find Again" : "Find Ads",
-                             systemImage: again ? "arrow.clockwise" : "wand.and.sparkles")
-                }
-                .buttonStyle(.glass)
-                .disabled(needAds.isEmpty && !again)
-                .accessibilityLabel(again ? "Find Ads Again" : "Find Ads")
-                .accessibilityIdentifier("selection.findAds")
-
-                Button {
-                    EpisodeBatch.playLast(chosen, context: context); done()
-                } label: {
-                    BarLabel(title: "Play Last", systemImage: "text.line.last.and.arrowtriangle.forward")
-                }
-                .buttonStyle(.glass)
-                .disabled(chosen.isEmpty)
-
-                Menu {
-                    more
-                    // Some chosen still need finding and some are done: the
-                    // done ones can be found again from here.
-                    let doneOnes = EpisodeBatch.doneBefore(chosen, pipeline: pipeline)
-                    if !doneOnes.isEmpty, !EpisodeBatch.needingAds(chosen, pipeline: pipeline).isEmpty {
-                        Button("Find Ads Again (\(doneOnes.count))", systemImage: "arrow.clockwise") {
-                            EpisodeBatch.findAdsAgain(doneOnes, pipeline: pipeline); done()
-                        }
-                    }
-                    Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
-                        EpisodeBatch.playNext(chosen, context: context); done()
-                    }
-                    if chosen.contains(where: { !$0.isDownloaded }) {
-                        Button("Download", systemImage: "arrow.down.circle") {
-                            EpisodeBatch.download(chosen, context: context); done()
-                        }
-                    }
-                    if chosen.contains(where: \.isDownloaded) {
-                        Button("Remove Download", systemImage: "trash") {
-                            EpisodeBatch.removeDownloads(chosen, context: context); done()
-                        }
-                    }
-                    let allSaved = chosen.allSatisfy(\.isStarred)
-                    Button(allSaved ? "Unsave" : "Save", systemImage: allSaved ? "star.slash" : "star") {
-                        EpisodeBatch.setSaved(chosen, !allSaved, context: context); done()
-                    }
-                    Divider()
-                    Button("Archive", systemImage: "archivebox", role: .destructive) {
-                        EpisodeBatch.archive(chosen, context: context); done()
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(width: 34, height: 24)
-                }
-                .buttonStyle(.glass)
-                .accessibilityLabel("Selection Actions")
-                .accessibilityIdentifier("Selection Actions")
-                .disabled(chosen.isEmpty)
+        // Not in a GlassEffectContainer: a menu opened from inside one takes no taps where it lies over the container,
+        // so its item there (Select Episodes on the iPad) did nothing (Pass 93).
+        HStack(spacing: 8) {
+            Button {
+                EpisodeBatch.markPlayed(chosen, !allPlayed, context: context); done()
+            } label: {
+                BarLabel(title: allPlayed ? "Unplayed" : "Played",
+                         systemImage: allPlayed ? "circle" : "checkmark.circle")
             }
-            .buttonBorderShape(.capsule)
+            .buttonStyle(.glass)
+            .disabled(chosen.isEmpty)
+
+            // Pass 43: Find Ads Again when everything chosen is done.
+            let needAds = EpisodeBatch.needingAds(chosen, pipeline: pipeline)
+            let again = needAds.isEmpty && !EpisodeBatch.doneBefore(chosen, pipeline: pipeline).isEmpty
+            Button {
+                if again { EpisodeBatch.findAdsAgain(chosen, pipeline: pipeline) }
+                else { EpisodeBatch.findAds(chosen, pipeline: pipeline) }
+                done()
+            } label: {
+                // "Find Ads Again" didn't fit beside Played and Play Last.
+                BarLabel(title: again ? "Find Again" : "Find Ads",
+                         systemImage: again ? "arrow.clockwise" : "wand.and.sparkles")
+            }
+            .buttonStyle(.glass)
+            .disabled(needAds.isEmpty && !again)
+            .accessibilityLabel(again ? "Find Ads Again" : "Find Ads")
+            .accessibilityIdentifier("selection.findAds")
+
+            Button {
+                EpisodeBatch.playLast(chosen, context: context); done()
+            } label: {
+                BarLabel(title: "Play Last", systemImage: "text.line.last.and.arrowtriangle.forward")
+            }
+            .buttonStyle(.glass)
+            .disabled(chosen.isEmpty)
+
+            Menu {
+                more
+                // Some chosen still need finding and some are done: the
+                // done ones can be found again from here.
+                let doneOnes = EpisodeBatch.doneBefore(chosen, pipeline: pipeline)
+                if !doneOnes.isEmpty, !EpisodeBatch.needingAds(chosen, pipeline: pipeline).isEmpty {
+                    Button("Find Ads Again (\(doneOnes.count))", systemImage: "arrow.clockwise") {
+                        EpisodeBatch.findAdsAgain(doneOnes, pipeline: pipeline); done()
+                    }
+                }
+                Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                    EpisodeBatch.playNext(chosen, context: context); done()
+                }
+                if chosen.contains(where: { !$0.isDownloaded }) {
+                    Button("Download", systemImage: "arrow.down.circle") {
+                        EpisodeBatch.download(chosen, context: context); done()
+                    }
+                }
+                if chosen.contains(where: \.isDownloaded) {
+                    Button("Remove Download", systemImage: "trash") {
+                        EpisodeBatch.removeDownloads(chosen, context: context); done()
+                    }
+                }
+                let allSaved = chosen.allSatisfy(\.isStarred)
+                Button(allSaved ? "Unsave" : "Save", systemImage: allSaved ? "star.slash" : "star") {
+                    EpisodeBatch.setSaved(chosen, !allSaved, context: context); done()
+                }
+                Divider()
+                Button("Archive", systemImage: "archivebox", role: .destructive) {
+                    EpisodeBatch.archive(chosen, context: context); done()
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 34, height: 24)
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel("Selection Actions")
+            .accessibilityIdentifier("Selection Actions")
+            .disabled(chosen.isEmpty)
         }
+        .buttonBorderShape(.capsule)
         .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, 8)
     }
@@ -580,11 +580,13 @@ struct EpisodeSelectionBar<More: View>: View {
 
 /// One line, as the show page's Publish button: two-line labels made the
 /// bar's capsules uneven (Pass 39 simulator check).
-private struct BarLabel: View {
+struct BarLabel: View {
     let title: String
     let systemImage: String
     var body: some View {
         Label(title, systemImage: systemImage)
+            // Close to the words: on an iPhone "Find Ads" was drawn smaller than "Played" beside it.
+            .labelIconToTitleSpacing(3)
             .font(.subheadline.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.7)

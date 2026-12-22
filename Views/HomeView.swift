@@ -105,7 +105,7 @@ struct HomeView: View {
                 ContentUnavailableView("Nothing New Yet",
                     systemImage: "house",
                     description: Text("New episodes from the shows you follow, and the ones you’ve started, will appear here."))
-                    .plainRow(top: 30, bottom: 30)
+                    .messageRow(30)
             }
             BottomClearance()
         }

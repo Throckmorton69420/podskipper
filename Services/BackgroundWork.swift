@@ -325,7 +325,7 @@ final class BackgroundWork {
         guard let mark = UserDefaults.standard.dictionary(forKey: awayKey) else { return }
         UserDefaults.standard.removeObject(forKey: awayKey)
         let at = Date(timeIntervalSince1970: mark["at"] as? Double ?? 0)
-        BackgroundLog.shared.note("PodSkipper was closed while you were away — by iOS (usually for memory) unless you swiped it away (last seen \(at.formatted(date: .omitted, time: .standard)): "
+        BackgroundLog.shared.note("PodSkipper was closed while you were away — by \(Diagnostics.systemName) (usually for memory) unless you swiped it away (last seen \(at.formatted(date: .omitted, time: .standard)): "
                                   + "\(mark["title"] as? String ?? "") at \(mark["step"] as? String ?? "")"
                                   + " · memory left \(mark["freeMB"] as? Int ?? -1) MB · heat \(mark["heat"] as? String ?? "?")")
     }

@@ -203,7 +203,7 @@ final class MainThreadWatch: @unchecked Sendable {
         let screen = note["screen"] as? String ?? "?"
         let at = Date(timeIntervalSince1970: note["at"] as? Double ?? 0)
         let away = (note["state"] as? String).map { $0 == "active" ? "" : ", app not in front" } ?? ""
-        BackgroundLog.shared.note(String(format: "Last time the screen had stopped responding for at least %.0f s (%@%@, from %@) when PodSkipper closed — iOS ends an app whose screen doesn't respond for 10 s",
+        BackgroundLog.shared.note(String(format: "Last time the screen had stopped responding for at least %.0f s (%@%@, from %@) when PodSkipper closed — \(Diagnostics.systemName) ends an app whose screen doesn't respond for 10 s",
                                          seconds, screen, away, at.formatted(date: .omitted, time: .standard))
                                   + ((note["place"] as? String).flatMap { $0.isEmpty ? nil : ", at " + $0 } ?? ""))
     }

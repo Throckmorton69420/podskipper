@@ -40,34 +40,39 @@ struct WorkDetailView: View {
     /// the expanded glass banner.
     private var list: some View {
         List {
-            if let error = queue.storageError {
-                Section {
-                    SectionHeader("Publishing needs attention")
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            currentSection
-            queueSection
-            logSection
-            if !queue.finished.isEmpty {
-                Section {
-                    HStack {
-                        SectionHeader("Finished")
-                        Spacer()
-                        Button("Clear Finished") { queue.clearFinished() }
-                            .font(.subheadline)
+            Group {
+                if let error = queue.storageError {
+                    Section {
+                        SectionHeader("Publishing needs attention")
+                        Label(error, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    ForEach(queue.finished) { job in
+                }
+                currentSection
+                queueSection
+                logSection
+                if !queue.finished.isEmpty {
+                    Section {
                         HStack {
-                            JobRow(job: job)
-                            if case .failed = job.state { retryButton(job) }
-                            if case .cancelled = job.state { retryButton(job) }
+                            SectionHeader("Finished")
+                            Spacer()
+                            Button("Clear Finished") { queue.clearFinished() }
+                                .font(.subheadline)
+                        }
+                        ForEach(queue.finished) { job in
+                            HStack {
+                                JobRow(job: job)
+                                if case .failed = job.state { retryButton(job) }
+                                if case .cancelled = job.state { retryButton(job) }
+                            }
                         }
                     }
                 }
             }
+            // The list's own default is none in the card: every line touched its edges, and the values on the right were
+            // cut by its corner (Pass 93). 16: the card's title and All Activity.
+            .listRowInsets(.horizontal, fitsContent ? 16 : Metrics.gutter)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -124,7 +129,7 @@ struct WorkDetailView: View {
                 .onMove { queue.move(fromOffsets: $0, toOffset: $1) }
             } footer: {
                 if queue.waiting.count > 1 {
-                    Text("Drag to change the order. Swipe to remove.")
+                    Text("Drag to change the order. Swipe to remove.").listNote()
                 }
             }
         }

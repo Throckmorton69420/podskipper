@@ -255,7 +255,7 @@ struct UpNextView: View {
 
             if rows.isEmpty {
                 ContentUnavailableView("Nothing matches that filter", systemImage: "line.3.horizontal.decrease")
-                    .plainRow(top: 40, bottom: 40)
+                    .messageRow()
             }
 
             if !selecting { continuationSection }

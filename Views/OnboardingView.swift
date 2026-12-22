@@ -67,7 +67,10 @@ struct OnboardingView: View {
                     .padding(.vertical, 14)
                     .background(Theme.accentGradient, in: Capsule())
                     .foregroundStyle(.black)
+                    .contentShape(Capsule())
             }
+            // Plain: the Mac drew its own grey button behind this one.
+            .buttonStyle(.plain)
             .padding(.horizontal, 28)
             .padding(.bottom, 26)
 

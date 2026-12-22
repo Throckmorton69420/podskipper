@@ -49,7 +49,7 @@ struct EpisodeListRow: View {
     private var row: EpisodeRow {
         EpisodeRow(episode: episode, onSelect: choosing?.begin, onPublish: onPublish,
                    showsShowName: showsShowName, status: status, findAdsTitle: findAdsTitle,
-                   yearInDate: yearInDate)
+                   yearInDate: yearInDate, opensPage: choosing?.isActive != true)
     }
 
     // The same swipes everywhere, as Apple Podcasts has them (27.2 b2:

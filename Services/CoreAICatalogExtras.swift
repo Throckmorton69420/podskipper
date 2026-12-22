@@ -115,13 +115,13 @@ enum CoreAICompatibility {
             if size > budget { return (false, nil) }
             // Within a gigabyte of the most it can hold: said before he downloads it.
             return (true, size > budget - 1_000
-                    ? "Its \(gigabytes(size)) of weights are close to the most iOS lets PodSkipper hold on this \(Diagnostics.deviceName) (about \(gigabytes(budget))); it may close PodSkipper while it reads."
+                    ? "Its \(gigabytes(size)) of weights are close to the most \(Diagnostics.systemName) lets PodSkipper hold on this \(Diagnostics.deviceName) (about \(gigabytes(budget))); it may close PodSkipper while it reads."
                     : nil)
         }
         func tooLarge(_ build: Build, usesMacBuild: Bool = false) -> Resolution {
             Resolution(path: build.path, sizeMB: build.sizeMB, compatible: false, usesMacBuild: usesMacBuild,
-                       reason: "Too large for this \(Diagnostics.deviceName): \(build.sizeMB.map(gigabytes) ?? "its") of weights, and iOS lets PodSkipper hold about \(gigabytes(budget))",
-                       note: "You can download or import it, but it is heavier than iOS lets PodSkipper hold on this \(Diagnostics.deviceName): reading with it will likely close PodSkipper.",
+                       reason: "Too large for this \(Diagnostics.deviceName): \(build.sizeMB.map(gigabytes) ?? "its") of weights, and \(Diagnostics.systemName) lets PodSkipper hold about \(gigabytes(budget))",
+                       note: "You can download or import it, but it is heavier than \(Diagnostics.systemName) lets PodSkipper hold on this \(Diagnostics.deviceName): reading with it will likely close PodSkipper.",
                        heavy: true)
         }
         // The Mac's build is one the iPhone can prepare itself when it is a

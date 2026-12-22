@@ -904,7 +904,7 @@ struct SettingsView: View {
                 Label("Stations", systemImage: "square.stack.3d.up")
             }
             .contentRow()
-            Text("Also in the Library tab.")
+            Text(Diagnostics.isMac ? "Also in the sidebar." : "Also in the Library tab.")
                 .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
         }
