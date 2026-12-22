@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-21 21:45, Pass 93: whole-app pass; before that Pass 92, 20 Dec: Reader week)
+# STATE — PodSkipper (updated 2026-12-22 01:45, Pass 93: whole-app pass; before that Pass 92, 20 Dec: Reader week)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -6,7 +6,7 @@ Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§
 
 ## North star and open objectives (never drop silently)
 Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, finding and skipping ads on device.
-1. **Phone pass (his):** PHONE-CHECKLIST on the 726243e IPA, plus Pass 76's four fixes: position after a call / AirPods
+1. **Phone pass (his):** PHONE-CHECKLIST on the 6250756 IPA (Pass 93), plus Pass 76's four fixes: position after a call / AirPods
    format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
    hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
 2. **Reader program — Pass 90 (his 15 Dec direction; `build/p90/READER-PLAN.md`):** a Reader that learns from every
@@ -32,7 +32,12 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Batches 1 and 2 pushed:** e5d34f3, 6a8402a (IPA: the run for 6a8402a holds both; `curl …/actions/runs?per_page=2`).
 - **Batch 3 pushed: 765561f** (one Up Next on both devices, search off the main thread, less memory held, fewer hangs, idle 4.0 → 0.4 wake-ups/s,
   text sizes and contrast, links that start the app, removed shows let go). 907 unit tests, UI on both, no crash report left by any run.
-- **Left:** the Mac app looked at with a large library (`build/p93/mac-check.sh`), final gates, one phone pass (his:
+- **Batch 4 pushed: 30c2cb5** (the Mac app with a 74-show library; menus that took no taps on the iPad; the Activity card's margins).
+  GitHub never found a machine for batch 3's IPA run.
+- **Batch 5 pushed: 69b604f** (the player on an iPhone on its side, similar shows that open, no white launch flash).
+- **Batch 6 pushed: `8f83950`** (Search and New fit after turning back, tiles take their own taps, "Download Kept"). IPA run 50991829651 succeeded.
+- **Batch 7 pushed: `6250756`** (a log line writes a line, not the whole log: about 100 MB a day less on his phone). Its IPA holds everything: run 50996405243 succeeded.
+- **Left:** one phone pass (his:
   [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md)), and his answer on `build/p93/D3-SETTINGS-PROPOSAL.md`.
 - **Tools:** `build/p93/unit.sh <tag> ALL`, `ui.sh <tag> tests`, `same-finds.sh`, `meter.py <iphone|ipad>` (wake-ups, CPU, writes, memory).
 - Reader jobs run unattended until Sat 26 Dec 00:00 UTC: driver 3358, supervisor 2147, saturday.sh 27017. Leave them alone.

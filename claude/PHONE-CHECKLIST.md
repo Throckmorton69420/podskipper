@@ -1,4 +1,4 @@
-# PodSkipper — one phone pass (Pass 93, for the IPA of commit `765561f`)
+# PodSkipper — one phone pass (Pass 93, for the IPA of commit `6250756`)
 
 Install the unsigned IPA with your own signing over the app you have. Your library stays.
 This list has only what Pass 93 changed or what needs the real iPhone and iPad. Mark ✗ with a word or a screenshot where it differs.
@@ -14,6 +14,13 @@ is still open from it is at the end.
    Then play a **video episode** and switch Video off and on, and play an episode that isn't downloaded. **Expect:** picture and sound in step, as before. *(X93-30: the video players now start only when needed)*
    Then close PodSkipper from the app switcher and tap an episode in its **Home Screen widget**. **Expect:** that episode opens, not the one you had last. *(X93-33)*
    Then follow any show you don't need, play an episode of it, and unfollow it while it plays. **Expect:** it stops and the mini player empties; nothing closes. *(X93-34)*
+   Then, **on the iPad**, open a show, tap ⋯ and tap the middle of **Select Episodes**; tick two episodes by tapping their titles, then use the bar's ⋯ menu. **Expect:** every tap works the first time; the bar's buttons are one height. *(X93-37)*
+   Then open the Activity card while something is being processed. **Expect:** its text and buttons keep clear of the card's edges. *(X93-36)*
+   Then turn the **iPhone on its side** with the player open (audio, not video). **Expect:** the cover on the left, and play, pause and skip on the right without scrolling. *(X93-38)*
+   Then open **Search**, turn the iPhone on its side and back upright. **Expect:** two whole columns of tiles, nothing cut off. *(X93-41)*
+   Then tap **Top Charts** near its right edge, go back, and tap **Replay '26**. **Expect:** the charts, then Apple's Replay page in the browser. *(X93-42)*
+   Then open a show, scroll down to **You Might Also Like** and tap a cover. **Expect:** that show opens. *(X93-39)*
+   Then play a downloaded episode, choose it in Library › Downloaded (its ⋯ › **Select**), and use the bar's ⋯ › **Remove Download**. **Expect:** "Download Kept" says it is in use. *(X93-14)*
 
 ## 2. iPhone and iPad together (10 min)
 

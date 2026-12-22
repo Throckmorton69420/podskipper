@@ -71,7 +71,63 @@ the pass, from his two exports, `build/p93/days-before.txt`. Reader untouched (d
 - **Gates, batch 3 (21 Dec):** 907 unit tests, 0 failures, 4 skipped; ten UI tests on both devices; the accessibility audit passes on both for the first
   time (17 and 20 items before; it lists but does not fail on contrast, iOS's own fold-out arrows, and four player pills that do grow); video in iPad landscape;
   same finds 11 of 11; device and Mac builds; no crash report left by the final runs.
-- **Code, batch 3:** 765561f. Pushed alone; IPA run 50962596264.
+- **Code, batch 3:** 765561f. Pushed alone; IPA run 50962596264 failed without starting ("job was not acquired by Runner"), so its IPA is batch 4's.
+- **Batch 4, the Mac app with 74 shows (AUDIT M1–M9):** `build/p93/mac-check.sh build|seed|open|quit` makes a copy with its own bundle id and
+  container. On the Mac, `ContentUnavailableView` hugs its words (`amoledScreen` now fills the window, `messageRow` centres one in a list), a plain
+  List has no default side margins (`listGutter`), an empty navigation title becomes the app's name and a blank one is drawn as quotation marks
+  (`untitledPage`), and sliders and progress bars ignore `.tint` (accent colour asset made by `Scripts/mac-build.sh`, Mac project only). Now
+  Playing hides the window's title. Demo video can't be generated on the Mac: copy `demo-video-0-0.mp4` from a simulator's Episodes folder.
+- **A menu opened from inside a `GlassEffectContainer` takes no taps where it lies over the container** (AUDIT M12): "Select Episodes" on the
+  iPad's show page and "Play Last" in the selection bar were dead. No container around a bar that holds a menu. A tap that opened a row being
+  chosen was seen once and not reproduced; such a row now carries no link.
+- **Gates, batch 4 (21 Dec, on the final code):** 907 unit tests, 0 failures, 4 skipped, no crash report; Activity, choosing episodes and drag-to-select
+  UI tests pass on iPhone and iPad (`build/p93/ui-y`), Library in the run before (`ui-x`, before a label-spacing and test-lookup change);
+  device and Mac builds; seen on the Mac: centred Home message, pink sliders in the active window, nothing over Now Playing.
+- **Code, batch 4:** 30c2cb5; IPA run 50975296172 succeeded.
+- **Batch 5, an iPhone on its side (AUDIT N1–N4):** the audit's tour never reached a show in landscape and passed all the same; looking by hand
+  found the player's play, pause and skip below the bottom edge (`PlayerView`: `onItsSide` now uses the iPad's side-by-side layout, except for a
+  video), black strips beside a show's colour, and a show page's "You Might Also Like" that was switched off (`CoverStrip`, removed;
+  `NavigationShelf` as elsewhere). `UIUserInterfaceStyle: Dark` ends the white launch screen on a device in light appearance.
+- **Gates, batch 5:** 907 unit tests, 0 failures, 4 skipped, no crash report; UI tests on both devices (`build/p93/ui-z`, `ui-sb`); device and Mac builds.
+  `testPass89CardMenuAndSidebar` failed only because the simulator remembered a closed sidebar (`com.apple.UIKit.UITabSidebar`); it now starts
+  without that memory. `app.swipeUp()` scrolls nothing on an iPhone on its side: use `scrollPageUp()`. Landscape tour: no accessibility issue on Home, Library, New, Search, Settings,
+  show and player (`build/shots-tourland-iphone`; its `search` and `settings` pictures show the player, so those two pages were not photographed).
+  Episode page and Up Next in landscape were looked at by hand. So were Search and Settings' first page; the pages inside Settings were not.
+- **Code, batch 5:** 69b604f; IPA run 50981028981 succeeded.
+- **Batch 6 (AUDIT N5–N7), found by turning the phone back by hand:** Search's tiles kept the landscape width, a column cut off at each edge, on
+  iPhone and iPad. Its rows measured themselves, and a row of fixed-width tiles can't get narrower than its tiles. The page's `List`
+  measures itself now and hands the width down (`measuresListWidth`), for the category pages' banner as well. (`minWidth: 0` on the row also
+  cured the turn; the list's width is right from the first layout too.)
+  Every card on Apple's pages now takes its size from that one width (`StoreMetrics(listWidth:)`). While only the tiles did, New's cards read
+  the window's width mid-turn and sometimes kept the wide size in narrow places (2 of 3 runs): found in the pictures, not by a passing test.
+  `testPass93TurnAndBack` turns every tab on its side and back: only Search failed.
+- **A picture clipped to its tile still has its full size for taps and for a UI test's `frame`** (AUDIT N6): the tiles' pictures reach 55 pt past
+  each side. `clipShape` only hides that part. A tap on the right side of "Top Charts" went to "Replay '26". `StoreImage` and `Artwork` no longer take taps on the picture.
+- **"Replay '26" did nothing** (AUDIT N7): Apple marks it as a web page for the browser (`LegacyExternalUrlAction`), and the reader of Apple's pages
+  dropped such links. They are kept (`StoreItem.webAddress`, Apple's own https pages only) and open in the browser.
+- **Choosing the episode in the player and removing its download did nothing, without a word** (AUDIT A8d): both bulk removals left it out before
+  `RemovalNotice` could speak. The filters are gone; the same protection keeps the file and "Download Kept" says why.
+- **Gates, batch 6:** UI, iPhone 6/6 and iPad 6/6 (`build/p93/ui-b6`), then 2/2 on each after the last change, the two bulk removals (`ui-b6k`: the new test and
+  `testBottomBarAndSelection`); the first six were not run again after it. Unit suite 910 tests, 0 failures, 4 skipped (`unit-full-z`). Device build and Mac build pass.
+- **Code, batch 6:** `8f83950`; IPA run 50991829651 succeeded.
+- **Batch 7, log writing (AUDIT N8), found by measuring playback for the first time:** `PlaybackTrace` and `BackgroundLog` wrote their whole file for
+  every line. `DiagnosticLogFile.append` adds the line to `<log>.tail.jsonl` at once; `writeWhole` folds the tail in at 64 KB, on a cleanup, or when
+  Log Files opens (`foldTail`). Readers take both files; a line cut short is left out, one in both is read once. A log that is read straight
+  from disk can miss its newest lines: open it through its class. `build/p93/writes.py <folder…> <seconds>` lists the files an app changes.
+- **Gates, batch 7:** unit suite 917 tests, 0 failures, 4 skipped (`unit-full-b7`); device build and Mac build; UI on both devices (`ui-b7s`): Log Files, removing downloads, and
+  "Download Kept". The first UI run failed on the iPhone only because `testPass35StorageManagement` long-pressed the episode left in the player; it now takes one that is free.
+- **Code, batch 7:** `6250756`; IPA run 50996405243 succeeded.
+- **Before and after, Pass 93.** "Before" on his devices is `build/p93/days-before.txt` (iOS's own daily reports to 14 Dec). Nothing after is from a device yet.
+
+| | Before | After, and where measured | His next export decides |
+|---|---|---|---|
+| Background windows that do work | iPad: 268 windows, 37 finishes; a window that had to start the app did nothing | such a window opens the library first (3 tests failed before; unit) | yes |
+| Hangs | iPhone: 16–51 a day, longest 2.16 s | first opening of big pages while the library is written: 6.17 → 2.87 s of hanging (simulator, 5,916 episodes, one run each) | yes |
+| Scroll hitches | iPhone: 34 and 51 ms/s on two days | not measured: a simulator can't | yes |
+| Memory left behind | iPad ended at 180–430 MB, 1–8 times a day | with Readers held, 146 → 63 MB after leaving (unit test) | yes |
+| Writes | 0.5–3.3 GB a day | background playing, 30 s: 1.40 → 0.04–0.08 MB (simulator); job file every 60 s, not 2 s | yes |
+| Idle wake-ups | 4.0 a second, Home at rest | 0.1–0.4 a second (simulator) | – |
+| Sync with nothing new | same finds applied 420 times in 8 days | 10 idle rounds: nothing sent, applied or written (unit) | yes |
 
 ## 1z30. Pass 92 (20 Dec): the leftover GPU hour, Bonsai and Qwen4 fusion decided, the boundary stage tested and dropped
 build/p91/PLAN.md "Pass 92"; STATE.md "Pass 92". Judged blind: out21 (Bonsai, 86 regions) and out22 (Qwen4 on 240
