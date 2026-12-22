@@ -1467,7 +1467,8 @@ private struct ShowBackdrop: View {
             // Reduce Motion. Only an offset — nothing is filtered per frame.
             .offset(y: -min(offset, height) * (reduceMotion ? 1 : 0.6))
             .opacity(1 - min(1, max(0, offset) / collapsePoint))
-            .ignoresSafeArea(edges: .top)
+            // The sides too: on an iPhone on its side the colour stopped short of both edges (Pass 93).
+            .ignoresSafeArea(edges: [.top, .horizontal])
     }
 }
 
@@ -1498,6 +1499,7 @@ struct ShowDetailView: View {
     @State private var showingSettings = false
     @State private var showingPublish = false
     @State private var similar: [PodcastSearchResult] = []
+    @State private var previewShow: PodcastSearchResult?
     @State private var summaryExpanded = false
     /// The scroll position, held outside this view's own state.
     ///
@@ -1717,6 +1719,7 @@ struct ShowDetailView: View {
             Feel.selection.play()
         }
         .toolbar { toolbarContent }
+        .navigationDestination(item: $previewShow) { ShowPreviewView(show: $0) }
         .sheet(isPresented: $showingSettings) {
             NavigationStack { ShowSettingsView(podcast: podcast) }
                 .glassSheet()
@@ -2223,16 +2226,19 @@ struct ShowDetailView: View {
     private var similarSection: some View {
         if !similar.isEmpty {
             SectionHeader("You Might Also Like")
-            similarStrip.plainRow(top: 0, bottom: 8)
-        }
-    }
-
-    private var similarStrip: some View {
-        CoverStrip(items: similar, artwork: { $0.artworkURL }) { show in
-            Text(show.title)
-                .font(.footnote)
-                .lineLimit(2)
-                .foregroundStyle(.primary)
+            // As on an episode's page. It was a strip of its own whose covers were switched off, so they were dimmed and
+            // did nothing (Pass 93).
+            NavigationShelf(items: similar, artwork: { $0.artworkURL }, size: Metrics.artStrip) { show in
+                Text(show.title)
+                    .font(.footnote.weight(.medium))
+                    .lineLimit(2)
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.leading)
+            } onTap: { show in
+                previewShow = show
+            }
+            .fullWidthRow()
         }
     }
 

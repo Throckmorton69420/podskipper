@@ -49,6 +49,8 @@ final class ScreenshotTests: XCTestCase {
         // relaunching inside the test: that relaunch left xcodebuild waiting
         // forever after the runner had finished.
         if name.contains("testLoupePreview") { app.launchArguments += ["-LoupePreview"] }
+        // iPadOS remembers a sidebar someone closed; this test is about how it opens by itself (Pass 93).
+        if name.contains("testPass89CardMenuAndSidebar") { app.launchArguments += ["-com.apple.UIKit.UITabSidebar", "{}"] }
         // Points a demo show at a real YouTube channel (see DemoData).
         if name.contains("testPassTen") { app.launchArguments += ["-YouTubeDemo"] }
         if name.contains("testPassTwelve") { app.launchArguments += ["-HLSDemo", "-UnknownShelfDemo", "-SimulateRoutePause"] }
@@ -5793,6 +5795,14 @@ final class ScreenshotTests: XCTestCase {
         return false
     }
 
+    /// A drag in the middle of the page. `swipeUp` starts near the window's bottom edge, which on an iPhone on its side is the
+    /// tab bar: nothing scrolled, and the audit's tour went on without the pages below (Pass 93).
+    private func scrollPageUp() {
+        let page = app.mainWindow
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
+            .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+    }
+
     /// Brings something below the fold into view before trying to tap it.
     ///
     /// XCUITest does not scroll for you, and `tapCentre` deliberately refuses
@@ -6645,7 +6655,7 @@ final class ScreenshotTests: XCTestCase {
             settle(timeout: 3); audit("library")
             // Pass 93: at the largest text the shows are below the first screen, and the tour went on without their pages.
             for _ in 0..<12 where !app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Quiet Hours'")).firstMatch.isHittable {
-                app.swipeUp(velocity: .slow); settle(timeout: 0.5)
+                scrollPageUp(); settle(timeout: 0.5)
             }
             if ["Quiet Hours", "Hard Drive Full", "The Long Way Round"].contains(where: { tapAnything($0) && app.buttons["More"].waitForExistence(timeout: 3) }) {
                 settle(timeout: 2); audit("show")
@@ -6983,6 +6993,64 @@ final class ScreenshotTests: XCTestCase {
         capture("p93-titles")
         XCTAssertEqual(tops.count, 5, "Not every title was found: \(tops)")
         XCTAssertLessThan((tops.values.max() ?? 0) - (tops.values.min() ?? 0), 12, "Titles at different heights: \(tops)")
+    }
+
+    /// Pass 93: an iPhone on its side. The player's play, pause and skip buttons were below the bottom edge, under a cover
+    /// across the top; and the audit's tour never got to a show in landscape, so nobody saw it.
+    func testPass93LandscapePlayer() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "An iPad's player has its own wide layout and test.")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launch()
+        dismissOnboarding()
+        settle(timeout: 3)
+        XCTAssertTrue(tapTab("Library"), "No Library tab.")
+        settle(timeout: 3)
+        let show = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Quiet Hours'")).firstMatch
+        for _ in 0..<8 where !(show.exists && show.isHittable) { scrollPageUp(); settle(timeout: 0.5) }
+        XCTAssertTrue(show.exists && show.isHittable, "Library's shows can't be reached on its side.")
+        show.tap(); settle(timeout: 3)
+        capture("p93-land-show")
+        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play, '")).firstMatch
+        for _ in 0..<6 where !(play.exists && play.isHittable) { scrollPageUp(); settle(timeout: 0.5) }
+        capture("p93-land-episodes")
+        XCTAssertTrue(play.exists && play.isHittable, "No episode to play.")
+        play.tap(); settle(timeout: 2)
+        let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
+        XCTAssertTrue(mini.waitForExistence(timeout: 8), "No mini player.")
+        tapMiniPlayer(mini); settle(timeout: 3)
+        capture("p93-land-player")
+        let page = app.descendants(matching: .any)["PlayerPage"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "The player didn't open.")
+        let window = app.mainWindow.frame
+        for name in ["Pause", "Skip back", "Skip forward", "SeekBar"] {
+            let found = page.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", name, name)).firstMatch
+            XCTAssertTrue(found.exists && window.contains(found.frame),
+                          "\(name) isn't on screen without scrolling: \(found.exists ? found.frame : .null) in \(window)")
+        }
+    }
+
+    /// Pass 93: the covers under "You Might Also Like" on a show's page were dimmed and did nothing.
+    func testPass93SimilarShowsOpen() throws {
+        app.launch()
+        dismissOnboarding()
+        settle(timeout: 3)
+        _ = tapTab("Library"); settle(timeout: 3)
+        XCTAssertTrue(openSeededShow(), "No show opened.")
+        let heading = app.staticTexts["You Might Also Like"].firstMatch
+        for _ in 0..<12 where !(heading.exists && heading.frame.midY < app.mainWindow.frame.midY) { app.swipeUp(velocity: .slow); settle(timeout: 0.5) }
+        try XCTSkipUnless(heading.exists, "Apple's list of similar shows didn't load (needs the network).")
+        capture("p93-similar")
+        let top = heading.frame.maxY
+        let cover = app.buttons.allElementsBoundByIndex.first { $0.frame.minY >= top - 60 && $0.frame.height > 100 && $0.frame.midX > 0 }
+        let first = try XCTUnwrap(cover, "No covers under the heading.")
+        XCTAssertTrue(first.isEnabled, "\(first.label) is switched off.")
+        // The heading's own frame is the whole row; the page's margin is 16 to 24 pt.
+        XCTAssertLessThan(first.frame.minX, 28, "The covers start further in than their heading.")
+        first.tap()
+        XCTAssertTrue(heading.waitForNonExistence(timeout: 6), "Tapping \(first.label) opened nothing.")
+        settle(timeout: 4)
+        capture("p93-similar-opened")
     }
 
     func testPass58Home() throws {

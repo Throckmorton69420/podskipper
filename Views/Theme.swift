@@ -1142,42 +1142,6 @@ enum AdaptiveGrid {
     }
 }
 
-/// Horizontal strip of covers, used by Discover and "You Might Also Like".
-///
-/// Was written out longhand in two places with different tile sizes and
-/// different corner radii.
-struct CoverStrip<Item: Identifiable, Label: View>: View {
-    let items: [Item]
-    let artwork: (Item) -> String?
-    var size: CGFloat = Metrics.artTile
-    @ViewBuilder var label: (Item) -> Label
-    var onTap: ((Item) -> Void)? = nil
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 14) {
-                ForEach(items) { item in
-                    Button {
-                        onTap?(item)
-                    } label: {
-                        VStack(spacing: 6) {
-                            Artwork(url: artwork(item), size: size)
-                            label(item)
-                                .frame(width: size)
-                                .multilineTextAlignment(.center)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(onTap == nil)
-                    .rowScrollTransition(axis: .horizontal)
-                }
-            }
-            .padding(.horizontal, Metrics.gutter)
-        }
-        .scrollClipDisabled()
-    }
-}
-
 // MARK: - Play controls
 
 /// The play control Apple Podcasts puts on every episode: a triangle, a

@@ -521,14 +521,17 @@ struct PlayerView: View {
             // 240-pt strip above a scrolling column. The video too (the Mac,
             // Pass 89): full width, a 1024 × 768 window's video was 576 pt
             // tall and play and pause were below the bottom edge.
-            let wide = sizeClass == .regular && !actionTextSize.isAccessibilitySize
-                && geo.size.width > geo.size.height && geo.size.width >= 820
+            // Pass 93: a phone on its side as well. Its cover sat across the top and play, pause and skip were below the
+            // bottom edge. A video keeps the full width there.
+            let onItsSide = geo.size.height < 500 && geo.size.width >= 560 && !inlineVideo
+            let wide = !actionTextSize.isAccessibilitySize && geo.size.width > geo.size.height
+                && (onItsSide || (sizeClass == .regular && geo.size.width >= 820))
             VStack(spacing: 0) {
                 topBar
                 if wide {
-                    let left = (geo.size.width * 0.54).rounded()
+                    let left = (geo.size.width * (onItsSide ? 0.44 : 0.54)).rounded()
                     HStack(spacing: 0) {
-                        stage(artSize: min(560, left - 88, geo.size.height - 150), width: left - 48, inset: true)
+                        stage(artSize: min(560, left - (onItsSide ? 48 : 88), geo.size.height - (onItsSide ? 90 : 150)), width: left - 48, inset: true)
                             .overlay(alignment: .bottom) {
                                 if !(player.hasVideo && player.prefersVideo && player.videoSync.problem != nil) {
                                     SkipNotice(onNotAnAd: markNotAnAd).padding(.bottom, 8)
