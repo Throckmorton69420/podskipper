@@ -37,6 +37,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Batch 5 pushed: 69b604f** (the player on an iPhone on its side, similar shows that open, no white launch flash).
 - **Batch 6 pushed: `8f83950`** (Search and New fit after turning back, tiles take their own taps, "Download Kept"). IPA run 50991829651 succeeded.
 - **Batch 7 pushed: `6250756`** (a log line writes a line, not the whole log: about 100 MB a day less on his phone). Its IPA holds everything: run 50996405243 succeeded.
+- **Next: Pass 94** (`claude/PASS94-PROMPT.md`): he chose option A for Ad Skipping on 22 Dec (Ad Finder page, Models and Tests page); then the "more" link's contrast, one whole UI run, his exports.
 - **Left:** one phone pass (his:
   [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md)), and his answer on `build/p93/D3-SETTINGS-PROPOSAL.md`.
 - **Tools:** `build/p93/unit.sh <tag> ALL`, `ui.sh <tag> tests`, `same-finds.sh`, `meter.py <iphone|ipad>` (wake-ups, CPU, writes, memory).
