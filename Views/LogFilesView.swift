@@ -235,6 +235,9 @@ struct LogFilesView: View {
     }
 
     private func refresh() async {
+        // One file for each log: the lines added since it was last written whole go into it.
+        await BackgroundLog.shared.foldTail()
+        await PlaybackTrace.shared.foldTail()
         files = await Task.detached(priority: .utility) { () -> [LogFile] in
             let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey]
             let urls = (try? FileManager.default.contentsOfDirectory(at: Diagnostics.folder,

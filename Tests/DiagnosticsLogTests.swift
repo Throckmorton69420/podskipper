@@ -214,6 +214,9 @@ final class DiagnosticsLogTests: XCTestCase {
         await timings.flush(); await background.flush()
         XCTAssertEqual(timings.entries.count, TimingLog.limit); XCTAssertEqual(background.events.count, BackgroundLog.limit)
         XCTAssertEqual(try decoded([ProcessingTiming].self, at: timingURL).count, TimingLog.limit)
+        // Pass 93: the newest lines may be in the small file beside the log.
+        XCTAssertEqual(BackgroundLog(url: backgroundURL).events.map(\.id), background.events.map(\.id))
+        await background.foldTail()
         XCTAssertEqual(try decoded([BackgroundLog.Event].self, at: backgroundURL).count, BackgroundLog.limit)
     }
 

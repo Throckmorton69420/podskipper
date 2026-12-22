@@ -575,18 +575,31 @@ final class BackgroundLog {
             decoder.dateDecodingStrategy = .iso8601
                 let decoded = try decoder.decode([Event].self, from: data)
                 guard Set(decoded.map(\.id)).count == decoded.count else { throw DiagnosticLogError.duplicateEntries }
-                events = decoded
+                let known = Set(decoded.map(\.id))
+                var added = Set<UUID>()
+                let tail = file.tail(Event.self, decoder: decoder).filter { !known.contains($0.id) && added.insert($0.id).inserted }
+                events = Array((tail.reversed() + decoded).prefix(Self.limit))
             }
         } catch { unreadable = true; storageError = "Could not read the background log: " + error.localizedDescription }
     }
 
     func note(_ text: String) {
-        events.insert(Event(date: now(), text: text), at: 0)
+        let event = Event(date: now(), text: text)
+        events.insert(event, at: 0)
         // Pass 36: 1,500 (was 150 — about two days of his phone's events, so
         // a seven-day Diagnostics export covered two). Exports state what
         // each part really covers (`Diagnostics.Coverage`).
         if events.count > Self.limit { events.removeLast(events.count - Self.limit) }
-        if !pruning && !unreadable { persist() }
+        guard !pruning, !unreadable else { return }
+        let snapshot = events, token = UUID()
+        writeID = token
+        file.append({ try JSONEncoder.iso.encode(event) }, whole: { try JSONEncoder.iso.encode(snapshot) }, completion: done(token))
+    }
+
+    /// Everything in the one file again, for showing or sharing it.
+    func foldTail() async {
+        if file.hasTail, !pruning, !unreadable { persist() }
+        await file.flush()
     }
 
     func clear() {
@@ -623,7 +636,11 @@ final class BackgroundLog {
     private func persist() {
         let snapshot = events, token = UUID()
         writeID = token
-        file.enqueue({ try JSONEncoder.iso.encode(snapshot) }) { [weak self] error in
+        file.enqueue({ try JSONEncoder.iso.encode(snapshot) }, completion: done(token))
+    }
+
+    private func done(_ token: UUID) -> @Sendable (String?) -> Void {
+        { [weak self] error in
             Task { @MainActor in
                 guard let self, self.writeID == token else { return }
                 self.storageError = error

@@ -3537,7 +3537,9 @@ final class ScreenshotTests: XCTestCase {
         audio.tap()
         let list = app.descendants(matching: .any).matching(identifier: "storage.list").firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 5))
-        let row = app.descendants(matching: .any).matching(identifier: "storage.row").firstMatch
+        // Not the one an earlier test left in the player: its menu only says that it is in use.
+        let free = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'storage.row' AND NOT label CONTAINS 'In use'"))
+        let row = free.firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 8), "The demo library has downloaded episodes")
         capture("s35-downloads")
 
@@ -3557,7 +3559,7 @@ final class ScreenshotTests: XCTestCase {
         // the button itself says Done (it never does if Select is broken).
         for _ in 0..<3 where select.label != "Done" { select.tap(); settle(timeout: 1) }
         XCTAssertEqual(select.label, "Done", "Select turns on selection")
-        app.descendants(matching: .any).matching(identifier: "storage.row").firstMatch.tap()
+        free.firstMatch.tap()
         // The actions sit in a bar above the tab bar and mini player, reachable.
         // Pass 45: Audio at the top removes downloads only — the one action
         // says so; the title counts what is chosen, Select All replaces Back.

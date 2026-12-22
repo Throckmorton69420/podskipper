@@ -28,6 +28,14 @@ final class DiagnosticLogFile: @unchecked Sendable {
         var write: @Sendable (Data, URL) throws -> Void
         var remove: @Sendable (URL) throws -> Void
         var exists: @Sendable (URL) -> Bool
+        /// Adds to the end of a file, making it when it isn't there.
+        var append: @Sendable (Data, URL) throws -> Void = { data, url in
+            guard FileManager.default.fileExists(atPath: url.path) else { return try data.write(to: url) }
+            let handle = try FileHandle(forWritingTo: url)
+            defer { try? handle.close() }
+            try handle.seekToEnd()
+            try handle.write(contentsOf: data)
+        }
         var size: @Sendable (URL) throws -> Int64
         var list: @Sendable (URL) throws -> [URL] = {
             try FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)
@@ -52,23 +60,64 @@ final class DiagnosticLogFile: @unchecked Sendable {
         })
     }
     let url: URL
+    /// Lines added since the log was last written whole, oldest first, one JSON value to a line (Pass 93). Writing the whole log for
+    /// every line cost about 100 MB a day on his phone.
+    let tailURL: URL
+    static let tailSuffix = ".tail.jsonl"
+    /// The log is written whole, and the tail emptied, once the tail is this long.
+    static let tailLimit: Int64 = 64_000
     let operations: Operations
     private let queue = DispatchQueue(label: "PodSkipper.diagnostics.writer", qos: .utility)
     private let lock = NSLock()
     private var generation = UUID()
+    /// Changes with each cleanup: lines still waiting from before it are not written.
+    private var cleanup = UUID()
 
-    init(url: URL, operations: Operations = .live) { self.url = url; self.operations = operations }
+    init(url: URL, operations: Operations = .live) {
+        self.url = url
+        self.operations = operations
+        tailURL = url.deletingPathExtension().appendingPathExtension(String(Self.tailSuffix.dropFirst()))
+    }
     private func validateExistingFile() throws {
-        if operations.exists(url), try !operations.regularFile(url) { throw DiagnosticLogError.notRegularFile }
+        for file in [url, tailURL] where operations.exists(file) {
+            if try !operations.regularFile(file) { throw DiagnosticLogError.notRegularFile }
+        }
+    }
+    /// The lines in the tail, oldest first. One cut short by a sudden end doesn't decode and is left out.
+    func tail<Line: Decodable>(_ type: Line.Type, decoder: JSONDecoder) -> [Line] {
+        guard operations.exists(tailURL), let data = try? operations.read(tailURL) else { return [] }
+        return data.split(separator: UInt8(ascii: "\n")).compactMap { try? decoder.decode(type, from: $0) }
+    }
+    var hasTail: Bool { operations.exists(tailURL) }
+    /// Only after the whole log is written. If the tail can't be removed its lines are in both, and reading leaves out the second.
+    private func writeWhole(_ data: Data) throws {
+        try operations.write(data, url)
+        if operations.exists(tailURL) { try? operations.remove(tailURL) }
     }
     func read() throws -> Data? { try validateExistingFile(); return try operations.read(url) }
-    func invalidate() { lock.withLock { generation = UUID() } }
+    func invalidate() { lock.withLock { generation = UUID(); cleanup = generation } }
+    /// Adds one line at once. `whole` is the log with that line in it, for when there is no log yet or the tail is long.
+    func append(_ line: @escaping @Sendable () throws -> Data, whole: @escaping @Sendable () throws -> Data,
+                completion: @escaping @Sendable (String?) -> Void) {
+        let token = lock.withLock { cleanup }
+        queue.async { [self] in
+            guard lock.withLock({ cleanup == token }) else { return }
+            do {
+                try validateExistingFile()
+                if operations.exists(url), ((try? operations.size(tailURL)) ?? 0) < Self.tailLimit {
+                    // The line end comes first too, so a line cut short earlier can't spoil this one.
+                    try operations.append(Data("\n".utf8) + line() + Data("\n".utf8), tailURL)
+                } else { try writeWhole(whole()) }
+                completion(nil)
+            } catch { completion(error.localizedDescription) }
+        }
+    }
     func enqueue(_ encode: @escaping @Sendable () throws -> Data,
                  completion: @escaping @Sendable (String?) -> Void) {
         let token = lock.withLock { generation = UUID(); return generation }
         queue.async { [self] in
             guard lock.withLock({ generation == token }) else { return }
-            do { try validateExistingFile(); try operations.write(try encode(), url); completion(nil) }
+            do { try validateExistingFile(); try writeWhole(encode()); completion(nil) }
             catch { completion(error.localizedDescription) }
         }
     }
@@ -78,13 +127,16 @@ final class DiagnosticLogFile: @unchecked Sendable {
             queue.async { [self] in
                 var result = DiagnosticLogCleanupResult()
                 let existed = operations.exists(url)
-                let before = (try? operations.size(url)) ?? 0
+                func bytes() -> Int64 { [url, tailURL].reduce(0) { $0 + (operations.exists($1) ? ((try? operations.size($1)) ?? 0) : 0) } }
+                let before = bytes()
                 do {
                     try validateExistingFile()
-                    if let encode { try operations.write(try encode(), url) }
-                    else if existed { try operations.remove(url); result.removedFiles = 1 }
-                    let after = operations.exists(url) ? ((try? operations.size(url)) ?? before) : 0
-                    result.freedBytes = max(0, before - after)
+                    if let encode { try writeWhole(encode()) }
+                    else {
+                        if existed { try operations.remove(url); result.removedFiles = 1 }
+                        if hasTail { try operations.remove(tailURL) }
+                    }
+                    result.freedBytes = max(0, before - bytes())
                 } catch { result.failures = [url.lastPathComponent + ": " + error.localizedDescription] }
                 continuation.resume(returning: result)
             }

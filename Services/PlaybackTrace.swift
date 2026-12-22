@@ -39,19 +39,22 @@ final class PlaybackTrace {
     }
 
     private(set) var entries: [Entry] = []
-    private let url: URL
-    private var saveScheduled = false
+    private let file: DiagnosticLogFile
 
     /// Pass 36: 1,000 (was 300, under a day of his playback).
     static let limit = 1_000
 
     init(url: URL = Diagnostics.folder.appending(path: "playback-trace.json")) {
-        self.url = url
-        if let data = try? Data(contentsOf: url) {
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            entries = (try? decoder.decode([Entry].self, from: data)) ?? []
+        file = DiagnosticLogFile(url: url)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let data = try? file.read() { entries = (try? decoder.decode([Entry].self, from: data)) ?? [] }
+        // The lines added since, unless a sudden end left them in both files.
+        let newest = entries.first?.date ?? .distantPast
+        let tail = file.tail(Entry.self, decoder: decoder).filter { line in
+            line.date > newest || !entries.prefix(200).contains { $0.date == line.date && $0.event == line.event && $0.position == line.position }
         }
+        entries = Array((tail.reversed() + entries).prefix(Self.limit))
     }
 
     func note(_ event: String, phase: String, engine: String, engineState: String, position: Double) {
@@ -59,7 +62,7 @@ final class PlaybackTrace {
         let route = session.currentRoute.outputs
             .map { "\($0.portName) [\($0.portType.rawValue)]" }
             .joined(separator: ", ")
-        entries.insert(Entry(date: .now, event: event, phase: phase, engine: engine,
+        let entry = Entry(date: .now, event: event, phase: phase, engine: engine,
                              engineState: engineState, position: (position * 10).rounded() / 10,
                              category: session.category.rawValue, mode: session.mode.rawValue,
                              otherAudioPlaying: session.isOtherAudioPlaying,
@@ -67,35 +70,29 @@ final class PlaybackTrace {
                              outputVolume: session.outputVolume,
                              route: route.isEmpty ? "none" : route,
                              heat: HeatLog.name(ProcessInfo.processInfo.thermalState),
-                             work: Self.work(HeavyWorkCoordinator.shared.current?.owner)), at: 0)
+                             work: Self.work(HeavyWorkCoordinator.shared.current?.owner))
+        entries.insert(entry, at: 0)
         if entries.count > Self.limit { entries.removeLast(entries.count - Self.limit) }
-        scheduleSave()
+        // Pass 93: only the new line. The whole log, 481 KB on his phone, was written for every skipped ad.
+        let all = entries
+        file.append({ try JSONEncoder.iso.encode(entry) }, whole: { try JSONEncoder.iso.encode(all) }) { _ in }
     }
 
     /// Pass 35: removes entries older than `before` (all when nil).
     func clear(before: Date?) {
         if let before { entries.removeAll { $0.date < before } } else { entries.removeAll() }
-        scheduleSave()
+        save()
     }
 
-    /// Writes at most once a second, off the main actor.
-    private func scheduleSave() {
-        guard !saveScheduled else { return }
-        saveScheduled = true
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(1))
-            guard let self else { return }
-            self.saveScheduled = false
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            guard let data = try? encoder.encode(self.entries) else { return }
-            let url = self.url
-            Task.detached(priority: .utility) {
-                try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                         withIntermediateDirectories: true)
-                try? data.write(to: url, options: .atomic)
-            }
-        }
+    /// Everything in the one file again, for showing or sharing it.
+    func foldTail() async {
+        if file.hasTail { save() }
+        await file.flush()
+    }
+
+    private func save() {
+        let all = entries
+        file.enqueue({ try JSONEncoder.iso.encode(all) }) { _ in }
     }
 
     // MARK: Plain names for the system's codes
