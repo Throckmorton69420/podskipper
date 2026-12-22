@@ -89,6 +89,7 @@ struct StorePageView: View {
             BottomClearance()
         }
         .listStyle(.plain)
+        .measuresListWidth()
         .amoledScreen()
         .navigationTitle(page?.title ?? fallbackTitle ?? "")
         .navigationBarTitleDisplayMode(.large)
@@ -155,6 +156,17 @@ struct StoreShelves: View {
 struct StoreShelfView: View {
     let shelf: StoreShelf
     var open: (StoreLink) -> Void
+    @Environment(\.storeListWidth) private var listWidth
+
+    @Environment(\.openURL) private var openURL
+
+    /// A page of its own in the app, or in the browser when Apple's page is only there.
+    private func go(_ item: StoreItem) {
+        if let link = StoreLink.to(item) { open(link) }
+        else if let web = StoreClient.webPage(item.webAddress) { openURL(web) }
+    }
+
+    private var metrics: StoreMetrics { StoreMetrics(listWidth: listWidth) }
 
     var body: some View {
         if shelf.kind != .showcase, shelf.kind != .searchLanding,
@@ -201,34 +213,34 @@ struct StoreShelfView: View {
     private var content: some View {
         switch shelf.kind {
         case .showcase:
-            StoreCarousel(items: shelf.items, width: StoreMetrics.heroWidth, spacing: 14) { item in
+            StoreCarousel(items: shelf.items, width: metrics.heroWidth, spacing: 14) { item in
                 ShowcaseCard(item: item)
             } onTap: { open(StoreLink.to($0) ?? .show($0)) }
         case .largeChartLockup, .largeLockup, .channelOrdinal:
             StoreGridShelf(items: shelf.items, rows: shelf.kind == .largeLockup ? shelf.rowsPerColumn : 1,
-                           width: StoreMetrics.coverWidth, spacing: 14) { item in
+                           width: metrics.coverWidth, spacing: 14) { item in
                 CoverLockup(item: item, round: shelf.kind == .channelOrdinal)
-            } onTap: { item in if let link = StoreLink.to(item) { open(link) } }
+            } onTap: { go($0) }
         case .episodeChartLockup:
             StoreGridShelf(items: shelf.items, rows: max(1, shelf.rowsPerColumn),
-                           width: StoreMetrics.columnWidth, spacing: 16, divided: true) { item in
+                           width: metrics.columnWidth, spacing: 16, divided: true) { item in
                 StoreEpisodeRow(item: item)
             } onTap: { open(.episode($0)) }
         case .episodeHero:
-            StoreCarousel(items: shelf.items, width: StoreMetrics.cardWidth, spacing: 12) { item in
+            StoreCarousel(items: shelf.items, width: metrics.cardWidth, spacing: 12) { item in
                 EpisodeHeroCard(item: item)
             } onTap: { open(.episode($0)) }
         case .showHero:
             // Pass 76: its follow and play buttons take their own taps.
-            StoreCarousel(items: shelf.items, width: StoreMetrics.showHeroWidth, spacing: 12, cellHasControls: true) { item in
+            StoreCarousel(items: shelf.items, width: metrics.showHeroWidth, spacing: 12, cellHasControls: true) { item in
                 ShowHeroCard(item: item, open: { open(.show(item)) })
             } onTap: { open(.show($0)) }
         case .brick:
-            StoreCarousel(items: shelf.items, width: StoreMetrics.heroWidth, spacing: 12) { item in
-                StoreImage(artwork: item.artwork, width: StoreMetrics.heroWidth,
-                           height: StoreMetrics.heroWidth / 2.04, corner: 12)
+            StoreCarousel(items: shelf.items, width: metrics.heroWidth, spacing: 12) { item in
+                StoreImage(artwork: item.artwork, width: metrics.heroWidth,
+                           height: metrics.heroWidth / 2.04, corner: 12)
                     .accessibilityLabel(item.title)
-            } onTap: { item in if let link = StoreLink.to(item) { open(link) } }
+            } onTap: { go($0) }
         case .powerswoosh:
             StoreCarousel(items: shelf.items, width: 104, spacing: 16) { item in
                 VStack(spacing: 8) {
@@ -239,13 +251,12 @@ struct StoreShelfView: View {
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                 }
-            } onTap: { item in if let link = StoreLink.to(item) { open(link) } }
+            } onTap: { go($0) }
         case .searchLanding:
-            SearchLandingGrid(items: shelf.items) { item in if let link = StoreLink.to(item) { open(link) } }
+            SearchLandingGrid(items: shelf.items) { go($0) }
         case .categoryHeader:
             if let item = shelf.items.first {
-                StoreImage(artwork: item.artwork, width: StoreMetrics.contentWidth,
-                           height: StoreMetrics.contentWidth / 2.33, corner: 14)
+                StoreImage(artwork: item.artwork, width: metrics.contentWidth, height: metrics.contentWidth / 2.33, corner: 14)
                     .frame(maxWidth: .infinity)
                     .plainRow(top: 4, bottom: 8)
             }
@@ -263,18 +274,18 @@ struct StoreShelfView: View {
             // as a list.
             if shelf.items.allSatisfy({ $0.kind == .show || $0.kind == .channel }) {
                 StoreGridShelf(items: shelf.items, rows: max(1, shelf.rowsPerColumn),
-                               width: StoreMetrics.coverWidth, spacing: 14) { item in
+                               width: metrics.coverWidth, spacing: 14) { item in
                     CoverLockup(item: item, round: item.kind == .channel)
-                } onTap: { item in if let link = StoreLink.to(item) { open(link) } }
+                } onTap: { go($0) }
             } else if shelf.items.allSatisfy({ $0.kind == .episode }) {
                 StoreGridShelf(items: shelf.items, rows: max(1, min(3, shelf.rowsPerColumn)),
-                               width: StoreMetrics.columnWidth, spacing: 16, divided: true) { item in
+                               width: metrics.columnWidth, spacing: 16, divided: true) { item in
                     StoreEpisodeRow(item: item)
                 } onTap: { open(.episode($0)) }
             } else {
                 ForEach(shelf.items.prefix(8)) { item in
                     Button {
-                        if let link = StoreLink.to(item) { open(link) }
+                        go(item)
                     } label: { StoreListRow(item: item) }
                     .buttonStyle(.plain)
                     .plainRow(top: 4, bottom: 4)
@@ -286,23 +297,51 @@ struct StoreShelfView: View {
 
 // MARK: - Metrics
 
-enum StoreMetrics {
-    @MainActor static var screenWidth: CGFloat {
-        UIApplication.shared.connectedScenes
+/// The sizes of a store page's cards, all from one width: the list's, measured. Read from the window one card at a time, they
+/// could disagree while the device was turning, and stay that way (Pass 93).
+struct StoreMetrics {
+    /// The page's width between its margins, held to a readable line.
+    let contentWidth: CGFloat
+    /// The list's own width.
+    let pageWidth: CGFloat
+
+    /// `listWidth` is `\.storeListWidth`; before the first layout, or outside a list, the window's width stands in.
+    @MainActor init(listWidth: CGFloat) {
+        pageWidth = listWidth > 0 ? listWidth : (UIApplication.shared.connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow?.bounds.width }
-            .first ?? 402
+            .first ?? 402)
+        contentWidth = min(Metrics.readableMax, pageWidth - Metrics.gutter * 2)
     }
-    @MainActor static var contentWidth: CGFloat {
-        min(Metrics.readableMax, screenWidth - Metrics.gutter * 2)
-    }
+
     /// A banner the width of the page less a peek of the next one.
-    @MainActor static var heroWidth: CGFloat { min(560, contentWidth - 30) }
+    var heroWidth: CGFloat { min(560, contentWidth - 30) }
     /// Three covers across with the fourth peeking, as on New.
-    @MainActor static var coverWidth: CGFloat { min(170, (contentWidth - 28) / 2.75) }
+    var coverWidth: CGFloat { min(170, (contentWidth - 28) / 2.75) }
     /// A column of episode rows, most of the width.
-    @MainActor static var columnWidth: CGFloat { min(520, contentWidth - 34) }
-    @MainActor static var cardWidth: CGFloat { min(320, contentWidth * 0.72) }
-    @MainActor static var showHeroWidth: CGFloat { min(260, contentWidth * 0.56) }
+    var columnWidth: CGFloat { min(520, contentWidth - 34) }
+    var cardWidth: CGFloat { min(320, contentWidth * 0.72) }
+    var showHeroWidth: CGFloat { min(260, contentWidth * 0.56) }
+}
+
+extension EnvironmentValues {
+    /// The width of the list a store page's shelves are in, inside the safe area; 0 until it is laid out (`measuresListWidth`).
+    @Entry var storeListWidth: CGFloat = 0
+}
+
+/// Measures the list, not its rows. A row of fixed-width tiles can't get narrower than its tiles, and rows off the screen keep
+/// old widths, so Search kept its landscape layout after the device was turned back upright (Pass 93).
+private struct ListWidthReader: ViewModifier {
+    @State private var width: CGFloat = 0
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .environment(\.storeListWidth, width)
+    }
+}
+
+extension View {
+    /// For the `List` around `StoreShelves`.
+    func measuresListWidth() -> some View { modifier(ListWidthReader()) }
 }
 
 // MARK: - Building blocks
@@ -417,6 +456,8 @@ struct StoreImage: View {
                     .aspectRatio(contentMode: .fill)
                     .frame(width: width, height: height)
                     .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+                    // Clipping hides the picture's overhang but leaves it taking taps, over whatever is beside it (Pass 93).
+                    .allowsHitTesting(false)
                     .transition(.opacity)
             }
         }
@@ -461,9 +502,10 @@ struct StoreBadges: View {
 /// The banner at the top of New: small capitals, a headline, a wide picture.
 struct ShowcaseCard: View {
     let item: StoreItem
+    @Environment(\.storeListWidth) private var listWidth
 
     var body: some View {
-        let width = StoreMetrics.heroWidth
+        let width = StoreMetrics(listWidth: listWidth).heroWidth
         VStack(alignment: .leading, spacing: 4) {
             Text(item.eyebrow?.uppercased() ?? " ")
                 .font(.caption.weight(.semibold))
@@ -486,9 +528,10 @@ struct ShowcaseCard: View {
 struct CoverLockup: View {
     let item: StoreItem
     var round = false
+    @Environment(\.storeListWidth) private var listWidth
 
     var body: some View {
-        let side = StoreMetrics.coverWidth
+        let side = StoreMetrics(listWidth: listWidth).coverWidth
         VStack(alignment: .leading, spacing: 3) {
             StoreImage(artwork: item.artwork, width: side, height: side, corner: round ? side / 2 : 8)
                 .padding(.bottom, 5)
@@ -573,6 +616,7 @@ struct DurationPill: View {
 /// taken from that artwork (Pass 72: 27.3's `heroBlur` hero card).
 struct EpisodeHeroCard: View {
     let item: StoreItem
+    @Environment(\.storeListWidth) private var listWidth
 
     private var color: HeroCardColor { HeroCardColor(artwork: item.artwork) }
     private var wideArtwork: StoreArtwork? { item.artwork.map { var wide = $0; wide.crop = "sr"; return wide } }
@@ -582,7 +626,7 @@ struct EpisodeHeroCard: View {
     }
 
     private func card(_ look: HeroCardLook) -> some View {
-        let width = StoreMetrics.cardWidth
+        let width = StoreMetrics(listWidth: listWidth).cardWidth
         let color = self.color
         let primary = color.textStyle(.primary, increasedContrast: look.increasedContrast)
         let secondary = color.textStyle(.secondary, increasedContrast: look.increasedContrast)
@@ -747,8 +791,10 @@ struct ShowHeroCard: View {
         }
     }
 
+    @Environment(\.storeListWidth) private var listWidth
+
     private func card(_ look: HeroCardLook) -> some View {
-        let width = StoreMetrics.showHeroWidth
+        let width = StoreMetrics(listWidth: listWidth).showHeroWidth
         let artHeight = width * 0.78
         let color = HeroCardColor(artwork: art)
         let primary = color.textStyle(.primary, increasedContrast: look.increasedContrast)
@@ -862,8 +908,8 @@ struct SearchLandingGrid: View {
     let items: [StoreItem]
     var onTap: (StoreItem) -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
-    /// The row's own width, measured (the iPad sidebar narrows it).
-    @State private var measured: CGFloat = 0
+    /// The iPad's sidebar narrows it, and turning the device changes it.
+    @Environment(\.storeListWidth) private var listWidth
 
     var body: some View {
         let spacing: CGFloat = 12
@@ -872,7 +918,7 @@ struct SearchLandingGrid: View {
         // between the gutters, with as many ~240 pt columns as fit — two on
         // a phone, as before.
         let gutter = sizeClass == .regular ? Metrics.gutterWide : Metrics.gutter
-        let width = measured > 0 ? measured : StoreMetrics.contentWidth
+        let width = max(1, StoreMetrics(listWidth: listWidth).pageWidth - gutter * 2)
         let columns = max(2, Int((width + spacing) / (240 + spacing)))
         let tileWidth = (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
         let tileHeight = tileWidth / 1.78
@@ -902,6 +948,7 @@ struct SearchLandingGrid: View {
                                     .padding(.horizontal, 12)
                                     .padding(.bottom, 10)
                             }
+                            .contentShape([.interaction, .accessibility], Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.title)
@@ -910,9 +957,6 @@ struct SearchLandingGrid: View {
                 if row.count < columns { Spacer(minLength: 0) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { new in
-                if abs(new - measured) > 1 { measured = new }
-            }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 0, leading: gutter, bottom: spacing, trailing: gutter))
             .listRowSeparator(.hidden)

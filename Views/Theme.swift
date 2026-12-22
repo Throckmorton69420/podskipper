@@ -2291,6 +2291,8 @@ struct Artwork: View {
                 Image(uiImage: shown)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
+                    // A cover that isn't square reaches past its frame, and clipping doesn't stop that part taking taps.
+                    .allowsHitTesting(false)
                     .transition(.opacity)
                     .accessibilityHidden(true)
             }

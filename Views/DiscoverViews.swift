@@ -311,6 +311,7 @@ struct DiscoverView: View {
             BottomClearance()
         }
         .listStyle(.plain)
+        .measuresListWidth()
         .amoledScreen()
         .task { if mode == .search { await loadApplePage(force: false) } }
         .background {

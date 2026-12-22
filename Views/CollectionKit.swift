@@ -80,10 +80,9 @@ enum EpisodeBatch {
         }
     }
 
-    /// Never the one that is playing: its file is open.
+    /// The one in the player stays, as its file is open, and `RemovalNotice` says so.
     static func removeDownloads(_ episodes: [Episode], context: ModelContext) {
-        let playing = PlayerEngine.shared.currentEpisode?.guid
-        RemovalNotice.shared.remove(episodes.filter { $0.isDownloaded && $0.guid != playing })
+        RemovalNotice.shared.remove(episodes.filter(\.isDownloaded))
         finish(context, episodes)
     }
 

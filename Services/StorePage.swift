@@ -83,6 +83,8 @@ struct StoreItem: Codable, Hashable, Identifiable, Sendable {
     var episodeType: String?
     /// Where tapping it goes, as a podcasts.apple.com address.
     var destination: String?
+    /// A web page Apple's own app opens in the browser, because it needs you signed in there ("Replay").
+    var webAddress: String?
     var meta: [String] = []
 }
 
@@ -177,7 +179,7 @@ enum StoreClient {
     /// Part of every cache file's name. The cache holds pages already read
     /// into PodSkipper's own shape, so a new version of the reader must not
     /// be handed pages read by the old one — raise this when parsing changes.
-    private static let cacheVersion = 3
+    private static let cacheVersion = 4
 
     private static func cacheFile(for url: URL) -> URL {
         var hash: UInt64 = 5381 &+ UInt64(cacheVersion)
@@ -280,6 +282,23 @@ enum StoreClient {
     }
 
     private static func parseItem(_ o: [String: Any]) -> StoreItem? {
+        var item = readItem(o)
+        let click = (o["clickAction"] as? [String: Any]) ?? (o["segue"] as? [String: Any])
+        if item?.destination == nil, let kind = click?["$kind"] as? String, kind.contains("ExternalUrl"),
+           let url = webPage(click?["url"] as? String) {
+            item?.webAddress = url.absoluteString
+        }
+        return item
+    }
+
+    /// An address on Apple's own site, for the browser; nil for anything else.
+    static func webPage(_ address: String?) -> URL? {
+        guard let address, let url = URL(string: address), url.scheme == "https", let host = url.host,
+              host == "apple.com" || host.hasSuffix(".apple.com") else { return nil }
+        return url
+    }
+
+    private static func readItem(_ o: [String: Any]) -> StoreItem? {
         let kindName = o["$kind"] as? String ?? ""
         let id = (o["id"] as? String) ?? (o["adamId"] as? String) ?? UUID().uuidString
         let click = (o["clickAction"] as? [String: Any]) ?? (o["segue"] as? [String: Any])

@@ -2546,10 +2546,9 @@ struct ShowDetailView: View {
         }
     }
 
-    /// Never the one that is playing: its file is open.
+    /// The one in the player stays, as its file is open, and `RemovalNotice` says so.
     private func batchRemoveDownloads() {
-        let playing = player.currentEpisode?.guid
-        RemovalNotice.shared.remove(selectedEpisodes.filter { $0.isDownloaded && $0.guid != playing })
+        RemovalNotice.shared.remove(selectedEpisodes.filter(\.isDownloaded))
         finishBatch()
     }
 

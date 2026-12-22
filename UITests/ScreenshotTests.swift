@@ -2419,6 +2419,52 @@ final class ScreenshotTests: XCTestCase {
     /// with nothing playing, which is the only state the other tours reach —
     /// so this one starts playback, leaves the player closed, and photographs
     /// the bar at rest, scrolled, and scrolled back.
+    /// Pass 93, A8d: choosing the episode in the player and removing its download did nothing and said nothing. Both bars: the
+    /// one every list shares, and the show page's own.
+    func testPass93RemovingTheOneInThePlayerSaysWhy() throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        dismissOnboarding()
+        _ = tapTab("Library"); settle(timeout: 2)
+        let downloaded = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Downloaded,'")).firstMatch
+        XCTAssertTrue(downloaded.waitForExistence(timeout: 20), "Library has Downloaded.")
+        downloaded.tap(); settle(timeout: 2)
+        try removeTheOnePlaying("downloaded")
+
+        _ = tapTab("Library"); settle(timeout: 2)
+        if app.buttons["Library"].firstMatch.exists, !downloaded.exists { app.navigationBars.buttons.firstMatch.tap(); settle(timeout: 2) }
+        guard openSeededShow() else { capture("p93-kept-FAILED-no-show"); return XCTFail("Could not open a show.") }
+        settle(timeout: 2)
+        try removeTheOnePlaying("show")
+    }
+
+    private func removeTheOnePlaying(_ page: String) throws {
+        // A row's own button ("Play, 1 hour…"), not the page's.
+        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play, '")).firstMatch
+        for _ in 0..<4 where !(play.exists && play.isHittable) { app.swipeUp(velocity: .slow); settle(timeout: 1) }
+        XCTAssertTrue(play.waitForExistence(timeout: 5), "\(page): a row can play.")
+        let height = play.frame.midY
+        play.tap()
+        // The demo's sound is short: paused, it stays the one in the player.
+        let pause = app.buttons["Pause"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 8), "\(page): it plays.")
+        pause.tap(); settle(timeout: 1)
+        let menus = app.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex
+        let menu = try XCTUnwrap(menus.min { abs($0.frame.midY - height) < abs($1.frame.midY - height) }, "\(page): the row's menu.")
+        menu.tap(); settle(timeout: 1)
+        app.buttons["Select"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["1 Selected"].firstMatch.waitForExistence(timeout: 4), "\(page): it is chosen.")
+        app.buttons["Selection Actions"].firstMatch.tap(); settle(timeout: 1)
+        app.buttons["Remove Download"].firstMatch.tap()
+        let alert = app.alerts["Download Kept"].firstMatch
+        let said = alert.waitForExistence(timeout: 4)
+        capture("p93-kept-\(page)")
+        XCTAssertTrue(said, "\(page): Remove Download on the one in the player said nothing.")
+        if said { alert.buttons["OK"].tap() }
+        settle(timeout: 1)
+        let done = app.buttons["Done"].firstMatch
+        if done.exists, done.isHittable { done.tap(); settle(timeout: 1) }
+    }
+
     func testBottomBarAndSelection() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
@@ -7051,6 +7097,98 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(heading.waitForNonExistence(timeout: 6), "Tapping \(first.label) opened nothing.")
         settle(timeout: 4)
         capture("p93-similar-opened")
+    }
+
+    /// Every tab after the device is turned on its side and back: nothing keeps the wide layout. Search's tiles did, one
+    /// column off each edge (rows of fixed-width tiles measured themselves and could never report less).
+    func testPass93TurnAndBack() throws {
+        app.launch()
+        dismissOnboarding()
+        settle(timeout: 3)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        // New, several times: its cards could keep the wide size inside narrow places, now and then. A picture too tall for its
+        // place pushes the next heading down.
+        _ = tapTab("New"); settle(timeout: 4)
+        let heading = app.staticTexts["Top Shows"].firstMatch
+        if heading.waitForExistence(timeout: 10) {
+            let before = heading.frame.minY
+            for turn in 1...5 {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                settle(timeout: 2)
+                XCUIDevice.shared.orientation = .portrait
+                settle(timeout: 3)
+                capture("p93-turn-New-\(turn)")
+                XCTAssertEqual(heading.frame.minY, before, accuracy: 3, "New: Top Shows moved after turn \(turn).")
+            }
+        }
+        for tab in ["Home", "New", "Library", "Settings", "Search"] {
+            XCUIDevice.shared.orientation = .portrait
+            settle(timeout: 2)
+            expandTabBar(for: tab)
+            XCTAssertTrue(tapTab(tab), "No \(tab) tab.")
+            settle(timeout: 3)
+            if tab == "Search" { _ = app.buttons["CategoryTile"].firstMatch.waitForExistence(timeout: 10) }
+            XCUIDevice.shared.orientation = .landscapeLeft
+            settle(timeout: 3)
+            capture("p93-turned-\(tab)")
+            // On its side the tiles line up with the search field; they stuck out past it on an iPhone.
+            let field = app.searchFields.firstMatch, tile = app.buttons["CategoryTile"].firstMatch
+            if tab == "Search", UIDevice.current.userInterfaceIdiom == .phone, field.exists, tile.exists {
+                XCTAssertGreaterThan(tile.frame.minX, field.frame.minX - 8, "Search's tiles stick out past the page's margin in landscape.")
+            }
+            XCUIDevice.shared.orientation = .portrait
+            settle(timeout: 3)
+            capture("p93-turn-\(tab)")
+            let window = app.mainWindow.frame
+            XCTAssertLessThan(window.width, window.height, "\(tab): the device isn't upright again.")
+            let cut = app.buttons.allElementsBoundByIndex.filter {
+                let f = $0.frame
+                return f.height > 30 && f.minY < window.maxY && f.maxY > 0 && f.minX < window.minX - 1 && f.maxX > window.minX
+            }
+            XCTAssertTrue(cut.isEmpty, "\(tab): cut off at the left edge after a turn and back: \(cut.prefix(3).map(\.label)).")
+            if tab == "Search" {
+                let tiles = app.buttons.matching(identifier: "CategoryTile").allElementsBoundByIndex
+                try XCTSkipIf(tiles.isEmpty, "Apple's Search page didn't load (needs the network).")
+                for tile in tiles.prefix(6) {
+                    XCTAssertLessThanOrEqual(tile.frame.maxX, window.maxX + 1, "\(tile.label) runs off the right edge.")
+                }
+            }
+        }
+    }
+
+    /// A tile opens its own page wherever it is tapped. The pictures are wider than their tiles, and the part cut off from view
+    /// still took taps, over the tile beside it.
+    func testPass93SearchTilesTakeTheirOwnTaps() throws {
+        app.launch()
+        dismissOnboarding()
+        settle(timeout: 3)
+        _ = tapTab("Search"); settle(timeout: 2)
+        let tiles = app.buttons.matching(identifier: "CategoryTile")
+        try XCTSkipUnless(tiles.firstMatch.waitForExistence(timeout: 10), "Apple's Search page didn't load (needs the network).")
+        settle(timeout: 2)
+        let first = tiles.element(boundBy: 0), second = tiles.element(boundBy: 1)
+        XCTAssertLessThanOrEqual(first.frame.maxX, second.frame.minX + 1, "\(first.label) and \(second.label) overlap.")
+        // Just inside the first tile's right edge: the tiles span the search field, 12 pt apart.
+        let field = app.searchFields.firstMatch.frame
+        let columns: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 3 : 2
+        let edge = app.mainWindow.frame.minX + 16 + (app.mainWindow.frame.width - 32 - 12 * (columns - 1)) / columns
+        let name = first.label
+        app.mainWindow.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: edge - 24, dy: first.frame.midY - app.mainWindow.frame.minY)).tap()
+        settle(timeout: 3)
+        capture("p93-tile-opened")
+        XCTAssertFalse(tiles.element(boundBy: 0).exists && tiles.element(boundBy: 0).isHittable,
+                       "Tapping the right side of \(name) opened nothing (field \(field)).")
+        XCTAssertTrue(app.navigationBars[name].firstMatch.exists || app.staticTexts[name].firstMatch.exists,
+                      "The right side of \(name) opened something else.")
+        // Apple's Replay is a web page for the browser; its tile did nothing.
+        back(); settle(timeout: 2)
+        let replay = tiles.matching(NSPredicate(format: "label BEGINSWITH 'Replay'")).firstMatch
+        guard replay.exists else { return }
+        replay.tap()
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended,
+                      "\(replay.label) opened nothing.")
+        app.activate()
     }
 
     func testPass58Home() throws {
