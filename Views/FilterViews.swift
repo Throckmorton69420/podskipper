@@ -148,13 +148,13 @@ struct FiltersView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(filter.name).font(.subheadline.weight(.semibold))
                             Text(nextUp[filter.persistentModelID] ?? filter.summary)
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.footnote).foregroundStyle(.quiet)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
                         Text("\(counts[filter.persistentModelID] ?? 0)")
                             .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
                 .contentRow()
@@ -331,7 +331,7 @@ struct FilterEditor: View {
                 HStack {
                     Text("Choose Shows…")
                     Spacer()
-                    Text(chosenShowsSummary).foregroundStyle(.secondary).font(.footnote).lineLimit(1)
+                    Text(chosenShowsSummary).foregroundStyle(.quiet).font(.footnote).lineLimit(1)
                 }
             }
             .accessibilityIdentifier("station.chooseShows")
@@ -376,7 +376,7 @@ struct FilterEditor: View {
                 .accessibilityIdentifier("station.settings.groupByShow")
             if filter.sort == .manual {
                 Text("Use Episode Order in the station's menu to arrange matching episodes.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
             }
         }
     }
@@ -559,7 +559,7 @@ struct FilterResultsView: View {
             Spacer()
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
         .plainRow(top: 4, bottom: 4)
     }
 

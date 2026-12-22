@@ -103,7 +103,8 @@ struct SegmentFinding: Sendable {
 actor SegmentDetector {
 
     /// The last run's votes, for the detection lab's trace. Never read in the app.
-    nonisolated(unsafe) static var lastVotes: [[SentenceLabel: Int]] = []
+    private static let lastVotesValue = LockedValue<[[SentenceLabel: Int]]>([])
+    static var lastVotes: [[SentenceLabel: Int]] { get { lastVotesValue.value } set { lastVotesValue.value = newValue } }
 
     /// The costs that trade speed against care, in one place so the lab can
     /// measure them (see `Tools/DetectionLab`). The defaults are what the app

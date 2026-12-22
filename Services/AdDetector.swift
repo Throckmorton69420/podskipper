@@ -1,6 +1,22 @@
 import Foundation
 import FoundationModels
 
+/// One value that several threads read and write (Pass 93). A plain `nonisolated(unsafe)` reference or array can end the app
+/// when one thread replaces it while another reads it.
+final class LockedValue<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Value
+    init(_ value: Value) { stored = value }
+    var value: Value {
+        get { lock.withLock { stored } }
+        set {
+            // The old value is let go after the lock is.
+            let old = lock.withLock { () -> Value in let old = stored; stored = newValue; return old }
+            _ = old
+        }
+    }
+}
+
 // MARK: - Why this file looks the way it does
 //
 // Everything here was measured in the detection lab (build/lab on the Mac),
@@ -821,13 +837,15 @@ actor AdDetector {
     /// Set by the pipeline while the app is in the background: fewer
     /// questions at once there, which keeps the phone cooler and stays under
     /// the rate the system allows a backgrounded app.
-    nonisolated(unsafe) static var inBackground = false
+    private static let inBackgroundValue = LockedValue<Bool>(false)
+    static var inBackground: Bool { get { inBackgroundValue.value } set { inBackgroundValue.value = newValue } }
 
     /// Set every second by `BackgroundWork` (pass 23): plugged in or full.
     /// Apple's limit on the model applies to a backgrounded app on battery,
     /// not on power (his 29 Sep file: locked and charging, 68 % → 75 % in
     /// under two minutes). True in the lab.
-    nonisolated(unsafe) static var onPower = true
+    private static let onPowerValue = LockedValue<Bool>(true)
+    static var onPower: Bool { get { onPowerValue.value } set { onPowerValue.value = newValue } }
 
     /// How long an unbroken run of refusals may last, locked and on
     /// battery, before the rest of a job's questions aren't asked.
@@ -904,7 +922,8 @@ actor AdDetector {
     /// The pipeline or lab installs the current episode's answer cache. Each
     /// request captures its provider before suspension, so another owner cannot
     /// redirect an in-flight answer into the wrong episode's cache.
-    nonisolated(unsafe) static var replyCache: ReplyCache?
+    private static let replyCacheValue = LockedValue<ReplyCache?>(nil)
+    static var replyCache: ReplyCache? { get { replyCacheValue.value } set { replyCacheValue.value = newValue } }
 
     // MARK: - How an ad is delivered
 

@@ -247,7 +247,7 @@ struct EpisodeNotesText: View {
     var body: some View {
         Text(attributed ?? AttributedString(HTMLText.strip(html)))
             .font(.body)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .tint(Theme.accentHot)
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
@@ -334,7 +334,7 @@ struct PreviewEpisodeDetailView: View {
                         .font(.title3.weight(.bold))
                         .multilineTextAlignment(.center)
                     if !metaLine.isEmpty {
-                        Text(metaLine).font(.footnote).foregroundStyle(.secondary)
+                        Text(metaLine).font(.footnote).foregroundStyle(.quiet)
                     }
                 }
                 HStack(spacing: 10) {
@@ -344,7 +344,7 @@ struct PreviewEpisodeDetailView: View {
                 if let loadFailed {
                     VStack(spacing: 8) {
                         Label(loadFailed, systemImage: "exclamationmark.circle")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                         Button("Retry") { Task { await load(force: true) } }
                             .accessibilityIdentifier("preview.episode.retry")
                     }

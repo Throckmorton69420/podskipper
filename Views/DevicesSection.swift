@@ -62,7 +62,7 @@ struct DevicesSection: View {
                      + (records.conflictsKeptHere > 0 ? ", \(records.conflictsKeptHere) of your corrections here kept over another device's" : "")
                      + (records.waiting > 0 ? ", \(records.waiting) waiting for episodes this device hasn't loaded yet" : "")
                      + (records.skippedForSize > 0 ? ", \(records.skippedForSize) oldest left out (iCloud's 1 MB limit)" : "") + ".")
-                    .font(.footnote).foregroundStyle(.secondary).contentRow()
+                    .font(.footnote).foregroundStyle(.quiet).contentRow()
             }
             // Pass 47: both devices must name the same store; Feather can
             // sign each install differently.
@@ -78,7 +78,7 @@ struct DevicesSection: View {
                     .font(.subheadline).contentRow()
                 if others.isEmpty, cloud.isAvailable, !cloud.usesRelay {
                     Text("No other device is syncing here yet. Open PodSkipper on your other device and tap Sync Now there. If it still isn’t listed, compare the iCloud store above on both: when they differ, iCloud can’t connect them, so sync through your Cloudflare storage below.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentRow()
                 }
@@ -86,10 +86,10 @@ struct DevicesSection: View {
             if !cloud.keptUnfollowed.isEmpty {
                 Text("Unfollowed on another device but kept here, because they hold your corrections, downloads or listening: "
                      + cloud.keptUnfollowed.sorted().joined(separator: ", ") + ".")
-                    .font(.footnote).foregroundStyle(.secondary).contentRow()
+                    .font(.footnote).foregroundStyle(.quiet).contentRow()
             }
             Text("Syncs the shows you follow, what you’ve played and where you are, stars, bookmarks, stations, your sound and show settings, your ad corrections, and the ads found in recent episodes. The newest change wins, but another device never replaces corrections you made on this one. Downloads, transcripts, models, statistics and settings for this device only stay here.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
             RelaySyncRows(tick: $tick)
@@ -98,7 +98,7 @@ struct DevicesSection: View {
             CapabilityRow(title: "Home Screen widgets", state: widgetState)
             if case .available = widgetState.kind {
                 Text("Add them from the Home Screen: press and hold, tap Edit, then Add Widget, and search for PodSkipper.")
-                    .font(.footnote).foregroundStyle(.secondary).contentRow()
+                    .font(.footnote).foregroundStyle(.quiet).contentRow()
             }
             WidgetGalleryView(snapshot: widgetSnapshot ?? .sample)
                 .plainRow(top: 8, bottom: 16)
@@ -106,7 +106,7 @@ struct DevicesSection: View {
             SectionHeader("CarPlay")
             CapabilityRow(title: "CarPlay audio", state: carPlayState)
             Text("On the car's screen: Up Next, your shows and Recently Played, with ads skipped as on the phone.")
-                .font(.footnote).foregroundStyle(.secondary).contentRow()
+                .font(.footnote).foregroundStyle(.quiet).contentRow()
         }
         .task {
             let read = await Task.detached(priority: .userInitiated) { (WidgetCapability.current, WidgetSnapshot.read()) }.value
@@ -170,7 +170,7 @@ struct CapabilityRow: View {
             Image(systemName: symbol).foregroundStyle(color).font(.title3)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.body.weight(.semibold))
-                Text(state.detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(state.detail).font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -189,7 +189,7 @@ struct CapabilityRow: View {
         switch state.kind {
         case .available: .green
         case .limited: .orange
-        case .missing: .secondary
+        case .missing: .quietLabel
         }
     }
 }
@@ -234,7 +234,7 @@ private struct RelaySyncRows: View {
         let _ = tick
         SectionHeader("Sync Through Your Cloudflare Storage")
         if cloud.usesRelay {
-            CapabilityRow(title: "Cloudflare storage", state: cloud.relayProblem.map { .init(.limited, $0) }
+            CapabilityRow(title: "Cloudflare Storage", state: cloud.relayProblem.map { .init(.limited, $0) }
                           ?? .init(.available, cloud.relayDevices.isEmpty
                                    ? "On. Nothing from another device yet: turn it on there with this device's setup."
                                    : "On and receiving."))
@@ -253,7 +253,7 @@ private struct RelaySyncRows: View {
             .accessibilityIdentifier("relay.copy")
             .contentRow()
             Text("The setup holds your Cloudflare storage key and this sync's secret. Paste it only on your own devices; it leaves the clipboard after ten minutes.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
             Button("Stop Syncing Through Cloudflare", role: .destructive) { confirmStop = true }
                 .confirmationDialog("Stop syncing through your Cloudflare storage?", isPresented: $confirmStop, titleVisibility: .visible) {
@@ -264,7 +264,7 @@ private struct RelaySyncRows: View {
                 .contentRow()
         } else {
             Text("Use this when your devices' copies of PodSkipper are signed by different developers, so the iCloud stores above differ. The same things sync, sealed so only your devices can read them, in the storage PodSkipper publishes feeds to.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
             Button("Turn On on This Device") {
                 do {
@@ -278,7 +278,7 @@ private struct RelaySyncRows: View {
             .contentRow()
             if !R2Credentials.isConfigured {
                 Text("Needs your Cloudflare storage, set up under Publishing — or paste the setup from a device that has it.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true).contentRow()
             }
             PasteButton(payloadType: String.self) { strings in

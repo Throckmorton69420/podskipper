@@ -38,7 +38,7 @@ enum CloudRecords {
     }
 
     enum Kind: String, CaseIterable, Sendable {
-        case settings, shows, bookmarks, stations, cuts, found
+        case settings, shows, bookmarks, stations, cuts, found, upNext
         var key: String { "sync.\(rawValue).v1" }
         var title: String {
             switch self {
@@ -48,6 +48,7 @@ enum CloudRecords {
             case .stations: "Stations"
             case .cuts: "Your ad corrections"
             case .found: "Ads found on another device"
+            case .upNext: "Up Next"
             }
         }
     }
@@ -67,6 +68,9 @@ enum CloudRecords {
         var unread: String?
         /// Kinds left alone because what other devices sent couldn't be read.
         var unreadKinds: [Kind] = []
+        /// What was applied, version by version, so applying the same thing twice can be counted (`SyncTally`).
+        var records: [Applied] = []
+        struct Applied: Equatable { var kind: Kind; var id: String; var digest: String }
     }
 
     /// Keys that describe how he listens, not this device.
@@ -395,6 +399,7 @@ enum CloudRecords {
             if index > 0, index.isMultiple(of: max(1, batch)) { try? await Task.sleep(for: .milliseconds(1)) }
             switch applier.apply(item) {
             case .applied:
+                outcome.records.append(.init(kind: item.kind, id: item.id, digest: item.digest ?? "deleted"))
                 prepared.ledger.set(item.kind, item.id, digest: item.digest, at: item.at)
                 outcome.applied[item.kind, default: 0] += 1
             case .keptHere:
@@ -409,6 +414,7 @@ enum CloudRecords {
             }
         }
         if applier.touched { context.saveOrReport() }
+        QueueSync.sync(context, store: store, defaults: defaults, now: now, outcome: &outcome)
         prepared.ledger.save()
         if applier.touched { LibraryTotals.shared.invalidate() }
         outcome.settingsChanged = applier.settingsChanged

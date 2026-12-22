@@ -196,7 +196,11 @@ struct UpNextView: View {
                         player.load(first)
                     }
                 } label: {
-                    Label("Play All", systemImage: "play.fill")
+                    // Not a Label: at the largest text it broke into "Play" and, under the symbol, "All".
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill").imageScale(.small).accessibilityHidden(true)
+                        Text("Play All").lineLimit(1).minimumScaleFactor(0.6)
+                    }
                         .font(.subheadline.weight(.semibold))
                         // Pass 58: a full 44-point target (accessibility audit).
                         .frame(minHeight: 44)
@@ -210,15 +214,12 @@ struct UpNextView: View {
             .feel(.selection, trigger: sort)
             .plainRow(top: 12, bottom: 2)
 
-            HStack(spacing: 6) {
-                Image(systemName: "clock")
-                Text(formatMinutes(remaining))
-                Text("·").accessibilityHidden(true)
-                Text("\(rows.count) episode\(rows.count == 1 ? "" : "s")")
-                Spacer(minLength: 0)
-            }
+            // One text, so a large size wraps it as a sentence instead of in columns.
+            Label("\(formatMinutes(remaining)) · \(rows.count) episode\(rows.count == 1 ? "" : "s")", systemImage: "clock")
+            .labelIconToTitleSpacing(6)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .plainRow(top: 0, bottom: 6)
 
             ReadyAheadCard()
@@ -276,7 +277,7 @@ struct UpNextView: View {
             // Playing" before), the show said beside it.
             SectionHeader(title: "Coming Up") {
                 Text("From \(continuation.first?.podcast?.title ?? "this show")")
-                    .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.footnote).foregroundStyle(.quiet).lineLimit(1)
             }
             ForEach(continuation) { episode in
                 EpisodeListRow(episode: episode, showsShowName: false,
@@ -337,13 +338,13 @@ struct ReadyAheadCard: View {
                                 .font(.subheadline.weight(.semibold))
                             Text(statusLine)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
+                                .foregroundStyle(.quiet)
+                                .lineLimit(UIScale.systemTypeSize.isAccessibilitySize ? 4 : 2)
                         }
                         Spacer()
                         Image(systemName: "chevron.down")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .rotationEffect(.degrees(expanded ? 180 : 0))
                     }
                     .contentShape(Rectangle())
@@ -354,7 +355,7 @@ struct ReadyAheadCard: View {
                 if expanded {
                     Text("PodSkipper finds the ads in what plays next before you get there: Up Next first, then the rest of the show that’s playing. It waits in Low Power Mode or when the \(Diagnostics.deviceName) is hot. Change how many in Settings → Playback.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                         .transition(.opacity)
                 }
@@ -431,7 +432,7 @@ struct PlayingNextView: View {
                                     HStack {
                                         Text(chapter.title).lineLimit(2)
                                         Spacer(minLength: 8)
-                                        Text(formatDuration(chapter.start)).monospacedDigit().foregroundStyle(.secondary)
+                                        Text(formatDuration(chapter.start)).monospacedDigit().foregroundStyle(.quiet)
                                     }
                                     .font(.subheadline)
                                     .foregroundStyle(chapter.start == player.currentChapter?.start ? Theme.accentHot : .primary)
@@ -451,7 +452,7 @@ struct PlayingNextView: View {
             Section {
                 if upNext.isEmpty {
                     Text("Episodes you add with Play Next or Play Last appear here.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(.quiet)
                 }
                 ForEach(upNext) { episode in
                     row(episode, playing: false)
@@ -465,12 +466,13 @@ struct PlayingNextView: View {
                 .onMove(perform: move)
             } header: {
                 HStack {
-                    Text("Up Next")
+                    Text("Up Next").foregroundStyle(.quiet)
                     Spacer()
                     if !upNext.isEmpty {
                         Button("Clear") { confirmClear = true }
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.accentHot)
+                            // Not pink: over the player's own colour it was 2 to 1.
+                            .foregroundStyle(.primary)
                             .textCase(nil)
                             .accessibilityIdentifier("playingNext.clear")
                     }
@@ -480,7 +482,7 @@ struct PlayingNextView: View {
                 Section {
                     ForEach(comingUp) { row($0, playing: false) }
                 } header: {
-                    Text("Coming Up")
+                    Text("Coming Up").foregroundStyle(.quiet)
                 } footer: {
                     Text("Autoplay goes on with \(comingUp.first?.podcast?.title ?? "this show") after Up Next.")
                 }
@@ -517,6 +519,8 @@ struct PlayingNextView: View {
         } message: {
             Text("The episodes stay in your library.")
         }
+        // It opens over the player's colour.
+        .legibleOnTint()
         .accessibilityIdentifier("PlayingNext")
     }
 
@@ -532,7 +536,7 @@ struct PlayingNextView: View {
                     Text(episode.title).font(.subheadline.weight(.semibold)).lineLimit(2)
                     Text([episode.podcast?.title ?? "", formatMinutesLeft(episode.remainingSeconds)]
                             .filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.footnote).foregroundStyle(.quiet).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if playing {

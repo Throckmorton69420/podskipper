@@ -87,9 +87,9 @@ struct ModelStorageView: View {
     @ViewBuilder
     private func summary(_ report: ModelStorage.Report) -> some View {
         Section {
-            LabeledContent("Downloaded models", value: formattedBytes(report.modelBytes))
-            LabeledContent("Compiled model copies", value: formattedBytes(report.compiledBytes))
-            LabeledContent("Temporary files", value: formattedBytes(report.temporaryBytes))
+            LabeledContent("Downloaded Models", value: formattedBytes(report.modelBytes))
+            LabeledContent("Compiled Model Copies", value: formattedBytes(report.compiledBytes))
+            LabeledContent("Temporary Files", value: formattedBytes(report.temporaryBytes))
             FreeSpaceRow(free: report.freeBytes)
         } footer: {
             Text("Measured from the files just now. \(Diagnostics.deviceName) Storage in Settings can take a few minutes to catch up after something is removed.")
@@ -101,7 +101,7 @@ struct ModelStorageView: View {
         let items = report.models(engine)
         Section {
             if items.isEmpty {
-                Text("No \(engine.rawValue) models are on this \(Diagnostics.deviceName).").foregroundStyle(.secondary)
+                Text("No \(engine.rawValue) models are on this \(Diagnostics.deviceName).").foregroundStyle(.quiet)
             }
             ForEach(items) { item in
                 modelRow(item)
@@ -134,10 +134,10 @@ struct ModelStorageView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name(item)).lineLimit(2)
-                    Text(detail(item)).font(.caption).foregroundStyle(.secondary).lineLimit(4)
+                    Text(detail(item)).font(.caption).foregroundStyle(.quiet).lineLimit(4)
                 }
                 Spacer(minLength: 8)
-                Text(formattedBytes(item.bytes)).foregroundStyle(.secondary).monospacedDigit()
+                Text(formattedBytes(item.bytes)).foregroundStyle(.quiet).monospacedDigit()
             }
             .accessibilityElement(children: .combine)
             // Pass 36 (his 12 Oct note: he couldn't find where to install the
@@ -162,7 +162,7 @@ struct ModelStorageView: View {
     @ViewBuilder
     private func caches(_ report: ModelStorage.Report) -> some View {
         Section {
-            LabeledContent("Compiled model copies", value: formattedBytes(report.compiledBytes))
+            LabeledContent("Compiled Model Copies", value: formattedBytes(report.compiledBytes))
             // Pass 82 (his request: no hidden storage): every prepared copy at once.
             Button("Remove All Prepared Copies", systemImage: "trash", role: .destructive) { askRemovePrepared(report) }
                 .disabled(installing || HeavyWorkCoordinator.shared.isBusy)
@@ -183,10 +183,10 @@ struct ModelStorageView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(partial.label)
                             Text(partial.url.lastPathComponent + (partial.modified.map { " · " + $0.formatted(.relative(presentation: .named)) } ?? ""))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(.quiet)
                         }
                         Spacer()
-                        Text(formattedBytes(partial.bytes)).foregroundStyle(.secondary)
+                        Text(formattedBytes(partial.bytes)).foregroundStyle(.quiet)
                     }
                 }
                 Button("Remove Stopped Downloads", role: .destructive) {
@@ -475,7 +475,7 @@ extension ModelStorage.Known {
 }
 
 /// Everything in PodSkipper's temporary and cache folders, grouped by what
-/// made it. Pass 35: his phone showed 28.88 GB of "Temporary files" as one
+/// made it. Pass 35: his phone showed 28.88 GB of "Temporary Files" as one
 /// number and nothing else.
 struct ScratchFilesView: View {
     @State private var report: ModelStorage.Report?
@@ -519,7 +519,7 @@ struct ScratchFilesView: View {
                     }
                 }
                 if report.scratch.isEmpty {
-                    Text("The temporary and cache folders are empty.").foregroundStyle(.secondary)
+                    Text("The temporary and cache folders are empty.").foregroundStyle(.quiet)
                 }
             } else {
                 ProgressView().frame(maxWidth: .infinity)
@@ -554,13 +554,13 @@ struct ScratchFilesView: View {
                 Text([entry.area, "\(entry.fileCount) file\(entry.fileCount == 1 ? "" : "s")",
                       entry.modified.map { "changed " + $0.formatted(.relative(presentation: .named)) },
                       entry.inUse ? "in use" : nil].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(entry.inUse ? .orange : .secondary)
+                    .font(.caption).foregroundStyle(entry.inUse ? .orange : Color.quietLabel)
                 if !entry.evidence.isEmpty {
-                    Text("Identified by: " + entry.evidence).font(.caption).foregroundStyle(.secondary)
+                    Text("Identified by: " + entry.evidence).font(.caption).foregroundStyle(.quiet)
                 }
             }
             Spacer(minLength: 8)
-            Text(formattedBytes(entry.bytes)).foregroundStyle(.secondary).monospacedDigit()
+            Text(formattedBytes(entry.bytes)).foregroundStyle(.quiet).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }

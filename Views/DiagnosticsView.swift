@@ -83,7 +83,7 @@ struct DiagnosticsView: View {
             HStack {
                 Label(title, systemImage: symbol)
                 Spacer()
-                if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                if let detail { Text(detail).font(.footnote).foregroundStyle(.quiet).lineLimit(1) }
             }
         }
     }
@@ -101,7 +101,7 @@ struct DeviceResourcesPage: View {
                     ForEach(resources.lines) { line in
                         VStack(alignment: .leading, spacing: 2) {
                             LabeledContent(line.title, value: line.value)
-                            Text(line.source.rawValue).font(.caption2).foregroundStyle(.tertiary)
+                            Text(line.source.rawValue).font(.caption2).foregroundStyle(.quiet)
                         }
                     }
                 } footer: {
@@ -112,7 +112,7 @@ struct DeviceResourcesPage: View {
                 ForEach(BackgroundWork.facts, id: \.0) { fact in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(fact.0).font(.subheadline)
-                        Text(fact.1).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(fact.1).font(.caption).foregroundStyle(.quiet).fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -162,7 +162,7 @@ struct PerformancePage: View {
                     guard let run = e.finder, run.byModel else { return nil }
                     return (run.mode ?? "full", run)
                 }, by: \.0)
-                if byModel.isEmpty { Text("No episode has been read by an on-device model yet.").foregroundStyle(.secondary) }
+                if byModel.isEmpty { Text("No episode has been read by an on-device model yet.").foregroundStyle(.quiet) }
                 ForEach(byModel.keys.sorted(), id: \.self) { mode in
                     let runs = byModel[mode]!.map(\.1)
                     row(mode == "fast" ? "Model, fast read" : "Model, full read", stat(runs.map(\.tokensPerSecond)), unit: "tokens/s")
@@ -174,7 +174,7 @@ struct PerformancePage: View {
             Section {
                 let ok = bench.history.filter { $0.error == nil }
                 let engines = Dictionary(grouping: ok, by: \.name)
-                if engines.isEmpty { Text("No completed model tests yet.").foregroundStyle(.secondary) }
+                if engines.isEmpty { Text("No completed model tests yet.").foregroundStyle(.quiet) }
                 ForEach(engines.keys.sorted(), id: \.self) { name in
                     let runs = engines[name]!
                     VStack(alignment: .leading, spacing: 2) {
@@ -183,7 +183,7 @@ struct PerformancePage: View {
                               "writing " + (stat(runs.map(\.writeTPS)).map { "\(Int($0.median)) tok/s" } ?? "—"),
                               "test " + (stat(runs.map(\.seconds)).map { "\(Int($0.median)) s" } ?? "—"),
                               "n = \(runs.count)"].joined(separator: " · "))
-                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            .font(.caption.monospacedDigit()).foregroundStyle(.quiet)
                     }
                 }
             } header: {
@@ -273,15 +273,15 @@ struct BackgroundPage: View {
                 Picker("Show", selection: $filter) { ForEach(Kind.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.menu)
                 let shown = events.filter { filter.matches($0.text) }
-                if shown.isEmpty { Text("Nothing of this kind recorded.").foregroundStyle(.secondary) }
+                if shown.isEmpty { Text("Nothing of this kind recorded.").foregroundStyle(.quiet) }
                 ForEach(shown.prefix(300)) { event in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: (Kind.allCases.dropFirst().first { $0.matches(event.text) } ?? .all).symbol)
-                            .foregroundStyle(.secondary).frame(width: 22)
+                            .foregroundStyle(.quiet).frame(width: 22)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(event.text).font(.footnote).fixedSize(horizontal: false, vertical: true)
                             Text(event.date, format: .dateTime.month().day().hour().minute().second())
-                                .font(.caption2).foregroundStyle(.secondary)
+                                .font(.caption2).foregroundStyle(.quiet)
                         }
                     }
                 }
@@ -318,7 +318,7 @@ struct ModelTestsPage: View {
     var body: some View {
         let grouped = Dictionary(grouping: bench.history, by: { Self.family($0.engine) })
         List {
-            if bench.history.isEmpty { Text("No model tests yet. Run one from Ad Skipping → Compare Models.").foregroundStyle(.secondary) }
+            if bench.history.isEmpty { Text("No model tests yet. Run one from Ad Skipping → Compare Models.").foregroundStyle(.quiet) }
             ForEach(Family.allCases, id: \.self) { family in
                 if let runs = grouped[family] {
                     SectionHeader(family.rawValue)
@@ -348,7 +348,7 @@ struct EpisodesProcessedPage: View {
 
     var body: some View {
         List {
-            if episodes.isEmpty { Text("Nothing processed yet.").foregroundStyle(.secondary) }
+            if episodes.isEmpty { Text("Nothing processed yet.").foregroundStyle(.quiet) }
             ForEach(episodes.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)
                 || ($0.podcast?.title ?? "").localizedCaseInsensitiveContains(search) }) { episode in
                 NavigationLink {
@@ -357,12 +357,12 @@ struct EpisodesProcessedPage: View {
                     HStack(alignment: .top, spacing: 12) {
                         Artwork(url: episode.artworkURL ?? episode.podcast?.artworkURL, size: 52)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(episode.podcast?.title ?? "").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(episode.podcast?.title ?? "").font(.footnote.weight(.semibold)).foregroundStyle(.quiet).lineLimit(1)
                             Text(episode.title).font(.subheadline.weight(.semibold)).lineLimit(2)
                             Text([RelativeDate.release(episode.publishedAt), formatDuration(episode.duration),
                                   episode.lastProcessedAt.map { "processed " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""]
                                 .filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(.quiet)
                             Text(status(episode)).font(.caption).foregroundStyle(episode.processingError == nil ? Color.secondary : .orange).lineLimit(2)
                         }
                     }
@@ -442,7 +442,7 @@ struct EpisodeProcessingDetail: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(attempt.method).font(.subheadline.weight(.semibold))
                         Text("\(attempt.date.formatted(date: .abbreviated, time: .shortened)) · proposed \(attempt.proposedCuts.count) · kept \(attempt.savedCuts.count) · \(Int(attempt.seconds)) s · heat \(attempt.thermalAtStart)→\(attempt.thermalAtEnd)\(attempt.foreground ? "" : " · background")")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(.quiet)
                     }
                 }
             }
@@ -452,10 +452,10 @@ struct EpisodeProcessingDetail: View {
                     let cuts = byKind[kind]!
                     LabeledContent(kind.label, value: "\(cuts.count) · \(formatDuration(cuts.reduce(0) { $0 + $1.duration }))")
                 }
-                if episode.adSegments.isEmpty { Text("Nothing cut.").foregroundStyle(.secondary) }
+                if episode.adSegments.isEmpty { Text("Nothing cut.").foregroundStyle(.quiet) }
             }
             Section("Your corrections") {
-                if deltas.isEmpty { Text("None on this episode.").foregroundStyle(.secondary) }
+                if deltas.isEmpty { Text("None on this episode.").foregroundStyle(.quiet) }
                 ForEach(deltas.reversed()) { CorrectionRow(delta: $0) }
             }
             if let timing {
@@ -485,22 +485,22 @@ struct CorrectionRow: View {
             HStack {
                 Text(action).font(.subheadline.weight(.semibold))
                 Spacer()
-                Text("grade \(delta.grade.letter) (\(delta.grade.score) %)").font(.caption).foregroundStyle(.secondary)
+                Text("grade \(delta.grade.letter) (\(delta.grade.score) %)").font(.caption).foregroundStyle(.quiet)
             }
             Text("\(formatDuration(delta.start))–\(formatDuration(delta.end)) as \(SegmentKind(rawValue: delta.kind)?.label.lowercased() ?? delta.kind)")
                 .font(.caption.monospacedDigit())
             if delta.predictions.isEmpty {
-                Text("The detector had nothing here.").font(.caption).foregroundStyle(.secondary)
+                Text("The detector had nothing here.").font(.caption).foregroundStyle(.quiet)
             } else {
                 ForEach(Array(delta.predictions.prefix(4).enumerated()), id: \.offset) { _, p in
                     Text("Found: \(formatDuration(p.start))–\(formatDuration(p.end)) as \(SegmentKind(rawValue: p.kind)?.label.lowercased() ?? p.kind)\(p.sponsor.isEmpty ? "" : " (\(p.sponsor))")")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.caption.monospacedDigit()).foregroundStyle(.quiet)
                 }
             }
             Text([delta.date.formatted(date: .abbreviated, time: .shortened), delta.finder.isEmpty ? nil : delta.finder,
                   delta.absorbed > 0 ? "took in \(delta.absorbed) cut\(delta.absorbed == 1 ? "" : "s")" : nil]
                 .compactMap { $0 }.joined(separator: " · "))
-                .font(.caption2).foregroundStyle(.tertiary)
+                .font(.caption2).foregroundStyle(.quiet)
         }
         .padding(.vertical, 2)
     }
@@ -539,7 +539,7 @@ struct CorrectionsPage: View {
             } footer: {
                 Text("Counts come from the cuts as they are now. The entries below are the corrections recorded one by one, with what the detector first said and its grade.")
             }
-            if rows.isEmpty { Text("No individual corrections recorded yet.").foregroundStyle(.secondary) }
+            if rows.isEmpty { Text("No individual corrections recorded yet.").foregroundStyle(.quiet) }
             ForEach(rows, id: \.show) { group in
                 Section(group.show) {
                     ForEach(group.episodes) { episode in
@@ -556,7 +556,7 @@ struct CorrectionsPage: View {
                                 let deltas = CorrectionLedger.deltas(for: episode)
                                 Text("\(deltas.count) correction\(deltas.count == 1 ? "" : "s")"
                                      + (CorrectionLedger.episodeGrade(episode).map { " · detector's grade \($0.letter) (\($0.score) %)" } ?? ""))
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(.quiet)
                             }
                         }
                     }
@@ -597,17 +597,17 @@ struct AudioOutputPage: View {
                 }
             }
             Section {
-                if trace.entries.isEmpty { Text("Nothing recorded yet.").foregroundStyle(.secondary) }
+                if trace.entries.isEmpty { Text("Nothing recorded yet.").foregroundStyle(.quiet) }
                 ForEach(Array(trace.entries.prefix(300).enumerated()), id: \.offset) { _, entry in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
                             Text(entry.event).font(.subheadline.weight(.semibold))
                             Spacer()
                             Text(entry.date, format: .dateTime.month().day().hour().minute().second())
-                                .font(.caption2).foregroundStyle(.secondary)
+                                .font(.caption2).foregroundStyle(.quiet)
                         }
                         Text("\(entry.route) · \(entry.engine) \(entry.engineState) · at \(formatDuration(entry.position))")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(.quiet)
                     }
                 }
             } header: {
@@ -618,7 +618,7 @@ struct AudioOutputPage: View {
                     ForEach(soundEvents.prefix(100)) { event in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(event.text).font(.footnote)
-                            Text(event.date, format: .dateTime.month().day().hour().minute().second()).font(.caption2).foregroundStyle(.secondary)
+                            Text(event.date, format: .dateTime.month().day().hour().minute().second()).font(.caption2).foregroundStyle(.quiet)
                         }
                     }
                 }
@@ -647,7 +647,7 @@ struct ReportsPage: View {
             let shown = reports.filter { filter == 0 || (filter == 1) == ($0.kind != "daily") }
             if shown.isEmpty {
                 Text("None yet. \(Diagnostics.systemName) sends the first daily report about a day after install, and crash or hang reports when they happen.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             ForEach(shown) { report in
                 NavigationLink { ReportDetail(report: report) } label: {
@@ -656,7 +656,7 @@ struct ReportsPage: View {
                             .foregroundStyle(report.kind == "daily" ? Color.secondary : Color.orange)
                         Text(report.kind == "daily" ? "Daily report" : "Problem report")
                         Spacer()
-                        Text(report.date, format: .dateTime.month().day().hour().minute()).foregroundStyle(.secondary)
+                        Text(report.date, format: .dateTime.month().day().hour().minute()).foregroundStyle(.quiet)
                     }
                 }
             }
@@ -1030,7 +1030,7 @@ struct ReportPicker: View {
     var body: some View {
         List {
             Section {
-                if reports.isEmpty { Text("No reports from \(Diagnostics.systemName) are kept.").foregroundStyle(.secondary) }
+                if reports.isEmpty { Text("No reports from \(Diagnostics.systemName) are kept.").foregroundStyle(.quiet) }
                 ForEach(reports, id: \.url) { report in
                     let name = report.url.lastPathComponent
                     Button {
@@ -1038,11 +1038,11 @@ struct ReportPicker: View {
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: chosen.contains(name) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(chosen.contains(name) ? Theme.accentHot : .secondary)
+                                .foregroundStyle(chosen.contains(name) ? Theme.accentHot : Color.quietLabel)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(report.kind == "daily" ? "Daily report" : "Crash, hang or resource report")
-                                Text(report.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                                Text(report.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.quiet)
                             }
                         }
                         .frame(minHeight: 44)
@@ -1086,14 +1086,14 @@ struct ModelRunPicker: View {
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: chosen.contains(run.runID) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(chosen.contains(run.runID) ? Theme.accentHot : .secondary)
+                                .foregroundStyle(chosen.contains(run.runID) ? Theme.accentHot : Color.quietLabel)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(run.name + " · " + run.sample.title).lineLimit(2)
                                 Text([run.date.formatted(date: .abbreviated, time: .shortened),
                                       run.score.map { "\(Int(($0 * 100).rounded())) %" } ?? run.resolvedOutcome.title,
                                       run.appBuild.map { "build " + $0 }].compactMap { $0 }.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(.quiet)
                             }
                         }
                         .frame(minHeight: 44)
@@ -1148,20 +1148,20 @@ struct ResultsEpisodePicker: View {
     var body: some View {
         List {
             Section {
-                if episodes.isEmpty { Text("No processed episodes match the period and shows.").foregroundStyle(.secondary) }
+                if episodes.isEmpty { Text("No processed episodes match the period and shows.").foregroundStyle(.quiet) }
                 ForEach(visible, id: \.guid) { episode in
                     Button {
                         if chosen.contains(episode.guid) { chosen.remove(episode.guid) } else { chosen.insert(episode.guid) }
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: chosen.contains(episode.guid) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(chosen.contains(episode.guid) ? Theme.accentHot : .secondary)
+                                .foregroundStyle(chosen.contains(episode.guid) ? Theme.accentHot : Color.quietLabel)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(episode.title).lineLimit(2)
                                 Text([episode.show, episode.processed.map { $0.formatted(date: .abbreviated, time: .omitted) }]
                                     .compactMap { $0 }.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(.quiet)
                             }
                         }
                         .frame(minHeight: 44)

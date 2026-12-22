@@ -7,9 +7,11 @@ import SwiftData
 /// These are local notifications posted when a background refresh finds
 /// something new — no push server, nothing leaves the phone. A show only
 /// notifies if you turned it on in that show's settings.
+/// Pass 93: what reads an episode runs on the main thread. These read it on a background thread after waiting for iOS's
+/// answer, while a job could be changing it.
 enum NotificationService {
 
-    static func requestPermissionIfNeeded(settings: AppSettings) async {
+    @MainActor static func requestPermissionIfNeeded(settings: AppSettings) async {
         guard settings.notificationsEnabled else { return }
         let center = UNUserNotificationCenter.current()
         let current = await center.notificationSettings()
@@ -32,7 +34,7 @@ enum NotificationService {
 
     /// Post one alert per show, not one per episode — three new episodes of a
     /// daily show should be a single line, not three buzzes.
-    static func notifyNewEpisodes(_ episodes: [Episode], settings: AppSettings) async {
+    @MainActor static func notifyNewEpisodes(_ episodes: [Episode], settings: AppSettings) async {
         guard settings.notificationsEnabled, await isAuthorized() else { return }
 
         let wanted = episodes.filter { $0.podcast?.notifyOnNewEpisodes == true }
@@ -67,7 +69,7 @@ enum NotificationService {
     /// Tapping it opens that episode's status, which says where it is *now* —
     /// still stuck, running again, or done — rather than what it was when the
     /// notification was written.
-    static func notifyJobProblem(_ episode: Episode, title: String, body: String) async {
+    @MainActor static func notifyJobProblem(_ episode: Episode, title: String, body: String) async {
         guard await isAuthorized() else { return }
         let content = UNMutableNotificationContent()
         content.title = title
@@ -98,7 +100,7 @@ enum NotificationService {
 
     /// The on-device model couldn't run for an episode while the phone was
     /// locked, so the reader's cuts stand until it can.
-    static func notifyReaderForNow(_ episode: Episode) async {
+    @MainActor static func notifyReaderForNow(_ episode: Episode) async {
         guard await isAuthorized() else { return }
         let content = UNMutableNotificationContent()
         content.title = "Ads found by the reader for now"

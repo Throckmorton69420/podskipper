@@ -136,7 +136,7 @@ struct SkipReportView: View {
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .glassEffect(.regular, in: .capsule)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.slideIn(.top))
                     .accessibilityIdentifier("UndoNote")
             }
         }
@@ -216,7 +216,7 @@ struct SkipReportView: View {
                         Text("\(count) \(kind.label.lowercased())\(count == 1 ? "" : "s")")
                     }
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 }
             }
 
@@ -225,7 +225,7 @@ struct SkipReportView: View {
                 Label("Detector's grade from your fixes: \(grade.letter) (\(grade.score) %) · \(grade.count) settled",
                       systemImage: "checkmark.seal")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .accessibilityIdentifier("EpisodeGrade")
             }
 
@@ -244,7 +244,7 @@ struct SkipReportView: View {
                  + "Every change — edges, type, thumbs — is what this show's detection learns from. "
                  + "Lock a cut to keep it exactly as it is when ads are found again.")
                 .font(.footnote)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 8)
@@ -260,7 +260,7 @@ struct SkipReportView: View {
                  ? "This episode was searched and nothing was marked. That is either a clean show or a miss — if you heard an ad, the detector did not."
                  : "Ads have not been looked for in this episode yet.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 20)
@@ -318,13 +318,13 @@ private struct SkipRow: View {
                             if !segment.sponsor.isEmpty {
                                 Text("· \(segment.sponsor)")
                                     .font(.system(size: UIScale.pt(15)))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.quiet)
                                     .lineLimit(1)
                             }
                         }
                         Text(range + delivery)
                             .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                         if segment.isLocked || segment.isEdited || segment.isAdded || segment.needsReview {
                             Label(segment.status,
                                   systemImage: segment.isLocked ? "lock.fill"
@@ -335,7 +335,7 @@ private struct SkipRow: View {
                         if verdictLine != nil || !active {
                             Text(verdictLine ?? keptReason)
                                 .font(.caption)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.quiet)
                         }
                     }
                     Spacer(minLength: 8)
@@ -501,14 +501,14 @@ private struct SegmentDetail: View {
                 Text(formatPrecise(end))
             }
             .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
 
             // Pass 32: while an edge is dragged into the next cut, say what
             // letting go will do to it; afterwards, what it did.
             if let preview = overlapPreview ?? (overlapNote.isEmpty ? nil : overlapNote.capitalizedFirst) {
                 Label(preview, systemImage: "arrow.left.and.right.square")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("TrimOverlapNote")
             }
@@ -797,7 +797,7 @@ private struct SegmentDetail: View {
                          ? "\(formatPrecise(now)) · stops at the end mark (\(formatPrecise(end)))"
                          : "Plays from the dot (\(formatPrecise(playFrom))) to the end mark. Drag the dot, tap the strip or a line to move it.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -893,14 +893,14 @@ private struct SegmentDetail: View {
             if let merged = mergeLine {
                 Text(merged)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("CutMerged")
             }
             if !segment.evidenceText.isEmpty {
                 Text((segment.needsReview ? "Not sure. What's there: " : "Why: ") + segment.evidenceText)
                     .font(.caption)
-                    .foregroundStyle(segment.needsReview ? Theme.accentHot : .secondary)
+                    .foregroundStyle(segment.needsReview ? Theme.accentHot : Color.quietLabel)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("CutEvidence")
             }
@@ -912,7 +912,7 @@ private struct SegmentDetail: View {
                 if segment.isEdited {
                     Text("· found \(formatDuration(segment.originalStart))–\(formatDuration(segment.originalEnd))\(segment.originalKind != segment.kind ? " as \(segment.originalKind.label.lowercased())" : "")")
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.quiet)
                     Button("Revert") {
                                         segment.revertToDetected()
                         onChange()
@@ -948,7 +948,7 @@ private struct SegmentDetail: View {
             if let line = notAdLine {
                 Text(line)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("NotAdReasonLine")
             }
@@ -1349,7 +1349,7 @@ private struct TranscriptPane: View {
                  ? "No transcript was kept for this episode, so there are no words to show."
                  : "Nothing was said here — this stretch is music, a sting or silence.")
                 .font(.system(size: UIScale.pt(15)))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)

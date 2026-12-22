@@ -89,7 +89,7 @@ struct LogFilesView: View {
             }
             if let note { Section { ResultNoteRow(note: note) } }
             Section {
-                if loaded && visible.isEmpty { Text("No logs.").foregroundStyle(.secondary) }
+                if loaded && visible.isEmpty { Text("No logs.").foregroundStyle(.quiet) }
                 ForEach(visible) { file in
                     NavigationLink(value: file) { row(file) }
                         .tag(file.id)
@@ -143,7 +143,7 @@ struct LogFilesView: View {
                         .datePickerStyle(.graphical)
                     let count = files.filter { $0.category.isLive || $0.date < olderThan }.count
                     Text("Removes \(Diagnostics.systemName) reports from before this date, and the entries before it inside the timings, background and ad-finder logs. \(count) log file\(count == 1 ? "" : "s") are affected.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
                 .navigationTitle("Remove Older Logs")
                 .watchName("Remove Older Logs")
@@ -177,7 +177,7 @@ struct LogFilesView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(file.category.title).lineLimit(1)
             Text("\(file.name) · \(file.date.formatted(date: .abbreviated, time: .shortened)) · \(formattedBytes(file.bytes))")
-                .font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(2)
+                .font(.caption.monospacedDigit()).foregroundStyle(.quiet).lineLimit(2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -273,7 +273,7 @@ struct LogFileDetailView: View {
                 LabeledContent("Size", value: formattedBytes(file.bytes))
                 if truncated {
                     Text("Showing the first part. Share sends the whole file.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
                 Divider()
                 if let text {

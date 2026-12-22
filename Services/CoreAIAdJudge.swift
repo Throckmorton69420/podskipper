@@ -991,7 +991,7 @@ enum CoreAILoadGate {
     static func refusal(id: String, name: String, facts: Facts, closures: CoreAIStability.Record?,
                         defaults: UserDefaults = .standard) -> String? {
         if facts.compiledCopy || facts.prepared == true { return nil }
-        let importHint = "Compile it on the Mac (Scripts/ssd_models.sh puts it on your external drive), then import it: Settings › Ad Skipping › Core AI model library › External Drive."
+        let importHint = "Compile it on the Mac (Scripts/ssd_models.sh puts it on your external drive), then import it: Settings › Ad Skipping › Core AI Model Library › External Drive."
         // A model that closed PodSkipper while loading or preparing here before.
         let closedHere = closures.map { $0.count > 0 && ($0.stage.contains("loading") || $0.stage.contains("prepar")) } ?? false
         if (needsCompiledCopy.contains(id) || closedHere) && !allowsOnPhonePreparation(id, defaults: defaults) {

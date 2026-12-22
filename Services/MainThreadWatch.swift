@@ -35,7 +35,12 @@ import UIKit
 /// playing with the screen off isn't woken once a second for nothing; and a
 /// stall's line says where the main thread was (`MainThreadSample`).
 final class MainThreadWatch: @unchecked Sendable {
-    static let shared = MainThreadWatch()
+    static let shared = MainThreadWatch(rests: { HangLog.shared.isResting })
+    /// Whether the main thread is waiting with nothing to do: then it isn't asked, and the timer stops until its next turn
+    /// (Pass 93, B6: the question itself was all that woke an idle app). Tests ask always.
+    private let rests: @Sendable () -> Bool
+
+    init(rests: @escaping @Sendable () -> Bool = { false }) { self.rests = rests }
 
     static let threshold: Double = 3
     /// The timer ticks once a second; a longer gap than this between its
@@ -83,10 +88,12 @@ final class MainThreadWatch: @unchecked Sendable {
     /// Whether it is asking at the moment (tests).
     var isAsking: Bool { lock.withLock { timer != nil } }
 
-    /// Starts the once-a-second question, if it has stopped.
-    private func ask() {
+    /// Starts the once-a-second question, if it has stopped. `HangLog` calls it when the main thread wakes from a rest.
+    func ask() {
         lock.withLock {
         guard timer == nil else { return }
+        // The time it had stopped for wasn't silence.
+        lastTick = .now; lastAnswer = .now; silentRunning = 0
         let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
         timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))
         timer.setEventHandler { [weak self] in self?.tick() }
@@ -97,6 +104,14 @@ final class MainThreadWatch: @unchecked Sendable {
 
     /// `now` is given by tests.
     func tick(now: Date = .now) {
+        // Looked at inside the lock: the main thread clears it before it calls `ask`, which waits for this.
+        let resting = lock.withLock { () -> Bool in
+            guard state == "active", rests() else { return false }
+            timer?.cancel(); timer = nil
+            silentRunning = 0; stallStarted = nil; written = false; lastAnswer = now; lastTick = now
+            return true
+        }
+        guard !resting else { return }
         let (silent, screen) = lock.withLock { () -> (Double, String) in
             let gap = now.timeIntervalSince(lastTick)
             lastTick = now

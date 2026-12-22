@@ -5,8 +5,8 @@ import UIKit
 /// Pass 93, B5: what the main thread was doing each time the screen didn't answer for a quarter of a second or more.
 ///
 /// iOS's daily reports counted 16 to 51 such hangs a day on his iPhone, some over two seconds, and never said where. The main
-/// run loop marks when each turn starts and ends (one atomic store each); while the app is in front, another thread looks
-/// four times a second, and a turn that has lasted `threshold` has its place read once by `MainThreadSample`. Hangs at the
+/// run loop marks when each turn starts and ends (one atomic store each); while the app is in front and that thread is awake,
+/// another looks four times a second (it rests while nothing happens: it was the only thing waking an idle app), and a turn that has lasted `threshold` has its place read once by `MainThreadSample`. Hangs at the
 /// same place are counted together, for Diagnostics.
 final class HangLog: @unchecked Sendable {
     static let shared = HangLog()
@@ -35,6 +35,9 @@ final class HangLog: @unchecked Sendable {
     private let turn = Atomic<UInt64>(0)
     private var sampler: MainThreadSample?
     private var timer: DispatchSourceTimer?
+    /// Whether the timer has stopped because the main thread was waiting; its next turn starts it again.
+    private let resting = Atomic<Bool>(false)
+    var isResting: Bool { resting.load(ordering: .sequentiallyConsistent) }
     /// Set by whoever does heavy work, so a hang can say it came with it.
     let working = Atomic<Bool>(false)
 
@@ -53,7 +56,12 @@ final class HangLog: @unchecked Sendable {
         sampler = MainThreadSample()
         // First in a turn and last in it: drawing is done by observers of `beforeWaiting`, so it counts.
         let began = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, .min) { [weak self] _, _ in
-            self?.turn.store(DispatchTime.now().uptimeNanoseconds, ordering: .relaxed)
+            guard let self else { return }
+            turn.store(DispatchTime.now().uptimeNanoseconds, ordering: .sequentiallyConsistent)
+            if resting.exchange(false, ordering: .sequentiallyConsistent) {
+                if let timer { Self.lookSoon(timer) }
+                if self === HangLog.shared { MainThreadWatch.shared.ask() }
+            }
         }
         let ended = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, .max) { [weak self] _, _ in
             self?.turnEnded()
@@ -72,12 +80,27 @@ final class HangLog: @unchecked Sendable {
     private func look(_ on: Bool) {
         timer?.cancel()
         timer = nil
-        guard on else { return }
+        guard on else { resting.store(false, ordering: .sequentiallyConsistent); return }
         let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
-        timer.schedule(deadline: .now() + 0.25, repeating: 0.25, leeway: .milliseconds(50))
-        timer.setEventHandler { [weak self] in self?.check() }
+        Self.lookSoon(timer)
+        resting.store(false, ordering: .sequentiallyConsistent)
+        timer.setEventHandler { [weak self, weak timer] in
+            guard let self, let timer else { return }
+            check()
+            if turn.load(ordering: .sequentiallyConsistent) == 0 {
+                resting.store(true, ordering: .sequentiallyConsistent)
+                // A turn that began between those two lines didn't see the flag.
+                guard turn.load(ordering: .sequentiallyConsistent) != 0, resting.exchange(false, ordering: .sequentiallyConsistent) else { return }
+                if self === HangLog.shared { MainThreadWatch.shared.ask() }
+            }
+            Self.lookSoon(timer)
+        }
         timer.resume()
         self.timer = timer
+    }
+
+    private static func lookSoon(_ timer: any DispatchSourceTimer) {
+        timer.schedule(deadline: .now() + 0.25, leeway: .milliseconds(50))
     }
 
     private func check() {

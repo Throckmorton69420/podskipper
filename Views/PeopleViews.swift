@@ -131,7 +131,7 @@ struct PersonView: View {
             if let failure = libraryFailure ?? catalog.failure {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(failure, systemImage: "wifi.exclamationmark")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                     Button("Retry") { Task { await load() } }
                         .accessibilityIdentifier("person.retry")
                 }

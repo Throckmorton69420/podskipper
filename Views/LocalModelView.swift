@@ -14,7 +14,7 @@ struct LocalModelView: View {
         List {
             Text(mode == .coreAI ? AdFinderChoice.coreAI.explanation
                  : mode == .cpu ? AdFinderChoice.cpu.explanation : AdFinderChoice.model.explanation)
-                .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.subheadline).foregroundStyle(.quiet).fixedSize(horizontal: false, vertical: true)
                 .contentRow()
             // Pass 63: the CPU library has each model's Basic and Hard, its
             // latest results and its earlier runs in the row, as Compare has.
@@ -24,7 +24,7 @@ struct LocalModelView: View {
             }.contentRow().accessibilityIdentifier("model.externalDrive")
             ModelCatalogContent(mode: mode, showsTests: mode == .cpu, riskyTest: $riskyTest)
             NavigationLink { ModelComparisonView() } label: {
-                Label("Compare models", systemImage: "chart.bar.xaxis")
+                Label("Compare Models", systemImage: "chart.bar.xaxis")
             }.contentRow().accessibilityIdentifier("model.compare")
             if mode != .cpu {
                 SectionHeader("Downloads")
@@ -73,14 +73,14 @@ struct ModelCatalogContent: View {
              : mode == .cpu
              ? "A CPU model is a separate download. The one you choose reads in place of the other finders while the \(Diagnostics.deviceName) is locked, and always when Find Ads With is set to CPU models."
              : "MLX models are separate downloads from the Core AI versions of the same models.")
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(.subheadline).foregroundStyle(.quiet)
             .fixedSize(horizontal: false, vertical: true).contentRow()
         TextField("Search models", text: $search)
             .font(.body).accessibilityIdentifier("model.\(prefix).search").contentRow()
         if mode == .coreAI {
             // Pass 30: say plainly what a Core AI model reads.
             Text("A Core AI model reads only the stretches PodSkipper’s reader or the audio pointed to, and the first and last three minutes. Each cut it makes is checked against the episode’s own words before it’s kept.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
                 .accessibilityIdentifier("model.coreAI.howItReads")
@@ -170,7 +170,7 @@ struct ModelCatalogContent: View {
     /// Pass 66: what to say before a heavy model runs or is chosen.
     static func heavyConfirmation(_ entry: CoreAIModelDescriptor, doing: String, perform: @escaping @MainActor () -> Void) -> Confirmation {
         Confirmation(title: "\(doing) \(entry.name)?",
-                     message: "\(entry.name)'s \(CoreAIModelLibrary.displaySize(entry)) of weights are more than iOS lets PodSkipper hold on this \(Diagnostics.deviceName). Reading with it will likely close PodSkipper; nothing else is lost.",
+                     message: "\(entry.name) is \(CoreAIModelLibrary.displaySize(entry)), more than iOS lets PodSkipper keep in memory on this \(Diagnostics.deviceName). Using it will likely close PodSkipper. Nothing else is lost.",
                      actionTitle: doing == "Choose" ? "Choose Anyway" : "Test Anyway", destructive: false) { perform() }
     }
 
@@ -227,7 +227,7 @@ struct ModelCatalogContent: View {
             }
           }
           if let message = graphMessage[entry.id] {
-              Text(message).font(.subheadline).foregroundStyle(.secondary)
+              Text(message).font(.subheadline).foregroundStyle(.quiet)
                   .fixedSize(horizontal: false, vertical: true)
                   .accessibilityIdentifier("model.coreAI.graphMessage." + entry.id)
           }
@@ -349,7 +349,7 @@ struct ModelCatalogContent: View {
     }
 
     private func downloadMessage(_ message: String) -> some View {
-        Text(message).font(.subheadline).foregroundStyle(.secondary)
+        Text(message).font(.subheadline).foregroundStyle(.quiet)
             .fixedSize(horizontal: false, vertical: true).contentRow()
     }
 
@@ -376,7 +376,7 @@ struct ModelCatalogContent: View {
         let offersImport = state.offersImport
         let usable = state.usable
         let selectionSymbol = selected && usable ? "checkmark.circle.fill" : "circle"
-        let selectionColor: Color = selected && usable ? Theme.accentHot : .secondary
+        let selectionColor: Color = selected && usable ? Theme.accentHot : .quietLabel
         let actionTitle = state.actionTitle
         let actionSymbol = downloading ? "stop.fill" : local ? "trash" : "arrow.down"
         let actionLabel = downloading ? "Stop downloading " + name : local ? "Delete " + name : "Download " + name
@@ -391,7 +391,7 @@ struct ModelCatalogContent: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(name).font(.body.weight(.semibold))
                             Spacer(minLength: 8)
-                            Text(description).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                            Text(description).font(.subheadline.monospacedDigit()).foregroundStyle(.quiet)
                         }
                         // Pass 82: where it is, as badges (the words stay in the label for VoiceOver).
                         ModelBadgeStrip(badges: state.badges).accessibilityHidden(true)
@@ -500,7 +500,7 @@ struct ModelCatalogContent: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("model.\(prefix).importTransfer." + id)
             } else if let message = external.message(for: target) {
-                Text(message).font(.subheadline).foregroundStyle(.secondary)
+                Text(message).font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("model.\(prefix).importMessage." + id)
             }
@@ -512,12 +512,12 @@ struct ModelCatalogContent: View {
             }
             if local, inUse, !removing {
                 Text("In use by a job or a test. Delete comes back when it finishes.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("model.\(prefix).inUse." + id)
             }
             if let note {
-                Text(note).font(.subheadline).foregroundStyle(.secondary)
+                Text(note).font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if showsTests, usable {
@@ -532,14 +532,14 @@ struct ModelCatalogContent: View {
                     }
                 }
             } else if !showsTests, let summary = bench.latestSummary(benchmarkID) {
-                Text(summary).font(.subheadline).foregroundStyle(.secondary)
+                Text(summary).font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // Pass 31: how it did on his own episodes, from his fixes — the
             // number the two samples can't give.
             if let real = FinderGrades.summary(for: name) {
                 Text("Your fixes on real episodes: \(CutGrade.letter(real.score)) (\(real.score) %) over \(real.episodes) episode\(real.episodes == 1 ? "" : "s")")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("model.\(prefix).realGrade." + id)
             }
@@ -596,7 +596,7 @@ struct ModelCellularControl: View {
 struct LocalModelSettingsLabel: View {
     @State private var store = ModelStore.shared
     var body: some View {
-        ModelLibrarySettingsLabel(title: "MLX model library", detail: store.isReady
+        ModelLibrarySettingsLabel(title: "MLX Model Library", detail: store.isReady
             ? store.selected.name + " · Ready" : "Choose and download")
     }
 }
@@ -607,7 +607,7 @@ struct ModelLibrarySettingsLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.body)
-            Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            Text(detail).font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -772,7 +772,7 @@ struct ModelBadgeStrip: View {
         switch tone {
         case .ready: .green
         case .place: .blue
-        case .absent: .secondary
+        case .absent: .quietLabel
         case .warning: .orange
         }
     }

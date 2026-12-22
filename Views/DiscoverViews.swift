@@ -239,12 +239,19 @@ struct DiscoverView: View {
                                 Label {
                                     Text(term).foregroundStyle(.primary)
                                 } icon: {
-                                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(.secondary)
+                                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(.quiet)
                                 }
                                 // A suggestion row is a button the system
                                 // tints; its own text colour alone lost.
                                 .tint(.primary)
                                 .searchCompletion(term)
+                                // Apple's "Remove" for one of them (27.3 `RECENTLY_SEARCHED_REMOVE_ITEM`).
+                                .swipeActions(edge: .trailing) {
+                                    Button("Remove", role: .destructive) { forget(term) }
+                                }
+                                .contextMenu {
+                                    Button("Remove", systemImage: "trash", role: .destructive) { forget(term) }
+                                }
                             }
                         } header: {
                             HStack {
@@ -321,7 +328,12 @@ struct DiscoverView: View {
             case .episodeChart(let episodes):  EpisodeChartListView(episodes: episodes)
             case .searchShows(let shows):      ChartListView(title: "Shows", shows: shows, ranked: false)
             case .searchEpisodes(let episodes): SearchEpisodeListView(episodes: episodes)
-            case .library(let podcast):        ShowDetailView(podcast: podcast)
+            case .library(let link):
+                if let podcast = context.model(for: link.id) as? Podcast {
+                    ShowDetailView(podcast: podcast)
+                } else {
+                    ContentUnavailableView("Show not found", systemImage: "questionmark")
+                }
             }
         }
     }
@@ -331,7 +343,7 @@ struct DiscoverView: View {
         if let message = mode == .search ? searchErrorMessage : errorMessage {
             VStack(alignment: .leading, spacing: 8) {
                 Label(message, systemImage: "wifi.exclamationmark")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 Button("Retry") {
                     if mode == .search { scheduleSearch(search) }
                     else { Task { await loadChart(); await loadTopEpisodes() } }
@@ -365,7 +377,7 @@ struct DiscoverView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(item.rank)")
                         .font(.system(size: Metrics.metaSize, weight: .bold).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                     Text(item.show.title)
                         .font(.footnote.weight(.medium))
                         .lineLimit(2)
@@ -373,7 +385,7 @@ struct DiscoverView: View {
                     Text(item.show.author)
                         .font(.system(size: UIScale.pt(12)))
                         .lineLimit(1)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
@@ -454,7 +466,7 @@ struct DiscoverView: View {
                         Text(subscribed.contains(show.feedURL) ? "Following" : show.author)
                             .font(.system(size: UIScale.pt(12)))
                             .lineLimit(1)
-                            .foregroundStyle(subscribed.contains(show.feedURL) ? .green : .secondary)
+                            .foregroundStyle(subscribed.contains(show.feedURL) ? .green : Color.quietLabel)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
@@ -479,7 +491,7 @@ struct DiscoverView: View {
                     Text(show.author)
                         .font(.system(size: UIScale.pt(12)))
                         .lineLimit(1)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
@@ -518,7 +530,7 @@ struct DiscoverView: View {
         if !recommendations.isEmpty {
             SectionHeader(title: "For You") {
                 if let note = recommendationNote {
-                    Text(note).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    Text(note).font(.footnote).foregroundStyle(.quiet).lineLimit(1)
                 }
             }
             NavigationShelf(items: recommendations, artwork: { $0.show.artworkURL },
@@ -535,7 +547,7 @@ struct DiscoverView: View {
                     } else if !suggestion.becauseOf.isEmpty {
                         Text("Because you like \(suggestion.becauseOf)")
                             .font(.system(size: UIScale.pt(12)))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .lineLimit(2)
                     }
                 }
@@ -571,7 +583,7 @@ struct DiscoverView: View {
         if !mine.isEmpty {
             SectionHeader("In Your Library")
             ForEach(mine) { podcast in
-                Button { route = .library(podcast) } label: {
+                Button { route = .library(ShowRoute(podcast)) } label: {
                     ShowRow(podcast: podcast).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -590,7 +602,7 @@ struct DiscoverView: View {
                     Text(show.author)
                         .font(.system(size: UIScale.pt(12)))
                         .lineLimit(1)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
@@ -668,7 +680,7 @@ struct DiscoverView: View {
                     Text(subscribed.contains(show.feedURL) ? "Following" : show.author)
                         .font(.system(size: UIScale.pt(12)))
                         .lineLimit(1)
-                        .foregroundStyle(subscribed.contains(show.feedURL) ? .green : .secondary)
+                        .foregroundStyle(subscribed.contains(show.feedURL) ? .green : Color.quietLabel)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
@@ -736,20 +748,14 @@ struct DiscoverView: View {
             try? await Task.sleep(for: .milliseconds(320))
             guard !Task.isCancelled else { return }
             // Your own library first — it answers instantly and offline.
-            var mineDescriptor = FetchDescriptor<Episode>(
-                predicate: #Predicate { !$0.isArchived && $0.title.localizedStandardContains(term) },
-                sortBy: [SortDescriptor(\.publishedAt, order: .reverse)])
-            mineDescriptor.fetchLimit = 8
-            myEpisodes = (try? context.fetch(mineDescriptor)) ?? []
+            // Pass 93: every title is compared, thousands of them, so off the main thread; only the few found are read here.
+            let found = await LibrarySearch.episodes(term, container: context.container)
+            guard !Task.isCancelled else { return }
+            myEpisodes = LibrarySearch.read(found.titled, in: context)
             // Episodes that name this person as a host or guest. Many feeds
             // don't tag people, so titles are searched too ("… feat. Sam
             // Tallent") — and those already show under Your Episodes.
-            var peopleDescriptor = FetchDescriptor<Episode>(
-                predicate: #Predicate { $0.people.localizedStandardContains(term) },
-                sortBy: [SortDescriptor(\.publishedAt, order: .reverse)])
-            peopleDescriptor.fetchLimit = 12
-            let mineIDs = Set(myEpisodes.map(\.guid))
-            episodesWithPerson = ((try? context.fetch(peopleDescriptor)) ?? []).filter { !mineIDs.contains($0.guid) }
+            episodesWithPerson = LibrarySearch.read(found.naming, in: context)
             async let said = LibraryIndexStatus.shared.searchTranscripts(term)
             async let shows: Void = showSearch.load { try await PodcastSearch.search(term, limit: 30) }
             async let episodes: Void = episodeSearch.load { try await DiscoverService.searchEpisodes(term, limit: 25) }
@@ -789,6 +795,8 @@ struct DiscoverView: View {
         list.insert(term, at: 0)
         recentRaw = list.prefix(8).joined(separator: "\n")
     }
+
+    private func forget(_ term: String) { recentRaw = recent.filter { $0 != term }.joined(separator: "\n") }
 
     private func loadChart() async {
         do {
@@ -908,7 +916,9 @@ enum DiscoverRoute: Hashable {
     /// "See All" on the Top Episodes shelf — distinct from `chart`, which is
     /// the shows chart.
     case episodeChart([DiscoverService.ChartEpisode])
-    case library(Podcast)
+    /// By id, as the other show links go: the model itself here stopped the build whenever the compiler read this file
+    /// before `Podcast`'s macro (Pass 93).
+    case library(ShowRoute)
     /// See All under a search's Shows and Episodes.
     case searchShows([PodcastSearchResult])
     case searchEpisodes([DiscoverService.EpisodeResult])
@@ -996,7 +1006,7 @@ struct TopResultRow: View {
                     .multilineTextAlignment(.leading)
                 Text(subtitle)
                     .font(.system(size: Metrics.metaSize))
-                    .foregroundStyle(isSubscribed ? .green : .secondary)
+                    .foregroundStyle(isSubscribed ? .green : Color.quietLabel)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -1058,7 +1068,7 @@ struct ChartEpisodeRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(rank) · \(episode.showName)")
                     .font(.system(size: Metrics.metaSize, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(1)
                 Text(episode.title)
                     .font(.system(size: Metrics.subtitleSize, weight: .semibold))
@@ -1088,7 +1098,7 @@ struct EpisodeResultRow: View {
                     }
                 }
                 .font(.system(size: Metrics.metaSize, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 Text(episode.title)
                     .font(.system(size: Metrics.subtitleSize, weight: .semibold))
                     .foregroundStyle(.primary)
@@ -1096,7 +1106,7 @@ struct EpisodeResultRow: View {
                     .multilineTextAlignment(.leading)
                 Text(episode.showTitle)
                     .font(.system(size: Metrics.metaSize))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -1192,7 +1202,7 @@ struct CategoryView: View {
                                     .frame(maxWidth: .infinity)
                                 Text("\(index + 1)")
                                     .font(.system(size: Metrics.metaSize, weight: .bold).monospacedDigit())
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.quiet)
                                 Text(show.title)
                                     .font(.footnote.weight(.semibold))
                                     .lineLimit(2)
@@ -1200,7 +1210,7 @@ struct CategoryView: View {
                                 Text(show.author)
                                     .font(.system(size: UIScale.pt(12)))
                                     .lineLimit(1)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.quiet)
                             }
                             .multilineTextAlignment(.leading)
                         }
@@ -1212,7 +1222,7 @@ struct CategoryView: View {
                 if let failure = catalog.failure {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Showing the previous chart. \(failure)", systemImage: "wifi.exclamationmark")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                         Button("Retry") { Task { await load() } }
                             .accessibilityIdentifier("category.retry")
                     }
@@ -1254,7 +1264,7 @@ struct ChartListView: View {
                         if ranked {
                             Text("\(index + 1)")
                                 .font(.callout.monospacedDigit().weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.quiet)
                                 .frame(width: 26, alignment: .trailing)
                         }
                         SearchResultRow(show: show, isSubscribed: subscribed.contains(show.feedURL))
@@ -1378,12 +1388,12 @@ struct ShowPreviewView: View {
             if let feed {
                 if let failed {
                     Label(failed, systemImage: "exclamationmark.circle")
-                        .font(.callout).foregroundStyle(.secondary).contentRow()
+                        .font(.callout).foregroundStyle(.quiet).contentRow()
                 }
                 SectionHeader(title: "Episodes") {
                     Text("\(feed.items.count)")
                         .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 ForEach(uniqueItems(feed.items), id: \.audioURL) { item in
                     Button { previewEpisode = route(for: item) } label: {
@@ -1451,11 +1461,11 @@ struct ShowPreviewView: View {
                 if !author.isEmpty {
                     Text(author)
                         .font(.system(size: Metrics.bodySize))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .lineLimit(1)
                 }
                 if let genre = seed.genre {
-                    Text(genre).font(.footnote).foregroundStyle(.secondary)
+                    Text(genre).font(.footnote).foregroundStyle(.quiet)
                 }
             }
 
@@ -1465,7 +1475,7 @@ struct ShowPreviewView: View {
                 let plain = HTMLText.strip(summary)
                 Text(plain)
                     .font(.system(size: Metrics.subtitleSize))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(summaryExpanded ? nil : 3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -1563,7 +1573,7 @@ private struct PreviewEpisodeRow: View {
                 }
             }
             .font(.system(size: Metrics.metaSize, weight: .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             Text(item.title)
                 .font(.system(size: Metrics.bodySize, weight: .semibold))
                 .lineLimit(2)
@@ -1571,7 +1581,7 @@ private struct PreviewEpisodeRow: View {
             if !plain.isEmpty {
                 Text(plain)
                     .font(.system(size: Metrics.subtitleSize))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(2)
             }
         }
@@ -1589,11 +1599,11 @@ struct TranscriptHitRow: View {
         HStack(alignment: .top, spacing: 12) {
             Artwork(url: hit.artwork, size: UIScale.pt(56))
             VStack(alignment: .leading, spacing: 3) {
-                Text(hit.show).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                Text(hit.show).font(.footnote).foregroundStyle(.quiet).lineLimit(1)
                 Text(hit.title).font(.subheadline.weight(.semibold)).lineLimit(2)
                 Text(highlighted)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(3)
                 Label("Play from \(formatDuration(hit.at))", systemImage: "play.fill")
                     .font(.caption.weight(.semibold))

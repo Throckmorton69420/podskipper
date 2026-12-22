@@ -19,7 +19,9 @@ import Observation
 @Observable
 final class VideoSync {
 
-    let player: AVPlayer = {
+    /// Made when there is a picture to show (Pass 93; see `VideoEngine.player`).
+    var player: AVPlayer {
+        if let made { return made }
         let player = AVPlayer()
         player.isMuted = true
         player.allowsExternalPlayback = false
@@ -30,8 +32,10 @@ final class VideoSync {
         // sound, so a brief freeze is corrected by the next check; a blank
         // wait of several seconds is what people noticed.
         player.automaticallyWaitsToMinimizeStalling = false
+        made = player
         return player
-    }()
+    }
+    @ObservationIgnored private var made: AVPlayer?
 
     /// The source currently loaded, if any.
     private(set) var sourceURL: URL?
@@ -206,8 +210,8 @@ final class VideoSync {
         attachedAt = nil
         loadSeconds = nil
         statusObservation?.invalidate(); statusObservation = nil
-        player.pause()
-        player.replaceCurrentItem(with: nil)
+        made?.pause()
+        made?.replaceCurrentItem(with: nil)
         sourceURL = nil
         isReady = false
         lastRateWeSet = 0
@@ -285,11 +289,11 @@ final class VideoSync {
             }
         } else {
             loop?.cancel(); loop = nil
-            player.pause()
+            made?.pause()
             lastRateWeSet = 0
             askedAt = nil
             reportWatching()
-            player.currentItem?.preferredForwardBufferDuration = sourceURL?.isFileURL == true ? 0 : Self.hiddenBuffer
+            made?.currentItem?.preferredForwardBufferDuration = sourceURL?.isFileURL == true ? 0 : Self.hiddenBuffer
             startWarming()
         }
     }

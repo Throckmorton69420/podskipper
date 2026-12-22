@@ -190,10 +190,14 @@ final class ResponsivenessLabUITests: XCTestCase {
         flick()
         Self.openShows(app); sleep(1); flick()
         let show = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Large 0")).firstMatch
-        for _ in 0..<15 where !(show.exists && show.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(show.exists, "the longest show")
+        // 75 shows, two across: where it sits depends on what was updated last.
+        for _ in 0..<40 where !(show.exists && show.isHittable) { app.swipeUp() }
+        guard show.exists else { return XCTFail("the longest show was not reached") }
         show.tap(); sleep(1); flick()
-        app.tabBars.buttons["Home"].firstMatch.tap(); sleep(1)
+        // Scrolling down shrinks the bar to one button, and it can stay that way at the top: a tap opens it.
+        let home = app.tabBars.buttons["Home"].firstMatch
+        if !(home.exists && home.isHittable) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.94)).tap(); sleep(1) }
+        home.tap(); sleep(1)
         let next = app.descendants(matching: .any)["home.upNext"].firstMatch
         for _ in 0..<12 where !(next.exists && next.isHittable) { app.swipeUp(velocity: .slow) }
         if next.exists { next.tap(); sleep(1); flick() }

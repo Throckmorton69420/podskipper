@@ -332,13 +332,15 @@ struct CPUBudget: Sendable, Equatable {
 /// charger required — the only kind iOS lifts its CPU limit for (WWDC19 707).
 enum OvernightWindow {
     private static let key = "overnight.requestNeedsPower"
-    nonisolated(unsafe) private static var running = false
+    private static let runningValue = LockedValue<Bool>(false)
+    private static var running: Bool { get { runningValue.value } set { runningValue.value = newValue } }
 
     static func noteRequest(needsPower: Bool) { UserDefaults.standard.set(needsPower, forKey: key) }
     /// Pass 93: whether *this* window waited for a charger, noted as it opens. The next request is made while the
     /// window is still open and used to change the answer: a window on battery then read flat out against iOS's
     /// background CPU limit, and an overnight one lost its full speed when a job asked for another.
-    nonisolated(unsafe) private(set) static var waitedForPower = false
+    private static let waitedForPowerValue = LockedValue<Bool>(false)
+    private(set) static var waitedForPower: Bool { get { waitedForPowerValue.value } set { waitedForPowerValue.value = newValue } }
     static func began() { waitedForPower = UserDefaults.standard.bool(forKey: key); running = true }
     static func ended() { running = false }
 

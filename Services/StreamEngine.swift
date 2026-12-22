@@ -17,12 +17,17 @@ import AVFoundation
 /// seeking, so it works the same as always.
 final class StreamEngine: NSObject, PlaybackEngine {
 
-    private let player: AVPlayer = {
-        let player = AVPlayer()
+    /// Made when something first streams (Pass 93; see `VideoEngine.player`).
+    private var player: AVPlayer {
+        if let made { return made }
+        let new = AVPlayer()
         // Sound only: nothing here is ever shown.
-        player.allowsExternalPlayback = false
-        return player
-    }()
+        new.allowsExternalPlayback = false
+        new.volume = gain * listenerVolume
+        made = new
+        return new
+    }
+    private var made: AVPlayer?
 
     var onFinished: (() -> Void)?
     var onDurationResolved: ((Double) -> Void)?
@@ -125,6 +130,7 @@ final class StreamEngine: NSObject, PlaybackEngine {
 
     /// For diagnostics: AVPlayer's own view of whether it is playing.
     var stateDescription: String {
+        guard let player = made else { return "AVPlayer not made yet" }
         let status = switch player.timeControlStatus {
         case .paused: "paused"
         case .playing: "playing"
@@ -156,8 +162,8 @@ final class StreamEngine: NSObject, PlaybackEngine {
 
     func stop() {
         attachmentID = UUID()
-        player.pause()
-        player.replaceCurrentItem(with: nil)
+        made?.pause()
+        made?.replaceCurrentItem(with: nil)
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
         statusObservation?.invalidate()
@@ -178,14 +184,14 @@ final class StreamEngine: NSObject, PlaybackEngine {
     /// as a plain gain, as video does.
     func apply(settings: AppSettings, sound: SoundSettings) {
         gain = max(0.1, min(2, Float(pow(10, sound.normalizationDB / 20))))
-        player.volume = gain * listenerVolume
+        made?.volume = gain * listenerVolume
     }
 
     private var gain: Float = 1
     private var listenerVolume: Float = 1
     func setListenerVolume(_ volume: Float) {
         listenerVolume = max(0, min(1, volume))
-        player.volume = gain * listenerVolume
+        made?.volume = gain * listenerVolume
     }
 
     private func seek(to seconds: Double) {

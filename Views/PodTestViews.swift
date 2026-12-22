@@ -12,7 +12,7 @@ struct PodTestSection: View {
     var body: some View {
         SectionHeader("The PodSkipper Test")
         Text("Every ad finder reads your \(runner.pack?.episodes.count ?? 0) test episodes, the ones checked by hand that the Reader never learned from, using the transcripts already on your \(Diagnostics.deviceName). The cuts you listen with don’t change. Each finder is scored beside the Reader on the same episodes: 100 means every ad, plug, intro and outro skipped and none of the show cut; 0 means no better than skipping nothing.")
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(.subheadline).foregroundStyle(.quiet)
             .fixedSize(horizontal: false, vertical: true)
             .contentRow()
         if runner.isRunning {
@@ -42,7 +42,7 @@ struct PodTestSection: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Last run: " + PodTestRunPage.headline(run)).font(.subheadline)
                     if let reasons = PodTestRunPage.skipSummary(run) {
-                        Text(reasons).font(.footnote).foregroundStyle(.secondary)
+                        Text(reasons).font(.footnote).foregroundStyle(.quiet)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -75,10 +75,10 @@ struct PodTestSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(plan.name).font(.subheadline.weight(.semibold))
                     if let why = plan.unavailable {
-                        Text(why).font(.footnote).foregroundStyle(.secondary)
+                        Text(why).font(.footnote).foregroundStyle(.quiet)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if plan.kind == .reader {
-                        Text("Always reads: every finder is compared with it.").font(.footnote).foregroundStyle(.secondary)
+                        Text("Always reads: every finder is compared with it.").font(.footnote).foregroundStyle(.quiet)
                     } else if let target = runner.addTarget, !target.engines.contains(where: { $0.engine == plan.engine }),
                               runner.isIncluded(plan) {
                         // Pass 64: a model downloaded after the run began.
@@ -170,14 +170,14 @@ struct PodTestSection: View {
             let unfinished = runner.unfinished
             if let unfinished {
                 Text("The last run stopped after \(unfinished.doneReads) of \(unfinished.reads.count) reads. Resume carries on where it stopped (with any model switched on since); Keep Earlier Results sets it aside; Start Over begins again.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // Full width, one per row: every title whole at any text size
             // (two columns cut "Keep Earlier Results" short on an iPhone).
             VStack(spacing: 10) { ForEach(choices(unfinished: unfinished)) { choiceButton($0) } }
             Text("A model can take several minutes per episode. Keep PodSkipper open: the screen stays on, and if you leave, the test pauses and carries on when you’re back.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .contentRow(top: 10, bottom: 12)
@@ -232,7 +232,7 @@ struct PodTestRunPanel: View {
                                  + (runner.stepSince.map { " · this step " + PodTestRunPanel.clock(context.date.timeIntervalSince($0)) } ?? ""))
                         }
                     }
-                    .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(.quiet)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -266,7 +266,7 @@ struct PodTestResults: View {
             PodTestRunPage(run: run, pack: pack)
         } label: {
             VStack(alignment: .leading, spacing: 8) {
-                Text(PodTestRunPage.headline(run)).font(.footnote).foregroundStyle(.secondary)
+                Text(PodTestRunPage.headline(run)).font(.footnote).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                 // Pass 64 (his 13 Nov request): the model alone first — a
                 // model that finds nothing scores nothing — then with
@@ -283,19 +283,19 @@ struct PodTestResults: View {
                         GridRow {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(engine.name).font(.footnote)
-                                Text(PodTestRunPage.episodesLine(run, engine, pack: pack)).font(.caption).foregroundStyle(.secondary)
+                                Text(PodTestRunPage.episodesLine(run, engine, pack: pack)).font(.caption).foregroundStyle(.quiet)
                             }
                             Text(PodTestRunPage.aloneScore(run, engine, pack: pack)).font(.footnote.monospacedDigit().weight(.semibold))
                             Text(engine.kind == .reader || engine.kind == .apple ? "" : PodTestRunPage.score(run, engine, pack: pack))
                                 .font(.footnote.monospacedDigit())
                             Text(engine.kind == .reader ? "" : PodTestRunPage.readerScore(run, engine, pack: pack))
-                                .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                                .font(.footnote.monospacedDigit()).foregroundStyle(.quiet)
                         }
                         .accessibilityElement(children: .combine)
                     }
                 }
                 Text("Alone: the finder’s own cuts. Checked: after PodSkipper’s check, which keeps the Reader’s sure cuts and drops a model’s cuts that nothing backs. A model reads from earlier runs show – under Alone.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -320,7 +320,7 @@ struct PodTestRunPage: View {
                     ForEach(run.skipped, id: \.guid) { skip in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(title(skip.guid)).font(.subheadline)
-                            Text(skip.reason).font(.footnote).foregroundStyle(.secondary)
+                            Text(skip.reason).font(.footnote).foregroundStyle(.quiet)
                         }
                     }
                 }
@@ -352,10 +352,10 @@ struct PodTestRunPage: View {
             } else if own.episodes > 0 {
                 summaryRows(own, against: nil)
             } else {
-                Text("No episode read yet.").foregroundStyle(.secondary)
+                Text("No episode read yet.").foregroundStyle(.quiet)
             }
             if let identity = engine.modelIdentity {
-                Text(identity).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                Text(identity).font(.footnote).foregroundStyle(.quiet).textSelection(.enabled)
             }
             ForEach(engine.reads.filter { read in read.outcome != .skipped || !run.skipped.contains { $0.guid == read.guid } },
                     id: \.guid) { read in

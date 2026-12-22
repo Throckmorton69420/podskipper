@@ -88,7 +88,7 @@ struct PublishView: View {
     private func summaryStat(value: Int, label: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text("\(value)").font(.title3.bold().monospacedDigit()).foregroundStyle(tint)
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(label).font(.footnote).foregroundStyle(.quiet)
         }
     }
 
@@ -247,7 +247,7 @@ struct PublishShowView: View {
             } trailing: {
                 Text("\(episodes.count)")
                     .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .feel(.selection, trigger: filter)
             .feel(.selection, trigger: sort)
@@ -298,7 +298,7 @@ struct PublishShowView: View {
                     .foregroundStyle(.green)
                 Text(feedCounts)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
 
             if let feed = podcast.publishedFeedURL {
@@ -306,7 +306,7 @@ struct PublishShowView: View {
             } else {
                 Text("Publish one episode and this show gets a single private link. Add it to Apple Podcasts once — everything you publish afterwards appears there by itself.")
                     .font(.system(size: Metrics.subtitleSize))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -332,7 +332,7 @@ struct PublishShowView: View {
                 .font(.subheadline.weight(.medium))
             Spacer()
             Text("\(episodes.count) episode\(episodes.count == 1 ? "" : "s")")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
         }
         .plainRow(top: 0, bottom: 6)
     }
@@ -340,7 +340,7 @@ struct PublishShowView: View {
     @ViewBuilder
     private var messageLine: some View {
         if let message {
-            Text(message).font(.footnote).foregroundStyle(.secondary).contentRow()
+            Text(message).font(.footnote).foregroundStyle(.quiet).contentRow()
         }
         // The queue can finish — or fail — between two looks at the screen,
         // and with nothing running the banner is gone. This keeps what
@@ -548,7 +548,7 @@ struct EpisodeSelectRow: View {
                         if episode.duration > 0 { Text("· \(Int(episode.duration / 60))m") }
                     }
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
 
                     HStack(spacing: 6) {
                         statusPill
@@ -656,7 +656,7 @@ struct FeedLinkCard: View {
                 }
             }
             .font(.footnote)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.quiet)
             .fixedSize(horizontal: false, vertical: true)
         }
         .contentCard(cornerRadius: Metrics.cardCorner)

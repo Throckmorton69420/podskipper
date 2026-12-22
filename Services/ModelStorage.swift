@@ -79,7 +79,7 @@ enum ModelStorage {
             var label: String {
                 switch self {
                 case .coreAIStore: "Core AI's working store"
-                case .compiledModels: "Compiled model copies"
+                case .compiledModels: "Compiled Model Copies"
                 case .modelCompileScratch: "Compiler working files"
                 case .interruptedDownload: "Interrupted downloads"
                 case .backupStaging: "Backup work files"

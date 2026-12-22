@@ -42,7 +42,7 @@ struct OnboardingView: View {
                             .multilineTextAlignment(.center)
                         Text(pages[index].body)
                             .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 34)
                         Spacer()
@@ -85,7 +85,7 @@ struct OnboardingView: View {
                 }
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .padding(.bottom, 18)
         }
         .background(Theme.background.ignoresSafeArea())

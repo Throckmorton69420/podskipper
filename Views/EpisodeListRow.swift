@@ -129,7 +129,7 @@ struct EpisodeRowStatusLine: View {
 
     private var color: Color {
         switch status.tone {
-        case .plain: .secondary
+        case .plain: .quietLabel
         case .working: Theme.accentWarm
         case .warning: .orange
         case .done: .green

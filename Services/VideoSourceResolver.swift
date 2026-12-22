@@ -33,6 +33,8 @@ enum VideoSourceResolver {
     @MainActor
     @discardableResult
     static func resolve(_ episode: Episode, force: Bool = false) async -> Bool {
+        // Each wait below can be long enough for its show to be unfollowed; a removed episode is not read or written (Pass 93).
+        guard !episode.wasRemoved else { return false }
         if let feed = episode.videoURL {
             episode.videoSourceRaw = (feed.lowercased().contains(".m3u8") ? Source.rssHLS : .rssFile).rawValue
             return true
@@ -49,9 +51,12 @@ enum VideoSourceResolver {
         // subscribers — so the video is read from there first, and the old
         // search of the page's text for a stream address is the fallback.
         let page = await applePage(for: episode)
+        guard !episode.wasRemoved else { return false }
         var outcome = Outcome.none
         for candidate in page.map(videoCandidates) ?? [] {
-            switch await check(candidate.url, audio: duration) {
+            let answer = await check(candidate.url, audio: duration)
+            guard !episode.wasRemoved else { return false }
+            switch answer {
             case .usable:
                 episode.publicVideoURL = candidate.url.absoluteString
                 episode.videoSourceRaw = Source.publicHLS.rawValue
@@ -71,6 +76,7 @@ enum VideoSourceResolver {
         }
         if let show = episode.podcast, !show.youtubeChannel.isEmpty {
             let videos = await YouTubeLink.recentVideos(channelID: show.youtubeChannel)
+            guard !episode.wasRemoved else { return false }
             if let match = YouTubeLink.match(episodeTitle: episode.title, episodeNumber: episode.episodeNumber,
                                              isBonus: episode.isBonus, showTitle: show.title,
                                              published: episode.publishedAt, duration: episode.duration,
@@ -116,7 +122,7 @@ enum VideoSourceResolver {
     /// The page carries its data as JSON inside the HTML, with slashes
     /// escaped. Two kinds of stream appear: one on Apple's own domain, which
     /// is Apple's and is never touched, and sometimes one on the show's host.
-    static func applePageStream(for episode: Episode) async -> URL? {
+    @MainActor static func applePageStream(for episode: Episode) async -> URL? {
         guard let page = await applePage(for: episode) else { return nil }
         return videoCandidates(page).first?.url
     }
@@ -142,8 +148,13 @@ enum VideoSourceResolver {
         var isFree: Bool { price != "PSUB" && !needsToken }
     }
 
-    static func applePage(for episode: Episode) async -> ApplePage? {
+    @MainActor static func applePage(for episode: Episode) async -> ApplePage? {
         guard let page = await EpisodeLink.apple(for: episode, at: 0) else { return nil }
+        return await applePage(at: page)
+    }
+
+    /// Reads the page off the main thread: it is about two megabytes.
+    private nonisolated static func applePage(at page: URL) async -> ApplePage? {
         var request = URLRequest(url: page)
         request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
                          forHTTPHeaderField: "User-Agent")

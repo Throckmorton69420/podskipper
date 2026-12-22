@@ -42,23 +42,23 @@ struct TidyUpView: View {
                     Section { ResultNoteRow(note: result) }
                 } else if let report {
                     Section {
-                        LabeledContent("Can be removed", value: formattedBytes(total))
+                        LabeledContent("Can Be Removed", value: formattedBytes(total))
                         FreeSpaceRow(free: report.freeBytes)
                     } footer: {
                         Text("Nothing here is a model, a transcript, the episode that's playing, or anything being worked on.")
                     }
                     Section {
                         Toggle(isOn: $includeEpisodes) {
-                            LabeledContent("Downloads your rules remove", value: formattedBytes(episodes.reduce(0) { $0 + $1.bytes }))
+                            LabeledContent("Downloads Your Rules Remove", value: formattedBytes(episodes.reduce(0) { $0 + $1.bytes }))
                         }
                         .disabled(episodes.isEmpty)
                         ForEach(episodes.prefix(12)) { line in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(line.title).font(.subheadline).lineLimit(1)
-                                Text("\(formattedBytes(line.bytes)) · \(line.reason)").font(.caption).foregroundStyle(.secondary)
+                                Text("\(formattedBytes(line.bytes)) · \(line.reason)").font(.caption).foregroundStyle(.quiet)
                             }
                         }
-                        if episodes.count > 12 { Text("and \(episodes.count - 12) more").font(.caption).foregroundStyle(.secondary) }
+                        if episodes.count > 12 { Text("and \(episodes.count - 12) more").font(.caption).foregroundStyle(.quiet) }
                     } footer: {
                         Text(episodes.isEmpty ? "Nothing is past “Delete Played After” or over “Keep at Most”."
                              : "Played downloads past “Delete Played After”, or the oldest played ones over “Keep at Most”. Transcripts and ads found stay.")
@@ -66,7 +66,7 @@ struct TidyUpView: View {
                     if report.partialBytes > 0 {
                         Section {
                             Toggle(isOn: $includePartials) {
-                                LabeledContent("Stopped model downloads", value: formattedBytes(report.partialBytes))
+                                LabeledContent("Stopped Model Downloads", value: formattedBytes(report.partialBytes))
                             }
                         }
                     }
@@ -80,13 +80,13 @@ struct TidyUpView: View {
                                 }
                             }
                         } header: {
-                            Text("Temporary files")
+                            Text("Temporary Files")
                         } footer: {
                             Text("Files in use, written in the last 15 minutes, or not identified are never included. Temporary Files in Models and Caches lists every file.")
                         }
                     }
                 } else {
-                    Section { HStack { ProgressView(); Text("Looking for what can go…").foregroundStyle(.secondary) } }
+                    Section { HStack { ProgressView(); Text("Looking for what can go…").foregroundStyle(.quiet) } }
                 }
             }
             .navigationTitle("Tidy Up")

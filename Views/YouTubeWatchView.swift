@@ -98,7 +98,7 @@ struct YouTubeWatchView: View {
                         .font(.headline)
                     Text("Playing in YouTube's own player, from the show's channel. YouTube's ads play here and PodSkipper can't skip them; Smart Speed and the other audio settings don't apply. Close to go back to the ad-free audio at the same moment.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 20)
@@ -157,7 +157,7 @@ struct YouTubeWatchView: View {
             }
             Text("Opening it elsewhere pauses PodSkipper where the video had got to.")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.quiet)
         }
     }
 

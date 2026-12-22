@@ -42,7 +42,7 @@ struct ReaderLearningView: View {
                     LabeledContent("Last Learned", value: trained.formatted(date: .abbreviated, time: .shortened))
                 }
                 if !status.lastDecision.isEmpty {
-                    Text(status.lastDecision).font(.subheadline).foregroundStyle(.secondary)
+                    Text(status.lastDecision).font(.subheadline).foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("readerLearning.decision")
                 }
@@ -54,7 +54,7 @@ struct ReaderLearningView: View {
                 if busy {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text(monitor.activity.line ?? "Learning…").font(.subheadline).foregroundStyle(.secondary)
+                        Text(monitor.activity.line ?? "Learning…").font(.subheadline).foregroundStyle(.quiet)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("readerLearning.activity")
@@ -76,9 +76,9 @@ struct ReaderLearningView: View {
                             Text(item.title.isEmpty ? item.show : item.title)
                                 .font(.subheadline.weight(.semibold)).lineLimit(2)
                             Text(item.teacher.prefix(1).uppercased() + item.teacher.dropFirst())
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.footnote).foregroundStyle(.quiet)
                             Text(Self.counts(item.sentences))
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.footnote).foregroundStyle(.quiet)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -89,12 +89,12 @@ struct ReaderLearningView: View {
                 }
             }
             if let setAside = status.setAside {
-                Section { Text(setAside).font(.footnote).foregroundStyle(.secondary) }
+                Section { Text(setAside).font(.footnote).foregroundStyle(.quiet) }
             }
             if !status.history.isEmpty {
                 Section("Recent Changes") {
                     ForEach(status.history, id: \.self) { line in
-                        Text(line).font(.subheadline).foregroundStyle(.secondary)
+                        Text(line).font(.subheadline).foregroundStyle(.quiet)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

@@ -22,7 +22,7 @@ struct ModelComparisonView: View {
     var body: some View {
         List {
             Text("\(BenchSample.basic.title) is \(BenchSample.basic.purpose) \(BenchSample.hard.title) is \(BenchSample.hard.purpose) Each result shows ads cut, show kept and a score; a model shows its own answer and the answer after PodSkipper’s check. Both are made up: the PodSkipper Test measures finders on your own episodes.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
             PodTestSection()
             ModelScoreboard()
@@ -79,8 +79,8 @@ struct ModelComparisonView: View {
             BottomClearance()
         }
         .listStyle(.plain)
-        .navigationTitle("Compare models")
-        .watchName("Compare models")
+        .navigationTitle("Compare Models")
+        .watchName("Compare Models")
         .navigationBarTitleDisplayMode(.inline)
         .amoledScreen()
         .task { coreAI.load(); store.refreshState() }
@@ -100,7 +100,7 @@ struct ModelComparisonView: View {
                 Text("Core AI is still preparing \(job.name) · " + CoreAIPreparation.clock(context.date.timeIntervalSince(job.started)))
                     .font(.subheadline.weight(.semibold))
                 Text("You stopped the test, but this \(Diagnostics.deviceName) can’t interrupt this step. It finishes by itself and is kept for next time; other tests wait for it. Closing PodSkipper ends it now, and it starts over next time.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Close PodSkipper Now", role: .destructive) {
                     riskyCoreAI = Confirmation(title: "Close PodSkipper?",
@@ -130,7 +130,7 @@ struct ModelComparisonView: View {
                 Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
                 Spacer(minLength: 0)
                 Image(systemName: open.wrappedValue ? "chevron.down" : "chevron.right")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.quiet)
                     .accessibilityHidden(true)
             }
             .frame(minHeight: 44)
@@ -151,7 +151,7 @@ struct ModelComparisonView: View {
                 Text(name).font(.body.weight(.semibold))
                     .accessibilityIdentifier("model.engine." + engine.rawValue)
             }
-            Text(engine.explanation).font(.subheadline).foregroundStyle(.secondary)
+            Text(engine.explanation).font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
             BenchModelTests(engineID: engineID, title: name, unavailable: readiness(engine),
                             identifierStem: engine.rawValue, showsRunning: runsInSection(engine)) { sample in run(engine, sample: sample) }
@@ -260,7 +260,7 @@ struct BenchModelTests: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("model.requestError." + engineID)
             } else if let unavailable {
-                Text(unavailable).font(.subheadline).foregroundStyle(.secondary)
+                Text(unavailable).font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(BenchSample.allCases, id: \.self) { sample in
@@ -286,7 +286,7 @@ struct BenchLatestLine: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(result.error != nil ? Color.orange : (result.rawScore ?? result.score ?? 0) >= 0.8 ? Color.green : Color.primary)
             if !parts.detail.isEmpty {
-                Text(parts.detail).font(.footnote).foregroundStyle(.secondary)
+                Text(parts.detail).font(.footnote).foregroundStyle(.quiet)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -362,7 +362,7 @@ struct FoldRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.quiet)
                     .rotationEffect(.degrees(open ? 90 : 0))
                     .accessibilityHidden(true)
             }
@@ -423,10 +423,10 @@ struct BenchRunPanel: View {
                             .foregroundStyle(state == .cooling ? Color.orange : Color.primary)
                             .accessibilityIdentifier("model.runState")
                         Text(bench.waiting ? bench.step : (state == .cooling ? "No model work is done while it waits." : bench.step))
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(.quiet)
                             .fixedSize(horizontal: false, vertical: true)
                         if let stage = bench.stageDetail(now: context.date) {
-                            Text(stage).font(.subheadline).foregroundStyle(.secondary)
+                            Text(stage).font(.subheadline).foregroundStyle(.quiet)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         PlainBar(value: shown)
@@ -436,9 +436,9 @@ struct BenchRunPanel: View {
                                 Text("Elapsed " + Duration.seconds(max(0, context.date.timeIntervalSince(started))).formatted(.time(pattern: .minuteSecond)))
                             }
                         }
-                        .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.subheadline.monospacedDigit()).foregroundStyle(.quiet)
                         if let left = bench.timeLeftText(now: context.date) {
-                            Text(left).font(.subheadline).foregroundStyle(.secondary)
+                            Text(left).font(.subheadline).foregroundStyle(.quiet)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("model.timeLeft")
                         }
@@ -523,14 +523,14 @@ struct BenchmarkResultView: View {
                         .font(.subheadline.weight(.semibold))
                     if let q = result.rawQuality { Text(q.summary) }
                     Text("With PodSkipper’s check: \(Int((score * 100).rounded()))%" + (result.quality.map { " · " + $0.summary } ?? ""))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 } else {
                     Text("Score \(Int((score * 100).rounded()))%").foregroundStyle(score >= 0.8 ? .green : .orange)
                     if let quality = result.quality { Text(quality.summary) }
                 }
                 if let share = result.shareRead, share < 0.995 {
                     Text("Shown \(Int((share * 100).rounded()))% of the lines: the stretches Find Ads would show it.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 if let checks = result.checks { Text(checks.summary) }
                 Text(result.found.isEmpty ? "No cuts found" : result.found.map { found in
@@ -539,9 +539,9 @@ struct BenchmarkResultView: View {
                     return (JudgeLabel(rawValue: String(bits[0]))?.plainName ?? String(bits[0])) + " · lines " + bits[1]
                 }.joined(separator: "\n"))
             }
-            Text(measurements).foregroundStyle(.secondary).monospacedDigit()
+            Text(measurements).foregroundStyle(.quiet).monospacedDigit()
             if !result.isComparable {
-                Text("From an earlier version of the test, so it isn’t ranked.").foregroundStyle(.secondary)
+                Text("From an earlier version of the test, so it isn’t ranked.").foregroundStyle(.quiet)
             }
         }
         .font(.subheadline)
@@ -558,7 +558,7 @@ struct BenchmarkResultView: View {
                     Text(identity).textSelection(.enabled)
                     Text("Sample version \(result.sampleVersion) · Cutting policy \(result.policyVersion)")
                 }
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 24)
                 .contentRow()
@@ -569,7 +569,7 @@ struct BenchmarkResultView: View {
                     identifier: "model.run.excerpt." + id).padding(.leading, 12)
             if disclosure.isOpen("excerpt." + id) {
                 Text(result.answerStart).textSelection(.enabled)
-                    .font(.subheadline.monospaced()).foregroundStyle(.secondary)
+                    .font(.subheadline.monospaced()).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 24)
                     .contentRow()
@@ -615,7 +615,7 @@ struct ModelScoreboard: View {
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
-                    .font(.headline.weight(.semibold)).foregroundStyle(.secondary)
+                    .font(.headline.weight(.semibold)).foregroundStyle(.quiet)
                     .rotationEffect(.degrees(open ? 90 : 0))
                     .accessibilityHidden(true)
             }
@@ -633,11 +633,11 @@ struct ModelScoreboard: View {
     private var content: some View {
         let rows = Scoreboard.rows(runs: runner.runs, pack: runner.pack, history: bench.history)
         Text("Each finder’s latest result. Alone is the finder by itself (finding nothing scores 0); Checked is after PodSkipper’s check, which keeps the Reader’s sure cuts. Test is the PodSkipper Test on your episodes; Basic and Hard are the two samples.")
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(.subheadline).foregroundStyle(.quiet)
             .fixedSize(horizontal: false, vertical: true).contentRow()
         if rows.isEmpty {
             Text("No results yet. Run the PodSkipper Test, or Basic and Hard on a finder below.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
         } else {
             ForEach(rows) { row in
@@ -663,7 +663,7 @@ struct ScoreCard: View {
                 Text(row.name).font(.headline)
                 Spacer(minLength: 8)
                 if let source = row.headlineSource {
-                    Text(source).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(source).font(.caption.weight(.semibold)).foregroundStyle(.quiet)
                 }
             }
             let tiles = Group {
@@ -688,7 +688,7 @@ struct ScoreCard: View {
                         Text("Show kept").gridColumnAlignment(.trailing)
                         Text("tok/s").gridColumnAlignment(.trailing)
                     }
-                    .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    .font(.caption2.weight(.semibold)).foregroundStyle(.quiet)
                     ForEach(row.lines) { line in
                         GridRow {
                             Text(line.label).font(.caption.weight(.semibold))
@@ -696,13 +696,13 @@ struct ScoreCard: View {
                             if !row.isUnchecked { Text(line.checked).font(.caption.monospacedDigit()) }
                             Text(line.adsCut).font(.caption.monospacedDigit())
                             Text(line.showKept).font(.caption.monospacedDigit())
-                            Text(line.speed).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            Text(line.speed).font(.caption.monospacedDigit()).foregroundStyle(.quiet)
                         }
                     }
                 }
             }
             ForEach(row.lines.compactMap(\.note), id: \.self) { note in
-                Text(note).font(.caption).foregroundStyle(.secondary)
+                Text(note).font(.caption).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -724,7 +724,7 @@ struct ScoreTile: View {
                 .font((prominent ? Font.title : Font.title2).monospacedDigit().weight(.bold))
                 .foregroundStyle(Self.color(number, prominent: prominent))
                 .contentTransition(.numericText())
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10).padding(.vertical, 8)
@@ -734,10 +734,10 @@ struct ScoreTile: View {
     }
 
     static func color(_ number: Double?, prominent: Bool) -> Color {
-        guard let number else { return .secondary }
+        guard let number else { return .quietLabel }
         if number >= 90 { return .green }
         if number < 60 { return .orange }
-        return prominent ? .primary : .secondary
+        return prominent ? .primary : .quietLabel
     }
 }
 

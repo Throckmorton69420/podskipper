@@ -299,6 +299,7 @@ final class CloudSync {
 
     private func noteRecords(_ outcome: CloudRecords.Outcome) {
         lastRecords = outcome
+        SyncTally.shared.note(outcome)
         if outcome.settingsChanged { settings?.reload() }
         let applied = outcome.applied.values.reduce(0, +), sent = outcome.sent.values.reduce(0, +)
         if applied + sent + outcome.conflictsKeptHere > 0 {
@@ -352,7 +353,7 @@ final class CloudSync {
     /// this same iCloud store is seen directly, not inferred from silence.
     /// A key per device: one shared dictionary would lose a device's entry
     /// whenever both wrote it.
-    static let presencePrefix = "device."
+    nonisolated static let presencePrefix = "device."
 
     struct Presence: Equatable {
         var kind: String

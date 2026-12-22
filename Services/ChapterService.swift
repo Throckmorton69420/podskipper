@@ -208,7 +208,7 @@ enum ChapterService {
     @discardableResult
     static func importEntries(_ entries: [Entry], for episode: Episode, context: ModelContext,
                               defaults: UserDefaults = .standard) throws -> Int {
-        guard episode.chapters.isEmpty, !hasLocalEdits(episode.guid, defaults: defaults) else { return 0 }
+        guard !episode.wasRemoved, episode.chapters.isEmpty, !hasLocalEdits(episode.guid, defaults: defaults) else { return 0 }
         let duration = episode.duration > 0 ? episode.duration : episode.publishedDuration
         var starts: Set<Double> = []
         var inserted: [Chapter] = []
@@ -584,6 +584,8 @@ enum DownloadManager {
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 return false
             }
+            // Its show was unfollowed while it downloaded: nothing to keep the file for (Pass 93).
+            guard !episode.wasRemoved else { return false }
             // Keep the original extension; AVAudioFile cares about it.
             let ext = url.pathExtension.isEmpty ? "mp3" : url.pathExtension
             let filename = "\(UUID().uuidString).\(ext)"
@@ -594,6 +596,11 @@ enum DownloadManager {
             // Video is streamed, never kept: only its audio stays.
             if episode.isVideo {
                 let audio = try await VideoAudio.keepOnlyAudio(of: filename)
+                guard !episode.wasRemoved else {
+                    try? FileManager.default.removeItem(at: FileStore.episodesDirectory.appendingPathComponent(audio))
+                    FileIndex.remove(audio)
+                    return false
+                }
                 episode.localFilename = audio
                 episode.extractedAudioFilename = audio
                 LibraryTotals.shared.invalidate()

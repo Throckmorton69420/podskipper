@@ -1234,8 +1234,10 @@ enum LearnedReaderHeads {
 enum ReaderPacing {
     /// CPU-seconds per wall second, the whole app counted, while paced.
     static let share = 0.4
-    /// The longest single rest, so one slow window can't park the read.
-    static let maxRest: Double = 30
+    /// The longest single rest, so one slow window can't park the read. iOS ends a background app that uses over 80% of a
+    /// core for a minute: with 30 s here, a window of more than 21 CPU-seconds went past that (6 s on four cores: 88%).
+    /// At 60 s it holds up to 43, and a longer rest adds nothing (Pass 93).
+    static let maxRest: Double = 60
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var pacedNow = false

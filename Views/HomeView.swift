@@ -90,7 +90,7 @@ struct HomeView: View {
             if queued.isEmpty {
                 Text("Episodes you add with Play Next or Play Last appear here.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .plainRow(top: 2, bottom: 8)
             } else {
                 ForEach(queued.prefix(3)) { episode in
@@ -184,7 +184,7 @@ private struct ShelfHeader: View {
                 Text(title).font(.system(size: Metrics.titleSize, weight: .bold)).foregroundStyle(.primary)
                 Image(systemName: "chevron.right")
                     .font(.system(size: Metrics.titleSize * 0.7, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
             }
@@ -206,7 +206,9 @@ private struct ContinueCard: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     /// Pass 89: bigger covers with an iPad's width, as Apple's shelves have.
-    private var side: CGFloat { UIScale.pt(sizeClass == .regular ? 196 : 150) }
+    /// Pass 93: wider at the accessibility sizes, where two or three words filled the title.
+    private var side: CGFloat { UIScale.pt((sizeClass == .regular ? 196 : 150) + (typeSize.isAccessibilitySize ? 90 : 0)) }
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var fraction: Double {
         let total = episode.playableLength
         return total > 0 ? min(1, max(0, episode.playbackPosition / total)) : 0
@@ -230,15 +232,15 @@ private struct ContinueCard: View {
                     .padding(.bottom, 4)
                 Text(episode.podcast?.title ?? "")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .foregroundStyle(.quiet)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 Text(episode.title)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(typeSize.isAccessibilitySize ? 4 : 2, reservesSpace: true)
                 Text("\(formatMinutesLeft(episode.remainingSeconds)) left")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .frame(width: side, alignment: .leading)
             .contentShape(Rectangle())
@@ -271,14 +273,14 @@ private struct ContinueCardPreview: View {
             Artwork(url: episode.artworkURL ?? episode.podcast?.artworkURL, size: side)
             Text(episode.podcast?.title ?? "")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .lineLimit(1)
             Text(episode.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(2)
             Text("\(formatMinutesLeft(episode.remainingSeconds)) left")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
         .frame(width: side, alignment: .leading)
         .padding(14)
@@ -452,7 +454,7 @@ struct RefreshNoticeRow: View {
                 Button { withAnimation(.snappy) { notice.dismiss() } } label: {
                     Image(systemName: "xmark")
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
@@ -464,7 +466,7 @@ struct RefreshNoticeRow: View {
             }
             Text("PodSkipper can’t check for new episodes or find ads until you open it.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Open Settings") { RefreshNotice.openSettings() }
                 .font(.subheadline.weight(.semibold))

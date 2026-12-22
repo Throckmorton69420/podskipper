@@ -78,6 +78,7 @@ struct ChapterEditorView: View {
                     }
                     if let address = ChapterService.webURL(artworkURL) {
                         Artwork(url: address, size: Metrics.artRow)
+                            .accessibilityElement()
                             .accessibilityLabel("Chapter artwork preview")
                     }
                 } header: {
@@ -87,7 +88,7 @@ struct ChapterEditorView: View {
                 }
                 Section {
                     Text("Your changes stay on this episode when its feed refreshes or its audio is downloaded again.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 if chapter != nil {
                     Section {
@@ -179,7 +180,7 @@ struct EpisodeChapterRow: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Label(ChapterService.timeText(chapter.start), systemImage: isCurrent ? "speaker.wave.2.fill" : "play.fill")
                             .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -222,7 +223,7 @@ private struct ChapterArtwork: View {
                     RoundedRectangle(cornerRadius: Metrics.artCorner(size), style: .continuous)
                         .fill(Theme.surface)
                     if let image { Image(uiImage: image).resizable().scaledToFill() }
-                    else { Image(systemName: "photo").foregroundStyle(.secondary) }
+                    else { Image(systemName: "photo").foregroundStyle(.quiet) }
                 }
                 .frame(width: size, height: size)
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.artCorner(size), style: .continuous))
@@ -265,7 +266,7 @@ struct EpisodeChaptersSection: View {
                      ? "You removed this episode's chapters. Add a chapter to start a new list."
                      : "Load the publisher's chapters or add your own.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .contentRow()
         }
@@ -277,12 +278,14 @@ struct EpisodeChaptersSection: View {
                 .contentRow(top: 8, bottom: 8)
         }
         HStack(spacing: 16) {
-            Button("Add Chapter", systemImage: "plus") { chapterEditor = .init(chapter: nil) }
+            Button { chapterEditor = .init(chapter: nil) } label: {
+                Label("Add Chapter", systemImage: "plus").frame(minHeight: 44).contentShape(Rectangle())
+            }
                 .accessibilityIdentifier("episode.chapters.add")
             if chapters.isEmpty, !ChapterService.hasLocalEdits(episode.guid) {
                 Button { loadChapters() } label: {
                     if isLoadingChapters { ProgressView().accessibilityLabel("Loading chapters") }
-                    else { Label("Load Chapters", systemImage: "arrow.down") }
+                    else { Label("Load Chapters", systemImage: "arrow.down").frame(minHeight: 44).contentShape(Rectangle()) }
                 }
                 .disabled(isLoadingChapters)
                 .accessibilityIdentifier("episode.chapters.load")
@@ -295,7 +298,7 @@ struct EpisodeChaptersSection: View {
         if let chapterError {
             Label(chapterError, systemImage: "exclamationmark.circle")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .contentRow()
                 .accessibilityIdentifier("episode.chapters.error")
         }

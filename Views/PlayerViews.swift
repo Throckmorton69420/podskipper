@@ -42,15 +42,21 @@ struct MiniPlayer: View {
                 HStack(spacing: 8) {
                     // Pass 58: secondary, not tertiary — tertiary on the glass
                     // failed the accessibility audit's contrast check.
-                    Image(systemName: "waveform").font(.footnote).foregroundStyle(.secondary)
+                    Image(systemName: "waveform").font(.footnote).foregroundStyle(.quiet)
                         .accessibilityHidden(true)
-                    Text("Nothing playing").font(.footnote).foregroundStyle(.secondary)
+                    Text("Nothing playing").font(.footnote).foregroundStyle(.quiet)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 14)
             }
         }
         .legibleOnTint()
+        // The bar's height is the system's: its words stop growing where they still fit, and holding the bar shows them
+        // large, as Apple's bars do at the largest text sizes (Pass 93).
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityShowsLargeContentViewer {
+            Label((player.currentEpisode ?? upNext)?.title ?? "Nothing playing", systemImage: "play.fill")
+        }
         .task(id: player.currentEpisode?.guid) {
             guard player.currentEpisode == nil else { upNext = nil; return }
             upNext = NextUpProvider.next(in: context)
@@ -64,9 +70,9 @@ struct MiniPlayer: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(next.title).font(.system(size: Metrics.subtitleSize, weight: .semibold)).lineLimit(1)
+                Text(next.title).font(.system(size: UIScale.pt(15), weight: .semibold)).lineLimit(1)
                 if placement != .inline {
-                    Text("Up Next").font(.footnote).foregroundStyle(.secondary)
+                    Text("Up Next").font(.footnote).foregroundStyle(.quiet)
                 }
             }
 
@@ -133,18 +139,24 @@ struct MiniPlayer: View {
                     // it was asked for, and this version waits two seconds at
                     // each end and honours Reduce Motion.
                     Marquee(text: episode.title,
-                            font: .system(size: inline ? UIScale.pt(13) : Metrics.subtitleSize),
+                            font: .system(size: UIScale.pt(inline ? 13 : 15)),
                             weight: .semibold,
                             moving: player.isPlaying)
                     if inline {
                         Text(episode.publishedAt, format: .dateTime.month(.abbreviated).day())
                             .font(.system(size: UIScale.pt(11)))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .lineLimit(1)
                     } else {
                         MiniSubtitle(published: episode.publishedAt)
                     }
                 }
+                // One item to VoiceOver, which opens the player. The scrolling title was one of its own, 17 points high and
+                // reaching under the buttons (Pass 93, the accessibility audit on every page).
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Opens the player")
+                .accessibilityAction { onTap() }
 
                 Spacer(minLength: 4)
 
@@ -195,7 +207,6 @@ struct MiniPlayer: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("MiniPlayer")
         .accessibilityLabel(episode.title)
-        .accessibilityHint("Opens the player")
     }
 
     private func transportButton(_ symbol: String,
@@ -271,10 +282,10 @@ struct MiniPlayer: View {
             return date + " · " + formatDuration(max(0, player.duration - player.currentTime)) + " left"
         }
 
-        private var tint: Color {
-            if player.lastSkip != nil { return .green }
-            if player.smartSpeedSavedSeconds > 1 { return Theme.accentWarm }
-            return .secondary
+        private var tint: AnyShapeStyle {
+            if player.lastSkip != nil { return AnyShapeStyle(.green) }
+            if player.smartSpeedSavedSeconds > 1 { return AnyShapeStyle(Theme.accentWarm) }
+            return AnyShapeStyle(.quiet)
         }
     }
 }
@@ -382,7 +393,7 @@ extension MiniPlayer {
             } label: {
                 Text(PlaybackSpeedButton.label(player.playbackRate))
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(abs(player.playbackRate - 1) < 0.001 ? Color.secondary : Theme.accentHot)
+                    .foregroundStyle(abs(player.playbackRate - 1) < 0.001 ? AnyShapeStyle(.quiet) : AnyShapeStyle(Theme.accentHot))
                     .frame(minWidth: 38, minHeight: 36)
                     .contentShape(Rectangle())
             }
@@ -397,7 +408,7 @@ extension MiniPlayer {
             HStack(spacing: 4) {
                 Image(systemName: player.volume <= 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .frame(width: 16)
                     .accessibilityHidden(true)
                 Slider(value: Binding(get: { player.volume }, set: { player.volume = $0 }), in: 0...1)
@@ -517,7 +528,7 @@ struct PlayerView: View {
                 if wide {
                     let left = (geo.size.width * 0.54).rounded()
                     HStack(spacing: 0) {
-                        stage(artSize: min(560, left - 88, geo.size.height - 150), width: left)
+                        stage(artSize: min(560, left - 88, geo.size.height - 150), width: left - 48, inset: true)
                             .overlay(alignment: .bottom) {
                                 if !(player.hasVideo && player.prefersVideo && player.videoSync.problem != nil) {
                                     SkipNotice(onNotAnAd: markNotAnAd).padding(.bottom, 8)
@@ -532,6 +543,8 @@ struct PlayerView: View {
                         .scrollBounceBehavior(.basedOnSize)
                         .frame(maxWidth: .infinity)
                     }
+                    // Without this the name replaced those of everything inside it.
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("player.wide")
                 } else if actionTextSize.isAccessibilitySize || geo.size.width > geo.size.height || inlineVideo {
                     ScrollView {
@@ -560,7 +573,7 @@ struct PlayerView: View {
                         TranscriptReadingBar()
                             .padding(.horizontal, 16)
                             .padding(.bottom, 12)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(.slideIn(.bottom))
                     } else {
                         playbackControls.layoutPriority(1)
                     }
@@ -798,7 +811,7 @@ struct PlayerView: View {
     /// Skip Outro row, a loading-error line) the page came out taller than the
     /// sheet and the top of it — the corner buttons — went off screen.
     @ViewBuilder
-    private func stage(artSize: CGFloat, width: CGFloat) -> some View {
+    private func stage(artSize: CGFloat, width: CGFloat, inset: Bool = false) -> some View {
         if showTranscript {
             LiveTranscript(episode: player.currentEpisode, shareFrom: shareFrom(_:)) { reading in
                 withAnimation(.snappy) { transcriptReading = reading }
@@ -816,6 +829,8 @@ struct PlayerView: View {
                     videoProblem(problem)
                 } else if let loaded = player.loadedVideoPlayer {
                     videoStage(loaded, width: width, showing: showing)
+                        // Beside the controls (a wide iPad window) the picture has the page's margin; it touched the left edge.
+                        .clipShape(RoundedRectangle(cornerRadius: inset ? 12 : 0, style: .continuous))
                         .opacity(showing ? 1 : 0)
                         .allowsHitTesting(showing)
                         .accessibilityHidden(!showing)
@@ -928,7 +943,7 @@ struct PlayerView: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(dateLine)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.caption).foregroundStyle(.quiet).lineLimit(1)
                     .accessibilityHidden(true)
                 Text(player.currentEpisode?.title ?? "Nothing playing")
                     .accessibilityIdentifier("PlayerEpisodeTitle")
@@ -937,7 +952,7 @@ struct PlayerView: View {
                     .minimumScaleFactor(0.9)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(player.currentEpisode?.podcast?.title ?? "")
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.subheadline).foregroundStyle(.quiet).lineLimit(1)
                     .accessibilityLabel(showAndDate)
                     .accessibilityIdentifier("PlayerShowAndDate")
                 statusLine
@@ -969,7 +984,7 @@ struct PlayerView: View {
                                           : "Streaming · EQ and fixes start once downloaded",
                   systemImage: "antenna.radiowaves.left.and.right")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .lineLimit(1)
                 .accessibilityIdentifier("StreamingNote")
         }
@@ -1047,7 +1062,7 @@ struct PlayerView: View {
                     Text("−" + formatDuration(max(0, player.duration - displayTime)))
                 }
                 .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 // The times were being squeezed out of existence when the
                 // layout above ran out of room. A floor means they are
                 // always there.
@@ -1097,7 +1112,8 @@ struct PlayerView: View {
                 // Restored to the pre-Build 301 row (4 Oct): equal-width,
                 // 44-point capsules made the player look broken on the phone.
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { adSkipToggle; smartSpeedToggle; introToggle }
+                    // Pass 93: all four where they fit; an iPad had room and still left Skip Outro out.
+                    HStack(spacing: 8) { adSkipToggle; smartSpeedToggle; introToggle; outroToggle }
                     VStack(spacing: 8) {
                         HStack(spacing: 8) { adSkipToggle; smartSpeedToggle }
                         HStack(spacing: 8) { introToggle; outroToggle }
@@ -1245,7 +1261,7 @@ struct PlayerView: View {
                 Image(systemName: symbol).font(.footnote)
                 Text(title).font(.subheadline.weight(.medium))
             }
-            .foregroundStyle(isOn ? Color.black : Color.secondary)
+            .foregroundStyle(isOn ? AnyShapeStyle(Color.black) : AnyShapeStyle(.quiet))
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background {
@@ -1283,7 +1299,7 @@ struct PlayerView: View {
                     }
                 }
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
             }
         }
     }
@@ -1385,7 +1401,7 @@ struct PlayerView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: UIScale.pt(19), weight: .regular))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
                 .contentTransition(.symbolEffect(.replace))
@@ -1600,7 +1616,7 @@ private struct SkipNotice: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .glassEffect(.regular, in: Capsule())
-            .transition(.opacity.combined(with: .move(edge: .bottom)))
+            .transition(.slideIn(.bottom))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("SkipNotice")
     }
@@ -1710,7 +1726,7 @@ struct LiveTranscript: View {
 
     private var searchBar: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
             TextField("Search Transcript", text: $query)
                 .focused($searchFocused)
                 .submitLabel(.search)
@@ -1720,7 +1736,7 @@ struct LiveTranscript: View {
             if searching {
                 Text(occurrences.isEmpty ? "None" : "\(matchPosition + 1) of \(occurrences.count)")
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 Button { step(-1) } label: { Image(systemName: "chevron.up") }
                     .disabled(occurrences.isEmpty)
                     .accessibilityLabel("Previous Match")
@@ -1734,7 +1750,7 @@ struct LiveTranscript: View {
                 optionButton("Whole Words", on: $wholeWords)
             } label: {
                 Image(systemName: "line.3.horizontal.decrease.circle")
-                    .foregroundStyle(matchCase || wholeWords ? Theme.accentHot : .secondary)
+                    .foregroundStyle(matchCase || wholeWords ? Theme.accentHot : Color.quietLabel)
             }
             .accessibilityLabel("Search Options")
             .accessibilityIdentifier("TranscriptSearchOptions")
@@ -1797,7 +1813,7 @@ struct LiveTranscript: View {
 
     private var transcript: some View {
         VStack(spacing: 8) {
-            if searchOpen { searchBar.transition(.move(edge: .top).combined(with: .opacity)) }
+            if searchOpen { searchBar.transition(.slideIn(.top)) }
             transcriptList
                 .overlay(alignment: .bottom) {
                     if !following && !searchOpen { readingControls.transition(.opacity) }
@@ -1844,7 +1860,7 @@ struct LiveTranscript: View {
                     }
                     Text("Transcript made on device")
                         .font(.footnote)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.quiet)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 8)
                 }
@@ -1917,7 +1933,7 @@ struct LiveTranscript: View {
         case .chapter(let title):
             Text(title)
                 .font(.system(size: UIScale.pt(15), weight: .bold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .padding(.top, 6)
                 .id(block.id)
                 .accessibilityAddTraits(.isHeader)
@@ -1933,7 +1949,7 @@ struct LiveTranscript: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(clock)
                     .font(.system(size: Metrics.metaSize, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 if isActive {
                     ActiveParagraph { now in attributed(index, now: now) }
                 } else {
@@ -2011,7 +2027,7 @@ struct LiveTranscript: View {
                 .font(.headline)
             Text("Transcription runs on your \(Diagnostics.deviceName) when an episode is processed. It takes a few minutes for an hour of audio.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
 
@@ -2028,7 +2044,7 @@ struct LiveTranscript: View {
                 VStack(spacing: 6) {
                     ProgressView(value: pipeline.overallFraction)
                         .frame(width: 180)
-                    Text(pipeline.stage.label).font(.footnote).foregroundStyle(.secondary)
+                    Text(pipeline.stage.label).font(.footnote).foregroundStyle(.quiet)
                 }
             }
         }
@@ -3249,7 +3265,7 @@ struct EffectsView: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("sound.scope")
                 Text(scopeNote(show))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("sound.scopeNote")
             }
@@ -3266,7 +3282,7 @@ struct EffectsView: View {
                         }))
                     .accessibilityIdentifier("sound.perOutput")
                     Text(outputNote(show))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("sound.perOutputNote")
                 }
@@ -3393,7 +3409,7 @@ struct EffectsView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .accessibilityLabel(chartCollapsed ? "Show Chart" : "Hide Chart")
                 .accessibilityIdentifier("sound.chart.collapse")
                 if canPin {
@@ -3406,7 +3422,7 @@ struct EffectsView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
-                    .foregroundStyle(compact ? Theme.accentHot : .secondary)
+                    .foregroundStyle(compact ? Theme.accentHot : Color.quietLabel)
                     .accessibilityLabel(compact ? "Let the Chart Scroll" : "Keep the Chart at the Top")
                     .accessibilityHint(compact ? "The chart scrolls away with the controls." : "The chart stays in view while you scroll the controls.")
                     .accessibilityIdentifier("sound.chart.pin")
@@ -3417,7 +3433,7 @@ struct EffectsView: View {
                 Text(SoundGuide.summary(settings.sound(for: editingShow, normalizationGain: player.currentEpisode?.normalizationGain),
                                         levelling: current.normalize))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
@@ -3522,9 +3538,9 @@ struct EffectsView: View {
         if current.evenOut {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Gentle").font(.footnote).foregroundStyle(.secondary)
+                    Text("Gentle").font(.footnote).foregroundStyle(.quiet)
                     Spacer()
-                    Text("Strong").font(.footnote).foregroundStyle(.secondary)
+                    Text("Strong").font(.footnote).foregroundStyle(.quiet)
                 }
                 Slider(value: binding(\.evenOutStrength), in: 0...1)
                     .feelSteps(current.evenOutStrength, step: 0.25)
@@ -3542,7 +3558,7 @@ struct EffectsView: View {
                 Text("Starting Speed  \(current.speed, specifier: "%g")×").font(.body.monospacedDigit())
                     .accessibilityIdentifier("sound.startingSpeed.value")
                 Text("Where each episode starts. The player's speed buttons change only what's playing.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -3597,7 +3613,7 @@ struct ToggleRow: View {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
                     .font(.system(size: UIScale.pt(16)))
-                    .foregroundStyle(isOn ? tint : Color.secondary)
+                    .foregroundStyle(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(.quiet))
                     .frame(width: 26)
                 Text(title).font(.body)
                 Spacer()
@@ -3605,7 +3621,7 @@ struct ToggleRow: View {
             }
             Text(subtitle)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .padding(.leading, 38)
         }
     }
@@ -3641,7 +3657,7 @@ struct TranscriptView: View {
                             HStack(alignment: .top, spacing: 12) {
                                 Text(formatDuration(line.start))
                                     .font(.footnote.monospacedDigit())
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(.quiet)
                                     .frame(width: 44, alignment: .leading)
                                 Text(line.text).font(.callout)
                                     .multilineTextAlignment(.leading)
@@ -3713,7 +3729,7 @@ struct SoundEditorSections: View {
 
             Text("Each fix is added on top of the equalizer preset, and the equalizer's sliders move with it. On the chart, each fix is drawn in the colour of the part of the sound it changes.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .plainRow(top: 0, bottom: 4)
 
             ForEach(Repair.allCases) { repair in
@@ -3863,6 +3879,7 @@ struct VideoModeToggle: View {
                         Capsule().fill(.white).matchedGeometryEffect(id: "pick", in: glass)
                     }
                 }
+                .contentShape(TapTarget())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -4055,7 +4072,7 @@ struct TranscriptReadingBar: View {
                 Text("-" + formatDuration(max(0, player.duration - player.currentTime)))
             }
             .font(.caption2.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
@@ -4177,7 +4194,7 @@ struct PlaybackSpeedButton: View {
         } label: {
             Text(Self.label(player.playbackRate))
                 .font(.system(size: UIScale.pt(16), weight: .semibold).monospacedDigit())
-                .foregroundStyle(abs(player.playbackRate - 1) < 0.001 ? Color.secondary : Theme.accentHot)
+                .foregroundStyle(abs(player.playbackRate - 1) < 0.001 ? AnyShapeStyle(.quiet) : AnyShapeStyle(Theme.accentHot))
                 .frame(minWidth: 52, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -4281,7 +4298,8 @@ struct SpeedPanel: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(Theme.accentHot)
+            // Not pink: over the player's own colour it was 2 to 1.
+            .foregroundStyle(.primary)
         }
         .padding(20)
         .frame(width: 320)
@@ -4309,7 +4327,7 @@ struct SleepTimerButton: View {
         } label: {
             Image(systemName: active ? "moon.zzz.fill" : "moon.zzz")
                 .font(.system(size: UIScale.pt(20), weight: .regular))
-                .foregroundStyle(active ? Theme.accentHot : Color.secondary)
+                .foregroundStyle(active ? AnyShapeStyle(Theme.accentHot) : AnyShapeStyle(.quiet))
                 .frame(width: 52, height: 44)
                 .contentShape(Rectangle())
         }
@@ -4331,7 +4349,7 @@ struct VolumeRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.secondary)
+            Image(systemName: "speaker.fill").font(.caption2).foregroundStyle(.quiet)
                 .accessibilityHidden(true)
             #if targetEnvironment(macCatalyst)
             Slider(value: Binding(get: { player.volume }, set: { player.volume = $0 }), in: 0...1)
@@ -4340,7 +4358,7 @@ struct VolumeRow: View {
             #else
             SystemVolumeSlider().frame(height: 30)
             #endif
-            Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.secondary)
+            Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(.quiet)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, 4)

@@ -1,5 +1,7 @@
 import AVFoundation
 import XCTest
+import SwiftUI
+import Synchronization
 import SwiftData
 @testable import PodSkipper
 
@@ -235,6 +237,27 @@ final class Pass93TestSetupTests: XCTestCase {
 final class Pass93StallWatchTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
     private func at(_ s: Double) -> Date { start.addingTimeInterval(s) }
+
+    /// Pass 93, B6: an idle app isn't woken to ask whether it answers; the main thread's next turn starts the question again.
+    func testTheQuestionStopsWhileTheMainThreadRests() {
+        let resting = Mutex(true)
+        let watch = MainThreadWatch(rests: { resting.withLock { $0 } })
+        let start = Date.now
+        watch.noteState(true, now: start)
+        watch.ask()
+        XCTAssertTrue(watch.isAsking)
+        watch.tick(now: start.addingTimeInterval(1))
+        XCTAssertFalse(watch.isAsking)
+        // Awake again an hour later: the rest wasn't silence, and a freeze from here on counts.
+        resting.withLock { $0 = false }
+        watch.ask()
+        XCTAssertTrue(watch.isAsking)
+        XCTAssertEqual(watch.silentSeconds, 0)
+        let woke = Date.now
+        for second in 1...4 { watch.tick(now: woke.addingTimeInterval(Double(second))) }
+        XCTAssertGreaterThan(watch.silentSeconds, 3)
+        watch.noteState(false)
+    }
 
     /// His iPad overnight: launched for a window, suspended for half an hour, woken for the next.
     func testALaunchInTheBackgroundThenASuspensionIsNotAStall() {
@@ -651,5 +674,21 @@ final class Pass93QuietSyncTests: XCTestCase {
         XCTAssertEqual(listed.map(\.key), ["f/a.sealed", "f/b.sealed"])
         XCTAssertNotEqual(listed[0].version, listed[1].version)
         XCTAssertNil(R2Uploader.listed(Data("<R><Key>a</Key><Key>b</Key><ETag>1</ETag></R>".utf8))[0].version, "a tag that can't be paired isn't trusted")
+    }
+}
+
+/// Pass 93, C1: the grey of a state's label is the usual one, and brighter with Increase Contrast.
+@MainActor
+final class Pass93QuietColourTests: XCTestCase {
+    func testOnlyIncreaseContrastChangesIt() {
+        func alpha(_ colour: UIColor, _ contrast: UIAccessibilityContrast) -> CGFloat {
+            let traits = UITraitCollection { $0.userInterfaceStyle = .dark; $0.accessibilityContrast = contrast }
+            var white: CGFloat = 0, alpha: CGFloat = 0
+            XCTAssertTrue(colour.resolvedColor(with: traits).getWhite(&white, alpha: &alpha))
+            return white * alpha
+        }
+        let quiet = UIColor(Color.quietLabel), usual = UIColor(Color.secondary)
+        XCTAssertEqual(alpha(quiet, .normal), alpha(usual, .normal), accuracy: 0.01)
+        XCTAssertEqual(alpha(quiet, .high), 0.78, accuracy: 0.01)
     }
 }

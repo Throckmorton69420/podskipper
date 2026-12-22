@@ -336,7 +336,7 @@ struct ActivityView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(event.text).font(.footnote).lineLimit(3)
                         Text(event.date, format: .relative(presentation: .named))
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(.caption2).foregroundStyle(.quiet)
                     }
                 }
                 if !historyOpen, BackgroundLog.shared.events.count > 8 {

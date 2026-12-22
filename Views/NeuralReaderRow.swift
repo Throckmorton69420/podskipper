@@ -22,14 +22,14 @@ struct NeuralReaderRow: View {
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("reader.larger.add")
                 Text("A larger reader finds ads more accurately, alongside the built-in one. Add its file (\(fileName), \(size)) from Files.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             case .adding:
                 HStack(spacing: 8) { ProgressView(); Text("Adding the larger ad reader…") }
             case .preparing:
                 HStack(spacing: 8) { ProgressView(); Text("Getting the larger ad reader ready…") }
                 Text("Keep PodSkipper open. The first time takes a few minutes.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             case .ready(let units):
                 Label("Larger ad reader on · \(units)", systemImage: "checkmark.circle")

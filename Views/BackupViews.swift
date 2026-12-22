@@ -147,7 +147,7 @@ struct BackupSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Include Downloaded Episodes")
                     Text(ByteCountFormatter.string(fromByteCount: audioBytes, countStyle: .file) + " of audio")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.quiet)
                 }
             }
             .accessibilityIdentifier("backup.audio")
@@ -183,7 +183,7 @@ struct BackupSection: View {
             }
             if let note = center.cleanupNote {
                 Text(note)
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
                     .contentRow()
             }
             keepPicker
@@ -207,7 +207,7 @@ struct BackupSection: View {
             .accessibilityIdentifier("backup.manage")
             .contentRow()
             Text("One file with your shows, listening history, stars, bookmarks, transcripts, ads found, corrections and settings. It’s saved in Files, under On My \(Diagnostics.deviceName) → PodSkipper. To move to another copy of PodSkipper, choose Restore from Backup there.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
             Button {
@@ -227,7 +227,7 @@ struct BackupSection: View {
                 .contentRow()
             }
             if let result = UserDefaults.standard.string(forKey: "lastRestoreResult") {
-                Text(result).font(.footnote).foregroundStyle(.secondary).contentRow()
+                Text(result).font(.footnote).foregroundStyle(.quiet).contentRow()
             }
         }
     }
@@ -255,7 +255,7 @@ struct BackupSection: View {
             Text(settings.backupsToKeep == 0
                  ? "Every backup is kept."
                  : "After each backup, older ones PodSkipper made here are deleted. Copies you saved or shared elsewhere are never touched.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityIdentifier("backup.keep")
@@ -297,7 +297,7 @@ struct BackupOverlay: View {
                 Image(systemName: "archivebox").font(.largeTitle).symbolEffect(.pulse)
                 Text(step).font(.headline)
                 ProgressView(value: value)
-                Text("\(Int(value * 100))%").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                Text("\(Int(value * 100))%").font(.caption).monospacedDigit().foregroundStyle(.quiet)
             }
         case .confirm(let url):
             VStack(spacing: 14) {
@@ -305,7 +305,7 @@ struct BackupOverlay: View {
                 Text("Restore This Backup?").font(.headline)
                 Text(url.deletingPathExtension().lastPathComponent).font(.subheadline).multilineTextAlignment(.center)
                 Text("Everything in this copy of PodSkipper is replaced with what's in the backup. The current data is kept once, in case.")
-                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.footnote).foregroundStyle(.quiet).multilineTextAlignment(.center)
                 HStack {
                     Button("Cancel") { center.state = .idle }.buttonStyle(.glass)
                     Button("Restore") { center.restore(url) }
@@ -348,7 +348,7 @@ struct RestoreInventory: View {
                 Text("App " + (manifest.appVersion ?? manifest.build))
                 Text("\(manifest.shows) shows, \(manifest.episodes) episodes")
             }
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(.footnote).foregroundStyle(.quiet)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(held) { part in
@@ -357,7 +357,7 @@ struct RestoreInventory: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(part.title + (summary[part].map { " · " + formattedBytes($0.bytes) } ?? ""))
                                     .font(.subheadline.weight(.semibold))
-                                Text(part.detail).font(.caption).foregroundStyle(.secondary)
+                                Text(part.detail).font(.caption).foregroundStyle(.quiet)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -367,14 +367,14 @@ struct RestoreInventory: View {
                     let missing = BackupCategory.allCases.filter { !manifest.holds.contains($0) }
                     if !missing.isEmpty {
                         Text("Not in this backup, so kept as they are: " + missing.map(\.title).joined(separator: ", ") + ".")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(.quiet)
                     }
                 }
             }
             .frame(maxHeight: 320)
             Text(chosen.isEmpty ? "Choose at least one part."
                  : "Chosen parts replace what is on this \(Diagnostics.deviceName); everything else stays. What is replaced is kept once, so the restore can be undone. PodSkipper closes to put it in place.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
             if let error { Text(error).font(.footnote).foregroundStyle(.orange) }
             HStack {
                 Button("Cancel Restore", role: .destructive) { center.cancelStagedRestore() }
@@ -426,9 +426,9 @@ struct BackupComposer: View {
                                 HStack {
                                     Text(part.title)
                                     Spacer()
-                                    Text(sizes[part].map(formattedBytes) ?? "…").foregroundStyle(.secondary).monospacedDigit()
+                                    Text(sizes[part].map(formattedBytes) ?? "…").foregroundStyle(.quiet).monospacedDigit()
                                 }
-                                Text(part.detail).font(.caption).foregroundStyle(.secondary)
+                                Text(part.detail).font(.caption).foregroundStyle(.quiet)
                             }
                         }
                         .tint(Theme.accentHot)
@@ -472,17 +472,17 @@ struct ManageBackupsView: View {
     var body: some View {
         List(selection: $selection) {
             Section {
-                LabeledContent("Stored backup data", value: formattedBytes(stored.total))
+                LabeledContent("Stored Backup Data", value: formattedBytes(stored.total))
             } footer: {
                 Text("Parts can’t be removed from a finished backup. For a smaller one, back up only the parts you want, then delete the larger file.")
             }
             if let note { Section { ResultNoteRow(note: note) } }
             Section("Backup Files") {
-                if stored.backups.isEmpty { Text("No backups on this \(Diagnostics.deviceName).").foregroundStyle(.secondary) }
+                if stored.backups.isEmpty { Text("No backups on this \(Diagnostics.deviceName).").foregroundStyle(.quiet) }
                 ForEach(stored.backups, id: \.self) { file in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(file.deletingPathExtension().lastPathComponent).lineLimit(2)
-                        Text(formattedBytes(stored.backupSizes[file] ?? 0)).font(.caption).foregroundStyle(.secondary)
+                        Text(formattedBytes(stored.backupSizes[file] ?? 0)).font(.caption).foregroundStyle(.quiet)
                     }
                     .tag(file)
                     .swipeActions { Button("Delete", role: .destructive) { askDelete([file]) } }
@@ -531,7 +531,7 @@ struct ManageBackupsView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title + (count.map { " (\($0))" } ?? ""))
-                    Text(formattedBytes(bytes) + (note.map { " · " + $0 } ?? "")).font(.caption).foregroundStyle(.secondary)
+                    Text(formattedBytes(bytes) + (note.map { " · " + $0 } ?? "")).font(.caption).foregroundStyle(.quiet)
                 }
                 Spacer()
                 Button("Remove", role: .destructive) {

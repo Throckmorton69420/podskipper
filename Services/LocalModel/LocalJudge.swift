@@ -16,7 +16,8 @@ import os
 /// to make (the simulator — his 7 Nov crash report, `Device::Device()`
 /// from `clear_cache()` after a Reader test).
 enum MLXMemory {
-    nonisolated(unsafe) private static var loaded = false
+    private static let loadedValue = LockedValue<Bool>(false)
+    private static var loaded: Bool { get { loadedValue.value } set { loadedValue.value = newValue } }
     /// LocalJudge calls this before it loads a model.
     static func noteLoaded() { loaded = true }
     static var mayRelease: Bool {
@@ -342,7 +343,7 @@ actor LocalJudge {
             await MainActor.run {
                 let name = LocalModelSpec.named(killed.model).name
                 // Pass 36: a test running then is recorded by BenchAttempt.
-                BackgroundLog.shared.note("Last time iOS closed PodSkipper while \(name) was reading (\(killed.window)-token parts). From now on it reads parts of at most \(smaller) tokens.")
+                BackgroundLog.shared.note("Last time iOS closed PodSkipper while \(name) was reading parts of \(killed.window) tokens. From now on it reads at most \(smaller) at a time.")
             }
         }
         let steps = LocalModelSpec.windowSteps.filter { $0 <= spec.windowTokens }

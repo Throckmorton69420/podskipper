@@ -68,7 +68,6 @@ enum AppServices {
         }
         PrepareAhead.shared.configure(context: context, settings: settings)
         PublishQueue.shared.configure(context: context)
-        AppRouter.shared.libraryReady = true
         // What the Lock Screen shows while a job carries on after
         // you leave the app: the publish queue if it is working,
         // otherwise whatever is finding ads.

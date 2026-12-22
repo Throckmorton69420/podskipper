@@ -410,6 +410,12 @@ final class ProcessingPipeline {
         let first = self.modelContext == nil
         self.modelContext = context
         self.settings = settings
+        if removalObserver == nil {
+            removalObserver = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: nil) { [weak self] _ in
+                if Thread.isMainThread { MainActor.assumeIsolated { self?.stopIfRemoved() } }
+                else { Task { @MainActor in self?.stopIfRemoved() } }
+            }
+        }
         if worker == nil { BackgroundWork.reportUncleanExit() }
         // Pass 63: what the Reader should learn from is gathered and learned
         // soon after launch, not only when the library's upkeep finds the
@@ -420,6 +426,22 @@ final class ProcessingPipeline {
                 self?.startReaderLearning()
             }
         }
+    }
+
+    @ObservationIgnored private var removalObserver: (any NSObjectProtocol)?
+
+    /// Pass 93: the show was unfollowed while its episode was being worked on. The job used to run to its end, minutes of
+    /// downloading and reading for an episode no longer in the library. Those still in line are dropped at their turn (`process`).
+    private func stopIfRemoved() {
+        guard isRunning, let episode = currentEpisode, episode.wasRemoved else { return }
+        currentJob?.cancel()
+    }
+
+    /// Leaves nothing behind that would bring a removed episode's job back.
+    private func forgetRemoved(_ guid: String) {
+        setUnfinished(guid, false)
+        dropPrep(guid)
+        BackgroundLog.shared.note("Its show is no longer in your library, so its job was dropped")
     }
 
     // MARK: - Staying alive in the background
@@ -566,6 +588,7 @@ final class ProcessingPipeline {
         // The lease lasts until the real worker exits, including after the UI's
         // four-second Stop timeout. It cannot overlap the replacement worker.
         defer { coordinator.release(lease) }
+        guard !episode.wasRemoved else { forgetRemoved(guid); return }
         // Claimed before anything is awaited, so a second caller woken in
         // the same moment sees the slot taken.
         guard let record = jobs.begin(guid, title: episode.title, origin: origin.rawValue,
@@ -824,17 +847,21 @@ final class ProcessingPipeline {
     /// The job itself, run in its own task so it can be cancelled.
     private func run(_ episode: Episode, origin: Origin, token: UUID) async {
         guard let context = modelContext, let settings else { endJob(token); return }
-        touched.insert(episode.guid)
-        defer { endJob(token) }
+        let guid = episode.guid
+        touched.insert(guid)
+        defer {
+            endJob(token)
+            if episode.wasRemoved { forgetRemoved(guid) }
+        }
         if let worker {
             do {
                 try await worker(episode, token)
                 try Task.checkCancellation()
-                if jobs.finish(episode.guid, id: token, status: .completed) { tally.finished += 1 }
+                if jobs.finish(guid, id: token, status: .completed) { tally.finished += 1 }
             } catch is CancellationError {
-                jobs.finish(episode.guid, id: token, status: .interrupted, reason: "Work was interrupted")
+                jobs.finish(guid, id: token, status: .interrupted, reason: "Work was interrupted")
             } catch {
-                jobs.finish(episode.guid, id: token, status: .failed, reason: error.localizedDescription)
+                jobs.finish(guid, id: token, status: .failed, reason: error.localizedDescription)
             }
             return
         }
@@ -880,6 +907,10 @@ final class ProcessingPipeline {
                 stage = .downloading
                 stageFraction = 0
                 let filename = try await download(episode)
+                guard !episode.wasRemoved else {
+                    try? FileManager.default.removeItem(at: FileStore.episodesDirectory.appendingPathComponent(filename))
+                    throw CancellationError()
+                }
                 try Task.checkCancellation()
                 if episode.isVideo {
                     // Video is streamed, never kept: the audio is pulled out
@@ -1131,7 +1162,7 @@ final class ProcessingPipeline {
                      thermalAtStart: thermalAtStart, adFree: adFree, context: context)
 
         } catch let error where error is CancellationError || Task.isCancelled {
-            guard jobToken == token else { return }
+            guard jobToken == token, !episode.wasRemoved else { return }   // removed: `run` forgets it
             let stoppedAt = "\(stage.label) \(Int(stageFraction * 100))%"
             jobs.finish(episode.guid, id: token, status: .interrupted, reason: "Work was interrupted; completed stages are kept")
             // Stepped aside for a job someone asked for, or paused. Not a
@@ -1141,7 +1172,7 @@ final class ProcessingPipeline {
             context.saveOrReport()
             BackgroundLog.shared.note("Stopped part way at \(stoppedAt) (kept for next time): \(episode.title)")
         } catch {
-            guard jobToken == token else { return }
+            guard jobToken == token, !episode.wasRemoved else { return }
             // Away from the app, an error is iOS's doing more often than the
             // episode's (pass 21b: "avfaudio error 561277293" 25 s after he
             // locked the phone mid-transcription, and the job he'd started
@@ -3557,6 +3588,10 @@ final class ProcessingPipeline {
             let hasAudio = episode.analysableFileURL != nil
             if !hasAudio {
                 let filename = try await download(episode)
+                guard !episode.wasRemoved else {
+                    try? FileManager.default.removeItem(at: FileStore.episodesDirectory.appendingPathComponent(filename))
+                    throw CancellationError()
+                }
                 episode.localFilename = filename
                 FileIndex.insert(filename)
                 LibraryTotals.shared.invalidate()
@@ -3571,6 +3606,7 @@ final class ProcessingPipeline {
             BackgroundLog.shared.note("Got ready ahead (download): \(episode.title)")
         } catch {
             prepCredit[guid] = nil
+            guard !episode.wasRemoved else { return }
             BackgroundLog.shared.note("Getting ahead stopped (\(Task.isCancelled ? "cancelled" : error.localizedDescription)): \(episode.title)")
         }
     }
@@ -4087,6 +4123,10 @@ final class ProcessingPipeline {
         let ownership = VideoAudio.protect(guid: episode.guid)
         defer { VideoAudio.release(ownership) }
         guard let filename = try? await download(episode) else { return false }
+        guard !episode.wasRemoved else {
+            try? FileManager.default.removeItem(at: FileStore.episodesDirectory.appendingPathComponent(filename))
+            return false
+        }
         episode.localFilename = filename
         FileIndex.insert(filename)
         modelContext?.saveOrReport()
@@ -4230,6 +4270,7 @@ final class ProcessingPipeline {
             // Cancelled: the expiration below saves first, then answers.
             guard !Task.isCancelled else { return }
             ended()
+            await MainActor.run { AwayMemory.releaseIfAway() }
             finish(success: true)
         }
         onExpiration {
@@ -4238,6 +4279,7 @@ final class ProcessingPipeline {
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1) { finish(success: false) }
             Task { @MainActor in
                 shared.windowExpired()
+                AwayMemory.releaseIfAway(working: false)
                 finish(success: false)
             }
         }

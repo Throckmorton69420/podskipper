@@ -51,7 +51,7 @@ enum VideoAudio {
         defer {
             let removed = FileStore.deleteNamedFiles([filename], in: directory, removeItem: removeItem, retire: retire)
             if !removed.succeeded {
-                BackgroundLog.shared.note("Temporary video cleanup failed; its file is preserved for retry.")
+                BackgroundLog.shared.note("A temporary video file couldn't be removed. PodSkipper tries again at the next cleanup.")
             }
             release(token)
         }
@@ -139,10 +139,10 @@ enum VideoAudio {
         if !result.deletion.removed.isEmpty {
             let count = result.deletion.removed.count
             let freed = ByteCountFormatter.string(fromByteCount: result.deletion.bytes, countStyle: .file)
-            BackgroundLog.shared.note("Removed \(count) saved video file\(count == 1 ? "" : "s"), freed \(freed). Extracted audio files were preserved.")
+            BackgroundLog.shared.note("Removed \(count) saved video file\(count == 1 ? "" : "s"), freed \(freed). Their sound files stay.")
         }
         if !result.deletion.failed.isEmpty || result.scanFailed || result.saveFailed {
-            BackgroundLog.shared.note("Saved video cleanup was incomplete; failed files and remaining work were preserved for retry.")
+            BackgroundLog.shared.note("Some saved video files couldn't be removed. PodSkipper tries again at the next cleanup.")
         }
         return result
     }

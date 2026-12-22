@@ -89,6 +89,23 @@ final class Pass93HangLogTests: XCTestCase {
         return (HangLog(url: url), url)
     }
 
+    /// The watcher rests while nothing happens (Pass 93, B6), and has to be back in time to read where the next hang is.
+    @MainActor
+    func testAHangAfterAQuietTimeStillHasItsPlace() async throws {
+        try XCTSkipUnless(UIApplication.shared.applicationState == .active, "needs the test app in front")
+        let (log, _) = log()
+        log.start()
+        try await Task.sleep(for: .seconds(1.5))
+        let before = log.kept.reduce(0) { $0 + $1.count }
+        await withCheckedContinuation { done in
+            RunLoop.main.perform { Thread.sleep(forTimeInterval: 0.9); done.resume() }
+        }
+        try await Task.sleep(for: .seconds(0.2))
+        let hangs = log.kept
+        XCTAssertGreaterThan(hangs.reduce(0) { $0 + $1.count }, before)
+        XCTAssertTrue(hangs.contains { $0.seconds >= 0.8 && $0.place != "over before it was read" }, "\(hangs)")
+    }
+
     func testHangsAtOnePlaceAreCountedTogetherAndKept() throws {
         let (log, url) = log()
         log.note(0.4, place: "SwiftData+1", screen: "Home", build: "a")
@@ -124,5 +141,24 @@ final class Pass93HangLogTests: XCTestCase {
         let caught = try XCTUnwrap(log.kept.max { $0.longest < $1.longest })
         XCTAssertGreaterThanOrEqual(caught.longest, 1.0)
         XCTAssertFalse(caught.place.isEmpty)
+    }
+
+    /// The same version of a record applied again is counted, a new version isn't, and a sync with nothing to do writes nothing.
+    func testSyncCountsWhatItAppliesAgain() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        func outcome(_ digest: String) -> CloudRecords.Outcome {
+            var o = CloudRecords.Outcome()
+            o.applied[.found] = 1; o.records = [.init(kind: .found, id: "episode", digest: digest)]
+            return o
+        }
+        let tally = SyncTally(url: url)
+        tally.note(CloudRecords.Outcome())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        tally.note(outcome("a")); tally.note(outcome("a")); tally.note(outcome("b"))
+        let again = SyncTally(url: url)   // As after a relaunch.
+        again.note(outcome("b"))
+        let day = try XCTUnwrap(again.kept.values.first?["found"])
+        XCTAssertEqual(day, .init(applied: 4, sent: 0, again: 2))
     }
 }

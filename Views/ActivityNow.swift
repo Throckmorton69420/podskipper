@@ -35,12 +35,12 @@ struct ActivityNowContent: View {
                 CatchUpLine(pipeline: pipeline)
             } else if let reason = pipeline.speculativePausedReason {
                 Label("Getting Up Next ready — \(reason.lowercased())", systemImage: "hourglass")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.quiet)
             } else {
                 Text(pipeline.waitingQueue.isEmpty
                      ? "Nothing running. Find Ads on any episode puts it here, and more go in line behind it."
                      : (pipeline.resourceWaitingReason ?? "Starting the next one…"))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
         }
         .task(id: "\(pipeline.currentEpisodeGUID ?? "")|\(pipeline.pausedLine.guids.first ?? "")") { load() }
@@ -146,12 +146,12 @@ struct ActivityEpisodeLine: View {
             Artwork(url: episode?.artworkURL ?? episode?.podcast?.artworkURL, size: 48)
             VStack(alignment: .leading, spacing: 2) {
                 if let show = episode?.podcast?.title {
-                    Text(show).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(show).font(.caption).foregroundStyle(.quiet).lineLimit(1)
                 }
                 Text(episode?.title ?? fallbackTitle)
                     .font(.subheadline.weight(.semibold)).lineLimit(2)
                 if let detail {
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(.subheadline).foregroundStyle(.quiet).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -181,7 +181,7 @@ struct NowProgress: View {
                     HStack { Text(percent); Spacer(); Text(time) }
                     VStack(alignment: .leading, spacing: 2) { Text(percent); Text(time) }
                 }
-                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                .font(.caption).foregroundStyle(.quiet).monospacedDigit()
                 .accessibilityIdentifier("activity.overallTime")
                 VStack(alignment: .leading, spacing: 7) {
                     ForEach(ProcessingPipeline.Stage.ordered, id: \.self) { step in
@@ -235,13 +235,13 @@ private struct StepLine: View {
                     Text(title).font(.subheadline.weight(isCurrent ? .semibold : .regular))
                         .foregroundStyle(isCurrent || isDone ? .primary : .secondary)
                     Spacer()
-                    Text(trailing).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(trailing).font(.caption.monospacedDigit()).foregroundStyle(.quiet)
                 }
                 // Pass 44: at most two lines each. The card redraws every
                 // second, and lines that grew and shrank with each count
                 // moved the whole Activity list under the finger.
                 ForEach(details, id: \.self) { line in
-                    Text(line).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                    Text(line).font(.subheadline).foregroundStyle(.quiet).lineLimit(2)
                 }
             }
         }
@@ -361,16 +361,16 @@ private struct CatchUpLine: View {
                       systemImage: "text.magnifyingglass")
                     .font(.subheadline)
                 if let title = pipeline.modelCatchUpTitle {
-                    Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(title).font(.caption).foregroundStyle(.quiet).lineLimit(1)
                 }
                 if monitor.isRunning {
                     Text(monitor.windowsTotal == 0 ? "Loading the on-device model"
                          : "Reading with the on-device model — part \(min(monitor.windowsDone + 1, monitor.windowsTotal)) of \(monitor.windowsTotal)"
                             + (monitor.wordsPerSecond > 0 ? " (\(Int(monitor.wordsPerSecond.rounded())) words/s)" : ""))
-                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        .font(.caption).foregroundStyle(.quiet).monospacedDigit()
                 }
                 Text("Only while PodSkipper is open.")
-                    .font(.caption2).foregroundStyle(.tertiary)
+                    .font(.caption2).foregroundStyle(.quiet)
             }
         }
     }

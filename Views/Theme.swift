@@ -87,6 +87,9 @@ enum UIScale {
     /// point size below it is computed (its body runs first; the tree is
     /// rebuilt when it changes).
     nonisolated(unsafe) static var systemStepID: Int?
+    /// Pass 93: the device's text size, from the root view with `systemStepID`. `UITraitCollection.current` isn't set yet when
+    /// the first screen's rows are made, so at the largest sizes Home opened with small titles until something redrew it.
+    nonisolated(unsafe) static var systemTypeSize: DynamicTypeSize = .large
 
     nonisolated static var current: Step {
         let id = systemStepID ?? UserDefaults.standard.integer(forKey: key)
@@ -162,10 +165,14 @@ enum Metrics {
     /// Point-based text follows accessibility sizes as well as the app preference.
     private static func text(_ value: CGFloat, style: UIFont.TextStyle) -> CGFloat {
         let size = UIScale.pt(value)
-        let category = UITraitCollection.current.preferredContentSizeCategory
-        guard category.isAccessibilityCategory else { return size }
-        return UIFontMetrics(forTextStyle: style).scaledValue(for: size)
+        guard UIScale.systemTypeSize.isAccessibilitySize else { return size }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(UIScale.systemTypeSize))
+        return UIFontMetrics(forTextStyle: style).scaledValue(for: size, compatibleWith: traits)
     }
+
+    /// A symbol beside text, given its point size at the standard text size (Pass 93): it grows with the text at the
+    /// accessibility sizes, up to twice, where it used to stay small beside words three times its height.
+    static func symbol(_ value: CGFloat) -> CGFloat { min(text(value, style: .body), UIScale.pt(value) * 2) }
 
     // MARK: Type
     //
@@ -216,6 +223,15 @@ enum Metrics {
     /// Clearance for the floating mini player and tab bar. Every screen used
     /// to pick its own number between 60 and 90.
     static var bottomInset: CGFloat { UIScale.pt(84) }
+}
+
+// MARK: - Tap areas
+
+/// A control's own width and at least 44 points of height to tap, without taking more room (Pass 93). For
+/// `.contentShape`: a plain button with no background otherwise answers only on its letters.
+struct TapTarget: Shape {
+    var height: CGFloat = 44
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: min(0, (rect.height - height) / 2))) }
 }
 
 // MARK: - Tab root titles
@@ -629,6 +645,9 @@ struct ProcessingBanner: View {
         return FeedPublisher.shared.log.last?.text
     }
 
+    /// Two at the accessibility text sizes, where one line held "New Y…" (Pass 93).
+    private var barLines: Int { UIScale.systemTypeSize.isAccessibilitySize ? 2 : 1 }
+
     private var bar: some View {
                 HStack(spacing: 11) {
                     if !active {
@@ -657,7 +676,7 @@ struct ProcessingBanner: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title)
                             .font(.subheadline.weight(.medium))
-                            .lineLimit(1)
+                            .lineLimit(barLines)
                         // Always two lines. The publisher's latest sentence
                         // used to appear as a third line and go again, and
                         // every time it did the bar changed height — which
@@ -665,10 +684,10 @@ struct ProcessingBanner: View {
                         if let latestLine {
                             Text(latestLine)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .foregroundStyle(.quiet)
+                                .lineLimit(barLines)
                                 .id(latestLine)
-                                .transition(.push(from: .bottom).combined(with: .opacity))
+                                .transition(UIAccessibility.isReduceMotionEnabled ? .opacity : .push(from: .bottom).combined(with: .opacity))
                         } else if pipeline.isRunning && pipeline.stage == .detecting {
                             // Pass 39: a wait for the phone to cool says so,
                             // with its own clock, in place of the step.
@@ -676,16 +695,16 @@ struct ProcessingBanner: View {
                                 let wait = ThermalPacing.waitLine(now: context.date)
                                 Text(wait ?? detail)
                                     .font(.footnote)
-                                    .foregroundStyle(wait == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
-                                    .lineLimit(1)
+                                    .foregroundStyle(wait == nil ? AnyShapeStyle(.quiet) : AnyShapeStyle(Color.orange))
+                                    .lineLimit(barLines)
                                     .contentTransition(.numericText())
                                     .accessibilityIdentifier(wait == nil ? "activity.detail" : "activity.cooling")
                             }
                         } else {
                             Text(detail)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .foregroundStyle(.quiet)
+                                .lineLimit(barLines)
                                 .contentTransition(.numericText())
                         }
                     }
@@ -844,11 +863,11 @@ struct InlineProcessingRow: View {
             // Restart (the transcript and the answers so far are kept).
             if let minutes = pipeline.stalledMinutes {
                 StalledLine(pipeline: pipeline, minutes: minutes)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(.slideIn(.top))
             }
         }
         .animation(.snappy, value: pipeline.stalledSince != nil)
-        .transition(.opacity.combined(with: .move(edge: .top)))
+        .transition(.slideIn(.top))
     }
 
     private var clampedFraction: Double {
@@ -1022,6 +1041,8 @@ struct BottomClearance: View {
     var body: some View {
         Color.clear
             .frame(height: Metrics.bottomInset)
+            // VoiceOver stopped on it at the end of every list, on nothing (Pass 93).
+            .accessibilityHidden(true)
             .plainRow(top: 0, bottom: 0)
     }
 }
@@ -1155,8 +1176,8 @@ struct EpisodePlayPill: View {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     // A fixed frame is what keeps the glyph from shifting the
                     // label sideways when it swaps between play and pause.
-                    .font(.system(size: UIScale.pt(11), weight: .bold))
-                    .frame(width: 12, height: 12)
+                    .font(.system(size: Metrics.symbol(11), weight: .bold))
+                    .frame(width: max(12, Metrics.symbol(12)), height: max(12, Metrics.symbol(12)))
                     .contentTransition(.symbolEffect(.replace))
 
                 if started {
@@ -1271,8 +1292,8 @@ struct ShowPlayButton: View {
             // with no visible glyph.
             HStack(spacing: 7) {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: UIScale.pt(13), weight: .bold))
-                    .frame(width: 14, height: 14)
+                    .font(.system(size: Metrics.symbol(13), weight: .bold))
+                    .frame(width: max(14, Metrics.symbol(14)), height: max(14, Metrics.symbol(14)))
                     .contentTransition(.symbolEffect(.replace))
                 Text(title)
                     .font(.subheadline.weight(.semibold))
@@ -1299,6 +1320,34 @@ struct ShowPlayButton: View {
 /// between the label and that arrow.
 // MARK: - Legible on colour (Pass 58 accessibility audit)
 
+/// Secondary text that is brighter on a coloured ground (Pass 93). `Text.foregroundStyle(.secondary)` doesn't take the levels
+/// `legibleOnTint` sets, though a symbol or shape does: the text came out at half strength, 3.9 to 1 on the player's red.
+/// This asks the surroundings instead. Off a coloured ground it is `.secondary` exactly, except with Increase Contrast on:
+/// iOS leaves `.secondary` text at half strength then (5.3 to 1 either way in the screenshots), and this doesn't.
+struct QuietStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        let more = environment.colorSchemeContrast == .increased
+        if environment.isOnTint { return AnyShapeStyle(Color.white.opacity(more ? 0.95 : 0.85)) }
+        return more ? AnyShapeStyle(Color.primary.opacity(0.78)) : AnyShapeStyle(.secondary)
+    }
+}
+
+extension ShapeStyle where Self == QuietStyle {
+    static var quiet: QuietStyle { QuietStyle() }
+}
+
+extension Color {
+    /// `.quiet` where a plain colour is needed, such as the other half of a state's colour.
+    static let quietLabel: Color = {
+        let usual = UIColor(Color.secondary)
+        return Color(uiColor: UIColor { $0.accessibilityContrast == .high ? UIColor.label.withAlphaComponent(0.78).resolvedColor(with: $0) : usual.resolvedColor(with: $0) })
+    }()
+}
+
+extension EnvironmentValues {
+    @Entry var isOnTint = false
+}
+
 extension View {
     /// Secondary and tertiary text bright enough to read on artwork colour,
     /// Liquid Glass and the player's ambient light. SwiftUI's own
@@ -1307,6 +1356,7 @@ extension View {
     /// setting the levels here moves every `.secondary` / `.tertiary` below.
     func legibleOnTint() -> some View {
         foregroundStyle(Color.white, Color.white.opacity(0.85), Color.white.opacity(0.7))
+            .environment(\.isOnTint, true)
     }
 }
 
@@ -1327,8 +1377,8 @@ struct ShowSecondaryButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
-                    .font(.system(size: UIScale.pt(12), weight: .semibold))
-                    .frame(width: 14, height: 14)
+                    .font(.system(size: Metrics.symbol(12), weight: .semibold))
+                    .frame(width: max(14, Metrics.symbol(14)), height: max(14, Metrics.symbol(14)))
                 if !iconOnly {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
@@ -1371,7 +1421,7 @@ struct SectionMenuBar<Menu1: View, Trailing: View>: View {
                         .font(.subheadline.weight(.bold))
                 }
                 .foregroundStyle(.primary)
-                .contentShape(Rectangle())
+                .contentShape(TapTarget())
             }
             .buttonStyle(.plain)
 
@@ -1416,7 +1466,7 @@ struct DetailedProgressView: View {
                 Spacer()
                 Text("\(Int(fraction * 100))%")
                     .font(.footnote.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .contentTransition(.numericText())
             }
 
@@ -1439,11 +1489,11 @@ struct DetailedProgressView: View {
                 }
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
 
             if queueRemaining > 0 {
                 Text("\(queueRemaining) more after this")
-                    .font(.footnote).foregroundStyle(.tertiary)
+                    .font(.footnote).foregroundStyle(.quiet)
             }
 
             // Said plainly rather than left to be discovered.
@@ -1455,7 +1505,7 @@ struct DetailedProgressView: View {
                  + (Diagnostics.isMac ? ". " : ", with its progress on the Lock Screen. ") + "If \(Diagnostics.systemName) pauses it, nothing is lost: "
                  + "it carries on by itself when you open PodSkipper.")
                 .font(.footnote)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -1515,6 +1565,12 @@ final class ImageCache {
 
     private static func key(_ url: String, _ bucket: Int) -> NSString {
         "\(url)#\(bucket)" as NSString
+    }
+
+    /// Everything held, when the app is left (`AwayMemory`). A cover on screen is kept by its own view.
+    func release() {
+        cache.removeAllObjects()
+        dataCache.removeAllObjects()
     }
 
     func cached(_ url: String, size: CGFloat) -> UIImage? {
@@ -2235,13 +2291,16 @@ struct Artwork: View {
                     Image(systemName: "waveform")
                         .font(.system(size: max(11, size * 0.26)))
                         .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 )
 
             if let shown {
+                // The show and title beside it say what it is; VoiceOver stopped on it and said only "image".
                 Image(uiImage: shown)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .transition(.opacity)
+                    .accessibilityHidden(true)
             }
         }
         .frame(width: size, height: size)
@@ -2339,7 +2398,7 @@ private struct BannerProgress: View {
         if percent {
             Text("\(Int(fraction * 100))%")
                 .font(.footnote.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .contentTransition(.numericText())
         } else {
             ZStack {

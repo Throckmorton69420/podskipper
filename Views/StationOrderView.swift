@@ -17,7 +17,7 @@ struct StationOrderView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(episode.title).font(.body)
                         Text(episode.podcast?.title ?? "Unknown Show")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(.quiet)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("station.order.episode.\(episode.guid)")

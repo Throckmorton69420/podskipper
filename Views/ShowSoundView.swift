@@ -30,7 +30,7 @@ struct ShowSoundView: View {
             } else {
                 Text("This show uses your default from Settings → Audio. Choose \"Custom for this show\" to give it its own preset and fixes, starting from your default.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentRow()
             }

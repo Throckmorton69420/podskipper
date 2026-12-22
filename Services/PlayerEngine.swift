@@ -148,7 +148,7 @@ final class PlayerEngine {
     }
 
     /// Whether this episode should open in video: the show's own choice,
-    /// else the app's "Always start in video".
+    /// else the app's "Always Start in Video".
     private func startsInVideo(_ episode: Episode) -> Bool {
         episode.podcast?.startInVideoOverride ?? settings.alwaysStartInVideo
     }
@@ -402,6 +402,7 @@ final class PlayerEngine {
         Task { @MainActor [weak self] in
             let found = await VideoSourceResolver.resolve(episode)
             self?.resolving = nil
+            guard !episode.wasRemoved else { return }
             if episode.videoResolvedAt != lookedBefore {
                 let source = VideoSourceResolver.Source(rawValue: episode.videoSourceRaw)
                 let what = found ? (source?.label ?? "found") : (source == .youtube ? "only on YouTube" : "none found")
@@ -530,7 +531,8 @@ final class PlayerEngine {
         }
     }
 
-    private init() {
+    /// `shared` is the app's; tests make their own.
+    init() {
         engine = audio
         configureSession()
         setupRemoteCommands()
@@ -713,7 +715,7 @@ final class PlayerEngine {
             let name = MediaExtractor.audioFilename(for: url.lastPathComponent)
             do {
                 let saved = try await MediaExtractor.extractAudio(from: url, named: name)
-                guard let self, !Task.isCancelled else { return }
+                guard let self, !Task.isCancelled, !episode.wasRemoved else { return }
                 episode.extractedAudioFilename = saved
                 self.load(episode, autoplay: autoplay, startingAt: startingAt)
             } catch {
@@ -735,7 +737,10 @@ final class PlayerEngine {
     /// Everything after the file is open. Same work as before; it just no
     /// longer happens with the interface waiting on it.
     private func finishLoading(_ episode: Episode, autoplay: Bool, startingAt: TimeInterval?) {
+        // Its show was unfollowed while the file was opened.
+        guard !episode.wasRemoved else { phase = .idle; return }
         currentEpisode = episode
+        loadedTitles = (episode.podcast?.title ?? "", episode.title)
         duration = engine.duration > 0 ? engine.duration : episode.duration
         if engine === audio { dropSyncedCutsThatDontFit(episode, length: duration) }
         if engine === audio { noteFileLength(duration, of: episode) }
@@ -863,7 +868,7 @@ final class PlayerEngine {
                 self.streamDownload = nil
                 self.streamDownloadGuid = nil
             }
-            guard ok, !Task.isCancelled, let file = episode.localFileURL else { return }
+            guard ok, !Task.isCancelled, !episode.wasRemoved, let file = episode.localFileURL else { return }
             await self.switchToDownloaded(episode, file: file)
         }
     }
@@ -927,6 +932,7 @@ final class PlayerEngine {
         loadTask = Task { [weak self] in
             let ok = await DownloadManager.fetchAudio(for: episode)
             guard let self, !Task.isCancelled else { return }
+            guard !episode.wasRemoved else { self.letGoIfRemoved(); return }
             guard ok, episode.analysableFileURL != nil else {
                 self.phase = .failed("Couldn't download this episode. Check your connection and try again.")
                 return
@@ -957,7 +963,8 @@ final class PlayerEngine {
     /// crash or a force-quit puts the episode back in the mini player instead
     /// of leaving it blank and making you hunt for it in its show.
     func restoreLastSession(context: ModelContext) {
-        guard currentEpisode == nil,
+        // `phase`: an episode being opened isn't current until its file is open (Pass 93).
+        guard currentEpisode == nil, phase == .idle,
               let (episode, snapshot) = PlaybackState.restoreEpisode(in: context)
         else { return }
 
@@ -1320,6 +1327,9 @@ final class PlayerEngine {
         persistProgress(force: true)
     }
 
+    /// Kept apart from the episode, which can be gone when the session is written.
+    @ObservationIgnored private var loadedTitles = (show: "", episode: "")
+
     /// Writes the accumulated tally as one session and resets the counters.
     /// Called on pause, on episode change, and when playback ends.
     private func flushSession() {
@@ -1333,8 +1343,8 @@ final class PlayerEngine {
             seconds: sessionSeconds,
             adSecondsSkipped: sessionAdSeconds,
             silenceSecondsSkipped: sessionSilenceSeconds,
-            showTitle: currentEpisode?.podcast?.title ?? "",
-            episodeTitle: currentEpisode?.title ?? ""
+            showTitle: loadedTitles.show,
+            episodeTitle: loadedTitles.episode
         )
         sessionRecorder?(session)
         sessionStart = nil
@@ -1829,6 +1839,41 @@ final class PlayerEngine {
         try? session.setCategory(.playback, mode: .spokenAudio, options: [])
         try? session.setActive(true)
         observeSessionNotifications()
+        // Unfollowed or deleted, on this device or from another: a save is when its episodes are gone.
+        removalObserver = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: nil) { [weak self] _ in
+            if Thread.isMainThread { MainActor.assumeIsolated { self?.letGoIfRemoved() } }
+            else { Task { @MainActor in self?.letGoIfRemoved() } }
+        }
+    }
+
+    @ObservationIgnored private var removalObserver: (any NSObjectProtocol)?
+
+    /// Pass 93: the show being listened to was unfollowed. The player kept its episode, which is no longer in the library: it
+    /// went on playing it and wrote its place to an object SwiftData no longer keeps, which can end the app.
+    private func letGoIfRemoved() {
+        guard let episode = currentEpisode, episode.wasRemoved else { return }
+        trace("the episode was removed from the library")
+        loadRevision = UUID()
+        loadTask?.cancel()
+        streamDownload?.cancel(); streamDownload = nil; streamDownloadGuid = nil
+        resumeRetry?.cancel(); resumeRetry = nil
+        ticker?.cancel()
+        cancelVideoAlignment()
+        ownSoundVideo = nil
+        videoSync.detach()
+        engine.stop()
+        engine = audio
+        currentEpisode = nil
+        loadedGuid = nil
+        lastSkip = nil; jumpOrigin = nil; replayRange = nil; previewRange = nil
+        pendingListenSeconds = 0
+        currentTime = 0; duration = 0
+        phase = .idle
+        rebuildJumps()
+        PlaybackState.clear()
+        // Its own save, so not inside the one that brought us here.
+        Task { flushSession() }
+        updateNowPlaying()
     }
 
     /// Listen for the system taking the audio away, and for outputs appearing

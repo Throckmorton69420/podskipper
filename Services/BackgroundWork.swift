@@ -508,6 +508,7 @@ final class BackgroundWork {
 
     private func endFallback() {
         guard fallback != .invalid else { return }
+        AwayMemory.releaseIfAway()
         UIApplication.shared.endBackgroundTask(fallback)
         fallback = .invalid
     }

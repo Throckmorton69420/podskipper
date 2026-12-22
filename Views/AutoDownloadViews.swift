@@ -137,7 +137,7 @@ struct ShowAutoDownloadView: View {
                 Section("Would download now") {
                     let list = (try? AutoDownload.wanted(for: podcast, settings: settings, context: context)) ?? []
                     if list.isEmpty {
-                        Text("Nothing matches yet.").foregroundStyle(.secondary)
+                        Text("Nothing matches yet.").foregroundStyle(.quiet)
                     } else {
                         ForEach(list) { episode in
                             HStack {

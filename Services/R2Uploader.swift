@@ -329,7 +329,8 @@ enum R2Credentials {
     /// Whether publishing is set up, remembered after the first keychain
     /// read. Menus on every episode row ask this, and a keychain query per
     /// row per redraw is not free.
-    nonisolated(unsafe) private static var configured: Bool?
+    private static let configuredValue = LockedValue<Bool?>(nil)
+    private static var configured: Bool? { get { configuredValue.value } set { configuredValue.value = newValue } }
     static var isConfigured: Bool {
         if let configured { return configured }
         let value = load() != nil

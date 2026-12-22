@@ -101,6 +101,10 @@ extension PersistentModel {
     /// Pass 40: still in the library — not deleted since a page last read
     /// its list (a kept list can outlive a deletion until it is read again).
     var isLive: Bool { !isDeleted && modelContext != nil }
+
+    /// Pass 93: was saved in the library and no longer is. Not the same as `!isLive`: an episode played from a show's preview
+    /// or a Home card was never saved.
+    var wasRemoved: Bool { !isLive && persistentModelID.storeIdentifier != nil }
 }
 
 /// Pass 41: the columns an episode row draws, for list reads. A full read of

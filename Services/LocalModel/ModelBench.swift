@@ -245,7 +245,7 @@ final class ModelBench {
         // Read at launch, so a model that got the app closed shows it at once.
         if recoverInterrupted, let killed = Breadcrumb.staleFromEarlierLaunch() {
             let smaller = Breadcrumb.lowerCap(model: killed.model, below: killed.window)
-            BackgroundLog.shared.note("Last time iOS closed PodSkipper while \(LocalModelSpec.named(killed.model).name) was reading (\(killed.window)-token parts). From now on it reads parts of at most \(smaller) tokens.")
+            BackgroundLog.shared.note("Last time iOS closed PodSkipper while \(LocalModelSpec.named(killed.model).name) was reading parts of \(killed.window) tokens. From now on it reads at most \(smaller) at a time.")
         }
         if recoverInterrupted, let preparing = CoreAIPreparation.staleFromEarlierLaunch() {
             BackgroundLog.shared.note("Last time PodSkipper closed while Core AI was preparing \(preparing.name) for this \(Diagnostics.deviceName) (\(CoreAIPreparation.clock(Date.now.timeIntervalSince(preparing.started))) after it started, or less). Core AI doesn't resume a preparation; the next load starts it again. No crash report means it was most likely closed by hand or by iOS; see Reports from iOS.")
@@ -416,7 +416,7 @@ final class ModelBench {
             return
         }
         guard model.isDownloaded, isEnabled(engine) else {
-            requestError = "Download \(model.name) and switch it on before testing it: Settings › Ad Skipping › CPU model library."
+            requestError = "Download \(model.name) and switch it on before testing it: Settings › Ad Skipping › CPU Model Library."
             requestErrorEngine = engine
             return
         }

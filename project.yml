@@ -122,6 +122,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yourname.podskipper
         PRODUCT_NAME: PodSkipper
+        # Pass 93: the app's own code only; packages keep the project's `minimal`.
+        SWIFT_STRICT_CONCURRENCY: targeted
         # iCloud, CarPlay, widgets, and the iOS 27 continued-processing AI
         # capabilities are carried by the paid entitlement file when the
         # provisioning profile authorizes them.

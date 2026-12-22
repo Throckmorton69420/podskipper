@@ -76,6 +76,32 @@ final class ProcessingPipelineTests: XCTestCase {
         XCTAssertEqual(started, ["a", "b", "c"])
     }
 
+    /// Pass 93: its show was unfollowed. The job stops, the next one starts, and nothing brings the removed one back.
+    func testUnfollowingAShowStopsItsJobAndLeavesTheLine() async throws {
+        let a = episode("a"), b = episode("b"), c = episode("c")
+        try container.mainContext.save()
+        var started: [String] = [], ended: [String] = []
+        let pipeline = pipeline { episode, _ in
+            let guid = episode.guid
+            started.append(guid)
+            if guid == "a" { try await Task.sleep(for: .seconds(4)) }
+            ended.append(guid)
+        }
+        pipeline.processNow([a, b, c])
+        try await waitUntil { started == ["a"] }
+        container.mainContext.delete(a)
+        container.mainContext.delete(b)
+        try container.mainContext.save()
+        let clock = ContinuousClock.now
+        try await waitUntil { ended == ["c"] }
+        XCTAssertLessThan(clock.duration(to: .now), .seconds(3), "The removed episode's job ran on")
+        try await waitUntil { !pipeline.isRunning && pipeline.waitingQueue.isEmpty }
+        XCTAssertEqual(started, ["a", "c"])
+        XCTAssertFalse(pipeline.hasOutstandingJob("a"))
+        XCTAssertFalse(pipeline.hasOutstandingJob("b"))
+        _ = (a, b, c)
+    }
+
     func testPauseHoldsEntireLineAndResumeKeepsOrder() async throws {
         let a = episode("a"), b = episode("b")
         var started: [String] = []

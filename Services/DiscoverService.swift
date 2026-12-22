@@ -126,7 +126,7 @@ enum DiscoverService {
     }
 
     /// Shows similar to one you already have, by searching its own category.
-    static func related(to podcast: Podcast, limit: Int = 20) async throws -> [PodcastSearchResult] {
+    @MainActor static func related(to podcast: Podcast, limit: Int = 20) async throws -> [PodcastSearchResult] {
         let term = podcast.category.isEmpty ? podcast.author : podcast.category
         guard !term.isEmpty else { return [] }
         let found = try await PodcastSearch.search(term, limit: limit)

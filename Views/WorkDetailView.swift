@@ -144,7 +144,7 @@ struct WorkDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Text(line.at, style: .time)
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.quiet)
                     }
                 }
             }
@@ -162,7 +162,7 @@ private struct JobRow: View {
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(job.title).font(.subheadline.weight(.medium)).lineLimit(2)
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(detail).font(.caption).foregroundStyle(.quiet).lineLimit(2)
             }
         }
     }
@@ -183,7 +183,7 @@ private struct JobRow: View {
         switch job.state {
         case .done: return .green
         case .failed: return .orange
-        default: return .secondary
+        default: return .quietLabel
         }
     }
 
@@ -229,7 +229,7 @@ private struct StepList: View {
                     if index == current {
                         Text("\(Int(fraction * 100))%")
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
             }

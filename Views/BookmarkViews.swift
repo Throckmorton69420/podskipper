@@ -119,7 +119,7 @@ struct EpisodeBookmarksView: View {
 
             if bookmarks.isEmpty {
                 Text("No bookmarks in this episode yet.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .listRowBackground(Color.clear)
             } else {
                 Section("In this episode") {

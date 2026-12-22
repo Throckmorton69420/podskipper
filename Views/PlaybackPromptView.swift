@@ -33,7 +33,7 @@ struct PlaybackPromptView: View {
                         .lineSpacing(Metrics.titleLineSpacing)
                     Text(episode.title)
                         .font(.system(size: Metrics.subtitleSize))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -45,7 +45,7 @@ struct PlaybackPromptView: View {
 
             Text(request.reason.detail)
                 .font(.system(size: Metrics.subtitleSize))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 14)
@@ -65,7 +65,7 @@ struct PlaybackPromptView: View {
                         Text("Play now")
                         Text(countdownLabel)
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                     .font(.system(size: Metrics.bodySize, weight: .semibold))
                     .frame(maxWidth: .infinity)
@@ -89,7 +89,7 @@ struct PlaybackPromptView: View {
 
                 Text("Swipe down to cancel. You can change the default in Settings.")
                     .font(.system(size: Metrics.metaSize))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.quiet)
                     .padding(.top, 2)
             }
             .padding(.horizontal, Metrics.gutter)

@@ -124,6 +124,8 @@ struct PodSkipperApp: App {
                     // a force-quit this is the difference between tapping play
                     // and going to find the episode again.
                     PlayerEngine.shared.restoreLastSession(context: context)
+                    // Only now: a widget's or link's episode opened before this was replaced by the last one (Pass 93).
+                    AppRouter.shared.libraryReady = true
                     PrepareAhead.shared.refresh()
 
                     SmartFilterSeeder.seedIfNeeded(context: context)
@@ -169,6 +171,7 @@ struct PodSkipperApp: App {
                 PlayerEngine.shared.isInBackground = true
                 PlayerEngine.shared.handleAppWillResignActive()
                 ProcessingPipeline.shared.applicationDidEnterBackground()
+                AwayMemory.release()
                 ProcessingPipeline.scheduleRefresh()
                 container.mainContext.saveOrReport()
                 WidgetPublisher.shared.setNeedsUpdate()
@@ -592,6 +595,7 @@ struct RootView: View {
             : (UIScale.steps.first { $0.id == settings.interfaceSize } ?? UIScale.steps[2])
         // Before any point size below is computed (see `UIScale.systemStepID`).
         let _ = (UIScale.systemStepID = settings.interfaceSizeFollowsSystem ? step.id : nil)
+        let _ = (UIScale.systemTypeSize = systemTypeSize)
         content
             // The Lock Screen card, and anything else that links to the player.
             .overlay { BackupOverlay() }
@@ -624,9 +628,13 @@ struct RootView: View {
             // Every point size is computed when a body runs, so a new size
             // needs the tree rebuilt — `id` does that. Text styles follow
             // `dynamicTypeSize`.
-            .id(step.id)
+            .id(systemTypeSize.isAccessibilitySize ? "\(systemTypeSize)" : "\(step.id)")
             .dynamicTypeSize(systemTypeSize.isAccessibilitySize ? systemTypeSize : step.typeSize)
     }
+
+    /// Pass 93: iPadOS 27.3 lays out the tab showing at launch 64 points too low, under a bar counted twice, until it is laid
+    /// out again (a bare list does it too). On iPad, Home therefore joins one turn after its tab bar.
+    @State private var tabBarPlaced = UIDevice.current.userInterfaceIdiom != .pad
 
     private var content: some View {
         TabView(selection: tabSelection) {
@@ -634,7 +642,11 @@ struct RootView: View {
             // Playing and New Episodes, with PodSkipper's Up Next queue under
             // them — then New and Library, as Apple orders its tabs.
             Tab("Home", systemImage: "house", value: "home") {
-                NavigationStack(path: path("home")) { HomeView(active: selectedTab == "home").episodeDestinations() }
+                if tabBarPlaced {
+                    NavigationStack(path: path("home")) { HomeView(active: selectedTab == "home").episodeDestinations() }
+                } else {
+                    Color.clear.onAppear { DispatchQueue.main.async { tabBarPlaced = true } }
+                }
             }
             // New and Search are separate, as they are in the Podcasts app:
             // the shelves in New, and the categories plus the search field in
@@ -1027,9 +1039,9 @@ struct SearchResultRow: View {
                     .foregroundStyle(.primary)
                 Text(show.author)
                     .font(.system(size: Metrics.subtitleSize))
-                    .foregroundStyle(.secondary).lineLimit(1)
+                    .foregroundStyle(.quiet).lineLimit(1)
                 if let genre = show.genre {
-                    Text(genre).font(.footnote).foregroundStyle(.tertiary)
+                    Text(genre).font(.footnote).foregroundStyle(.quiet)
                 }
             }
             Spacer(minLength: 0)

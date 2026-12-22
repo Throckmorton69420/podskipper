@@ -57,7 +57,7 @@ struct EpisodeStatusView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(episode.podcast?.title ?? "")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .lineLimit(1)
                         Text(episode.title)
                             .font(.headline)
@@ -153,7 +153,7 @@ private struct StatusCard: View {
                 if let detail = state.detail {
                     Text(detail)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if pipeline.isProcessing(episode) {

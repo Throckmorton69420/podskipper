@@ -64,7 +64,7 @@ struct ResultNoteRow: View {
     var body: some View {
         Label(note.text, systemImage: note.failed ? "exclamationmark.triangle" : "checkmark.circle")
             .font(.subheadline)
-            .foregroundStyle(note.failed ? .orange : .secondary)
+            .foregroundStyle(note.failed ? .orange : Color.quietLabel)
             .accessibilityIdentifier("management.result")
     }
 }
@@ -142,7 +142,7 @@ struct FileResultRow: View {
                 Image(systemName: "doc.fill").font(.title3).foregroundStyle(Theme.accentHot)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(url.lastPathComponent).lineLimit(2).foregroundStyle(.primary)
-                    Text("\(formattedBytes(bytes)) · \(location)").font(.caption).foregroundStyle(.secondary)
+                    Text("\(formattedBytes(bytes)) · \(location)").font(.caption).foregroundStyle(.quiet)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "square.and.arrow.up").foregroundStyle(Theme.accentHot)
@@ -190,7 +190,7 @@ struct SelectionActionBar: View {
         VStack(spacing: 8) {
             if showsCount {
                 Text(count == 0 ? "Select items" : "\(count) \(noun)")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    .font(.footnote.weight(.semibold)).foregroundStyle(.quiet)
             }
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {

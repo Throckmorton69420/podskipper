@@ -16,7 +16,7 @@ struct ExternalModelLibraryView: View {
     var body: some View {
         List {
             Text("Keep models on an external drive and use them without downloading over Wi‑Fi. CPU and MLX models read straight from the drive while it’s connected; Import copies any model, including a Core AI model compiled on your Mac for this \(Diagnostics.deviceName), into this \(Diagnostics.deviceName) so it works without the drive.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
             folderRow
             if let progress = model.progress { progressRow(progress) }
@@ -29,13 +29,13 @@ struct ExternalModelLibraryView: View {
                 SectionHeader("On the Drive")
                 if model.inventory.items.isEmpty {
                     Text(model.reading ? "Reading the drive…" : "No model PodSkipper knows is in this folder or the folders inside it. Choose the folder that holds your models.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true).contentRow()
                 }
                 ForEach(model.inventory.items) { item in itemRow(item) }
             }
             Text("Keep the drive connected while a model reads from it: unplugging it then stops the read (and can close PodSkipper). Imported models don’t need the drive.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
             BottomClearance()
         }
@@ -66,7 +66,7 @@ struct ExternalModelLibraryView: View {
                     .font(.subheadline).foregroundStyle(model.inventory.connected ? Color.secondary : Color.orange)
                 // Pass 82: where under the chosen folder its models are.
                 if model.inventory.connected, let found = Self.foundLine(model.inventory) {
-                    Text(found).font(.subheadline).foregroundStyle(.secondary)
+                    Text(found).font(.subheadline).foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("external.foundIn")
                 }
@@ -107,7 +107,7 @@ struct ExternalModelLibraryView: View {
                 Text("Importing " + p.name).font(.subheadline.weight(.semibold))
                 PlainBar(value: p.total > 0 ? Double(p.done) / Double(p.total) : 0)
                 Text(TransferText.line(done: p.done, total: p.total, bytesPerSecond: p.bytesPerSecond))
-                    .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(.quiet)
                     .accessibilityIdentifier("external.transfer")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,7 +125,7 @@ struct ExternalModelLibraryView: View {
                 Text(([Self.kind(item.kind), Self.graph(item.graph), ModelStore.gigabytes(item.bytes),
                        item.imported ? "on this \(Diagnostics.deviceName)" : item.readsInPlace ? "reads from the drive" : "import to use"] as [String?])
                     .compactMap { $0 }.joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
             }
             Spacer(minLength: 0)
             if !item.imported {

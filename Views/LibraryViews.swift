@@ -257,14 +257,9 @@ struct LibraryView: View {
         searchTask = Task {
             try? await Task.sleep(for: .milliseconds(220))
             guard !Task.isCancelled else { return }
-            var descriptor = FetchDescriptor<Episode>(
-                predicate: #Predicate { !$0.isArchived && $0.title.localizedStandardContains(trimmed) },
-                sortBy: [SortDescriptor(\.publishedAt, order: .reverse)]
-            )
-            descriptor.fetchLimit = 20
-            let found = (try? context.fetch(descriptor)) ?? []
+            let found = await LibrarySearch.episodes(trimmed, titles: 20, guests: false, container: context.container)
             guard !Task.isCancelled else { return }
-            episodeMatches = found
+            episodeMatches = LibrarySearch.read(found.titled, in: context)
         }
     }
 
@@ -274,15 +269,19 @@ struct LibraryView: View {
         // empty state), each time sorting the whole library.
         let shows = self.shows
         return List {
-            if editingCollections {
-                editCollectionsSection
-            } else {
-                collectionsSection(shows)
-                episodeResultsSection
-                showsSection(shows)
-                emptyState(shows)
+            Section {
+                if editingCollections {
+                    editCollectionsSection
+                } else {
+                    collectionsSection(shows)
+                    episodeResultsSection
+                    showsSection(shows)
+                    emptyState(shows)
+                }
+                BottomClearance()
             }
-            BottomClearance()
+            // The section's own line, above the first row, isn't held to the margins and stuck out past the rest.
+            .listSectionSeparator(.hidden, edges: .top)
         }
         .listStyle(.plain)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { listWidth = $0 }
@@ -346,7 +345,7 @@ struct LibraryView: View {
             } else if isRegular {
                 // Pass 58 (Apple Podcasts 27.3, `prefersLibraryMenuGrid`): with
                 // the width of an iPad, the Library's menu is a grid of tiles.
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: UIScale.pt(220)), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: UIScale.pt(UIScale.systemTypeSize.isAccessibilitySize ? 380 : 220)), spacing: 12)], spacing: 12) {
                     ForEach(collections, id: \.self) { route in
                         // Buttons on the tab's path, not links (Pass 89): the
                         // List gave each link in this one row its own chevron,
@@ -374,11 +373,11 @@ struct LibraryView: View {
                 // The page is already titled Shows: just the count.
                 Text(shows.count == 1 ? "1 Show" : "\(shows.count) Shows")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .plainRow(top: 2, bottom: 6)
             } else {
                 SectionHeader(title: "Shows") {
-                    Text("\(shows.count)").font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(shows.count)").font(.subheadline).foregroundStyle(.quiet)
                 }
             }
         }
@@ -478,7 +477,7 @@ struct LibraryView: View {
         }
         .onMove(perform: moveCollections)
         Text("Ticked collections appear in your Library. Drag to change the order.")
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(.footnote).foregroundStyle(.quiet)
             .plainRow(top: 8, bottom: 8)
     }
 
@@ -701,7 +700,7 @@ struct ShowTile: View {
                     .multilineTextAlignment(.leading)
                 Text(podcast.freshnessLine)
                     .font(.system(size: Metrics.metaSize))
-                    .foregroundStyle(podcast.newCount > 0 ? Theme.accentHot : .secondary)
+                    .foregroundStyle(podcast.newCount > 0 ? Theme.accentHot : Color.quietLabel)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -767,9 +766,9 @@ struct CollectionRow: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: route.symbol)
-                .font(.system(size: UIScale.pt(17)))
+                .font(.system(size: Metrics.symbol(17)))
                 .foregroundStyle(route.tint)
-                .frame(width: 28)
+                .frame(width: max(28, Metrics.symbol(17) * 1.4))
                 // The accessibility dump from a device run showed VoiceOver
                 // announcing this icon as "Hdr" — iOS auto-labelling the SF
                 // Symbol. It is decoration next to a label that already says
@@ -781,14 +780,14 @@ struct CollectionRow: View {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(route.title).font(.body)
-                    if count > 0 { Text("\(count)").font(.subheadline).foregroundStyle(.secondary) }
+                    if count > 0 { Text("\(count)").font(.subheadline).foregroundStyle(.quiet) }
                 }
                 Spacer(minLength: 0)
             } else {
                 Text(route.title).font(.body)
                 Spacer(minLength: 0)
                 if count > 0 {
-                    Text("\(count)").font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(count)").font(.subheadline).foregroundStyle(.quiet)
                 }
             }
         }
@@ -808,13 +807,15 @@ struct CollectionTile: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: route.symbol)
-                .font(.system(size: UIScale.pt(20)))
+                .font(.system(size: Metrics.symbol(20)))
                 .foregroundStyle(route.tint)
-                .frame(width: 30)
+                .frame(width: max(30, Metrics.symbol(20) * 1.4))
                 .accessibilityHidden(true)
-            Text(route.title).font(.body.weight(.semibold)).lineLimit(1)
+            Text(route.title).font(.body.weight(.semibold)).lineLimit(UIScale.systemTypeSize.isAccessibilitySize ? 2 : 1)
+                // "Latest Episodes" and its count don't quite fit five across on an iPad on its side.
+                .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
-            if count > 0 { Text("\(count)").font(.subheadline).foregroundStyle(.secondary) }
+            if count > 0 { Text("\(count)").font(.subheadline).foregroundStyle(.quiet) }
         }
         .padding(.horizontal, 14)
         .frame(minHeight: UIScale.pt(56))
@@ -833,7 +834,7 @@ struct ShowRow: View {
             Artwork(url: podcast.artworkURL, size: Metrics.artRow)
             VStack(alignment: .leading, spacing: 3) {
                 Text(podcast.title).font(.system(size: Metrics.bodySize, weight: .semibold)).lineLimit(2)
-                Text(podcast.author).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                Text(podcast.author).font(.footnote).foregroundStyle(.quiet).lineLimit(1)
                 HStack(spacing: 6) {
                     // Was the unplayed count labelled "new", which on a show
                     // with a back catalogue read "100 new" the moment you
@@ -843,7 +844,7 @@ struct ShowRow: View {
                     Text(podcast.freshnessLine)
                         .font(.system(size: Metrics.metaSize,
                                       weight: podcast.newCount > 0 ? .semibold : .regular))
-                        .foregroundStyle(podcast.newCount > 0 ? Theme.accentHot : .secondary)
+                        .foregroundStyle(podcast.newCount > 0 ? Theme.accentHot : Color.quietLabel)
                         .lineLimit(1)
                     if podcast.priority == 1 {
                         Image(systemName: "arrow.up.circle.fill")
@@ -1591,9 +1592,16 @@ struct ShowDetailView: View {
     /// The episodes that start a new year in the list, and which year.
     @State private var yearBreaks: [PersistentIdentifier: Int] = [:]
 
+    /// What the Play button would play and the newest date, for its title. Worked out with the list (Pass 93): the header
+    /// went through every episode several times each time it was drawn, 0.3 s for a show of 1,400.
+    @State private var nextUp: Episode?
+    @State private var newest: Date?
+
     private func refreshEpisodes() {
         episodes = computeEpisodes()
         yearBreaks = Self.yearBreaks(in: episodes)
+        nextUp = nextUpEpisode
+        newest = episodes.map(\.publishedAt).max()
     }
 
     /// Where a year heading goes: before the first episode of each run of
@@ -1615,7 +1623,7 @@ struct ShowDetailView: View {
     }
 
     private func computeEpisodes() -> [Episode] {
-        var list = podcast.sortedEpisodes.filter { !$0.isArchived }
+        var list = ShowEpisodes.all(of: podcast, in: context).filter { !$0.isArchived }
         switch filter {
         case .all:        break
         case .unplayed:   list = list.filter { !$0.isPlayed }
@@ -1637,12 +1645,6 @@ struct ShowDetailView: View {
             list = list.filter { $0.title.localizedCaseInsensitiveContains(search) }
         }
         return list
-    }
-
-    /// The seasons this show numbers its episodes in, if any — Apple's
-    /// season picker appears only for shows that use seasons.
-    private var seasons: [Int] {
-        Array(Set(podcast.episodes.lazy.map(\.seasonNumber).filter { $0 > 0 })).sorted()
     }
 
     var body: some View {
@@ -1735,12 +1737,17 @@ struct ShowDetailView: View {
         }
         .onChange(of: filter) { _, new in persistFilter(new); refreshEpisodes() }
         .onChange(of: season) { refreshEpisodes() }
-        .task(id: podcast.episodes.count) {
-            seasonList = seasons
-            hostsAndGuests = computeHostsAndGuests()
+        // Apple's season picker appears only for shows that use seasons.
+        .task(id: CountsCache.counts(for: podcast).total) {
+            let found = await ShowEpisodes.summary(of: podcast.persistentModelID, in: context.container)
+            seasonList = found.seasons
+            var seen = Set<String>()
+            hostsAndGuests = (podcast.people.split(separator: "|").map(String.init) + found.people).filter { seen.insert($0).inserted }
         }
         .task(id: podcast.feedURL) { appleShowLink = await resolveShowLink() }
         .onChange(of: search) { refreshEpisodes() }
+        // A downloaded episode goes first.
+        .onChange(of: LibraryTotals.shared.downloaded) { nextUp = nextUpEpisode }
         // The show's counts move whenever an episode is added, played,
         // processed or published — the things the filters depend on.
         .onChange(of: CountsCache.counts(for: podcast)) { refreshEpisodes() }
@@ -1849,7 +1856,24 @@ struct ShowDetailView: View {
         .plainRow(top: 2, bottom: 4)
     }
 
+    @ViewBuilder
     private var statsLine: some View {
+        if UIScale.systemTypeSize.isAccessibilitySize {
+            // One line of these was "2 epi… · 1 ad… · Upda…" at the largest sizes (Pass 93): they wrap instead.
+            Text(statsWords).font(.footnote).foregroundStyle(Color.white.opacity(0.9)).multilineTextAlignment(.center)
+                .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+        } else {
+            statsRow
+        }
+    }
+
+    private var statsWords: String {
+        [podcast.newCount > 0 ? "\(podcast.newCount) New" : nil, "\(CountsCache.counts(for: podcast).total) episodes",
+         podcast.readyCount > 0 ? "\(podcast.readyCount) ad-free" : nil, podcast.priority == 1 ? "High priority" : nil,
+         newest.map { "Updated " + RelativeDate.release($0) }].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var statsRow: some View {
         HStack(spacing: 6) {
             if podcast.newCount > 0 {
                 Text("\(podcast.newCount) New").fontWeight(.semibold).foregroundStyle(Theme.accentHot)
@@ -1867,7 +1891,7 @@ struct ShowDetailView: View {
                 Text("High priority").foregroundStyle(Theme.accentWarm)
             }
             // Apple's "Updated %@" (27.2 b2 `SHOW_UPDATED_AT_FORMAT`).
-            if let latest = episodes.map(\.publishedAt).max() {
+            if let latest = newest {
                 Text("·").accessibilityHidden(true)
                 Text("Updated " + RelativeDate.release(latest))
             }
@@ -2002,7 +2026,7 @@ struct ShowDetailView: View {
                 Haptics.success()
             }
         }
-        if podcast.episodes.contains(where: \.isDownloaded) {
+        if ShowEpisodes.haveDownloads(podcast, in: context) {
             Button("Remove Downloads", systemImage: "trash", role: .destructive) {
                 removeDownloads()
             }
@@ -2104,11 +2128,11 @@ struct ShowDetailView: View {
             }
         } trailing: {
             if season > 0 {
-                Text("Season \(season)").font(.subheadline).foregroundStyle(.secondary)
+                Text("Season \(season)").font(.subheadline).foregroundStyle(.quiet)
             }
             Text("\(episodes.count)")
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
         .feel(.selection, trigger: filter)
         .feel(.selection, trigger: podcast.episodeOrder)
@@ -2373,14 +2397,14 @@ struct ShowDetailView: View {
             } else {
                 Text("Publish one episode and this show gets a single private link. Add it to Apple Podcasts once — everything you publish afterwards appears there by itself.")
                     .font(.system(size: Metrics.subtitleSize))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let publishMessage {
                 Text(publishMessage)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
             }
         }
@@ -2542,10 +2566,10 @@ struct ShowDetailView: View {
 
     private var playTitle: String {
         if isPlayingThisShow { return "Pause" }
-        if let next = nextUpEpisode, next.playbackPosition > 5 { return "Resume" }
+        if let nextUp, nextUp.modelContext != nil, nextUp.playbackPosition > 5 { return "Resume" }
         // Pass 45: Apple's words when it is the newest (27.2 b2
         // `PLAY_ACTION_LATEST_EPISODE`); plain Play when it's an older one.
-        if let next = nextUpEpisode, next.publishedAt >= (episodes.map(\.publishedAt).max() ?? .distantFuture) {
+        if let nextUp, nextUp.modelContext != nil, nextUp.publishedAt >= newest ?? .distantFuture {
             return "Latest Episode"
         }
         return "Play"
@@ -2608,22 +2632,6 @@ struct ShowDetailView: View {
         else { return nil }
         return URL(string: "https://podcasts.apple.com/podcast/id\(id)")
     }
-
-    /// Every host or guest named on the show itself, then on any of its
-    /// episodes — "role:Name", first mention wins on a repeat.
-    private func computeHostsAndGuests() -> [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-        for entry in podcast.people.split(separator: "|").map(String.init) where !entry.isEmpty {
-            if seen.insert(entry).inserted { result.append(entry) }
-        }
-        for episode in podcast.episodes {
-            for entry in episode.people.split(separator: "|").map(String.init) where !entry.isEmpty {
-                if seen.insert(entry).inserted { result.append(entry) }
-            }
-        }
-        return result
-    }
 }
 
 // MARK: - Episode row
@@ -2681,8 +2689,8 @@ struct EpisodeRow: View {
                         if showsShowName, let show = episode.podcast?.title, !show.isEmpty {
                             Text(show)
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .foregroundStyle(.quiet)
+                                .lineLimit(UIScale.systemTypeSize.isAccessibilitySize ? 2 : 1)
                                 .padding(.bottom, -4)
                         }
                         metaLine
@@ -2784,34 +2792,49 @@ struct EpisodeRow: View {
         return parts.joined(separator: ", ")
     }
 
+    /// At the accessibility text sizes the symbols go under the date (Pass 93): beside it they left "D…" of it.
     private var metaLine: some View {
-        HStack(spacing: 6) {
-            if episode.showsAsNew {
-                Text("New").font(.system(size: Metrics.metaSize, weight: .bold))
-                    .foregroundStyle(Theme.accentHot)
-                    .accessibilityIdentifier("EpisodeNewMarker")
+        let large = UIScale.systemTypeSize.isAccessibilitySize
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                metaWords(lines: large ? 3 : 1)
+                Spacer(minLength: 0)
+                if !large { badges }
             }
-            metaText
-                .lineLimit(1)
-                .accessibilityLabel(metaSpoken)
-                .accessibilityIdentifier("EpisodeMeta")
-            Spacer(minLength: 0)
-            if episode.publishedURL != nil {
-                Image(systemName: "dot.radiowaves.up.forward")
-                    .foregroundStyle(Theme.accentHot)
-                    .accessibilityLabel("In your ad-free feed")
-            }
-            if episode.isDownloaded {
-                Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tertiary)
-            }
-            if episode.isStarred {
-                Image(systemName: "star.fill").foregroundStyle(Theme.accentHot).accessibilityLabel("Saved")
-            }
+            if large { HStack(spacing: 10) { badges } }
         }
         // 13pt is the floor. Apple has no 10 or 11pt tier anywhere in this
         // app except the tab bar label, and `.caption2` is 11.
         .font(.system(size: Metrics.metaSize, weight: .medium))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
+    }
+
+    @ViewBuilder
+    private func metaWords(lines: Int) -> some View {
+        if episode.showsAsNew {
+            Text("New").font(.system(size: Metrics.metaSize, weight: .bold))
+                .foregroundStyle(Theme.accentHot)
+                .accessibilityIdentifier("EpisodeNewMarker")
+        }
+        metaText
+            .lineLimit(lines)
+            .accessibilityLabel(metaSpoken)
+            .accessibilityIdentifier("EpisodeMeta")
+    }
+
+    @ViewBuilder
+    private var badges: some View {
+        if episode.publishedURL != nil {
+            Image(systemName: "dot.radiowaves.up.forward")
+                .foregroundStyle(Theme.accentHot)
+                .accessibilityLabel("In your ad-free feed")
+        }
+        if episode.isDownloaded {
+            Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tertiary)
+        }
+        if episode.isStarred {
+            Image(systemName: "star.fill").foregroundStyle(Theme.accentHot).accessibilityLabel("Saved")
+        }
     }
 
     private var title: some View {
@@ -2822,8 +2845,8 @@ struct EpisodeRow: View {
         Text(episode.title)
             .font(.system(size: Metrics.titleSize, weight: .semibold))
             .lineSpacing(Metrics.titleLineSpacing)
-            .lineLimit(2)
-            .foregroundStyle(episode.isPlayed ? .secondary : .primary)
+            .lineLimit(UIScale.systemTypeSize.isAccessibilitySize ? 4 : 2)
+            .foregroundStyle(episode.isPlayed ? AnyShapeStyle(.quiet) : AnyShapeStyle(.primary))
             .accessibilityIdentifier("EpisodeTitle")
     }
 
@@ -2834,7 +2857,7 @@ struct EpisodeRow: View {
         if !episode.plainDescription.isEmpty {
             Text(episode.plainDescription)
                 .font(.system(size: Metrics.subtitleSize))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .lineLimit(2)
         }
     }
@@ -2954,7 +2977,7 @@ struct EpisodeRow: View {
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: UIScale.pt(17), weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 // A fixed square with the highest priority in the row. This is
                 // what pins it to the trailing edge: whatever else the row has
                 // to give up, this does not move and does not shrink, so the
@@ -3035,7 +3058,7 @@ struct ShowSettingsView: View {
             Artwork(url: podcast.artworkURL, size: Metrics.artRow)
             VStack(alignment: .leading, spacing: 2) {
                 Text(podcast.title).font(.system(size: Metrics.bodySize, weight: .semibold)).lineLimit(2)
-                Text(podcast.author).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                Text(podcast.author).font(.footnote).foregroundStyle(.quiet).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
@@ -3084,7 +3107,7 @@ struct ShowSettingsView: View {
     private func fineTuneSpeed(_ current: Double) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Fine tune").font(.footnote).foregroundStyle(.secondary)
+                Text("Fine tune").font(.footnote).foregroundStyle(.quiet)
                 Spacer()
                 Text("\(current, specifier: "%.2f")×")
                     .font(.footnote.monospacedDigit().weight(.semibold))
@@ -3125,7 +3148,7 @@ struct ShowSettingsView: View {
                     Text("Audio for This Show")
                     Spacer()
                     Text(Self.ownSoundLabel(podcast))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
             .contentRow()
@@ -3135,7 +3158,7 @@ struct ShowSettingsView: View {
                            fallback: settings.volumeNormalizationEnabled)
 
             Text("Anything left on Default follows Settings → Audio.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
         }
     }
@@ -3144,7 +3167,7 @@ struct ShowSettingsView: View {
         let amount = podcast.smartSpeedAmountOverride ?? settings.smartSpeedAggressiveness
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Shorten pauses by").font(.footnote).foregroundStyle(.secondary)
+                Text("Shorten pauses by").font(.footnote).foregroundStyle(.quiet)
                 Spacer()
                 Text("\(Int(amount * 100))%")
                     .font(.footnote.monospacedDigit().weight(.semibold))
@@ -3195,7 +3218,7 @@ struct ShowSettingsView: View {
 
             if podcast.isExcludedFromAdSkipping {
                 Text("Nothing in this show is skipped, and its episodes aren't searched for ads on their own. Find Ads still works when you tap it. The fixed trims below still apply.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
                     .contentRow()
             }
 
@@ -3232,7 +3255,7 @@ struct ShowSettingsView: View {
                 // Worth showing: it is the app explaining why it is getting
                 // faster and more certain on this show over time.
                 Text("Recognises \(podcast.knownSponsors.count) sponsor\(podcast.knownSponsors.count == 1 ? "" : "s") from earlier episodes: \(podcast.knownSponsors.prefix(6).joined(separator: ", "))")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
                     .contentRow()
             }
 
@@ -3247,7 +3270,7 @@ struct ShowSettingsView: View {
                 .contentRow()
 
             Text("The fixed trims always cut that many seconds. Skip Intro and Outro instead finds the recurring open and close from the transcript, so it still works when an episode runs long.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
         }
     }
@@ -3265,7 +3288,7 @@ struct ShowSettingsView: View {
                     Spacer()
                     Text(AutoDownload.summary(mode: podcast.effectiveAutoDownloadMode(settings),
                                               limit: podcast.effectiveAutoDownloadLimit(settings)))
-                        .foregroundStyle(.secondary).font(.footnote).lineLimit(1)
+                        .foregroundStyle(.quiet).font(.footnote).lineLimit(1)
                 }
             }
             .contentRow()
@@ -3278,7 +3301,7 @@ struct ShowSettingsView: View {
             .feel(.selection, trigger: podcast.priority)
             .contentRow()
             Text("High-priority shows play first when Up Next advances.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
         }
     }
@@ -3308,7 +3331,7 @@ struct ShowSettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Publish Automatically")
                         Text("Each new episode goes into this show's ad-free feed as soon as its ads are found.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(.quiet)
                     }
                 }
                 .tint(Theme.accentHot)
@@ -3361,7 +3384,7 @@ struct YouTubeChannelSection: View {
                     ? "If the show puts full episodes on its own YouTube channel, the player offers Watch on YouTube for recent episodes. It plays in YouTube's own player, with YouTube's ads."
                     : "Channel set. Recent episodes that are on it show Watch on YouTube in the player."))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                 if !podcast.youtubeChannel.isEmpty {
                     Button("Remove Channel", role: .destructive) {

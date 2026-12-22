@@ -23,7 +23,7 @@ struct LibraryIndexRow: View {
                 Text(title).font(.subheadline.weight(.semibold))
                 Text(detail)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
                 if status.isIndexing, status.showsTotal > 0 {
                     ProgressView(value: Double(status.showsDone), total: Double(status.showsTotal))
@@ -48,7 +48,7 @@ struct LibraryIndexRow: View {
         } else if status.catalogueComplete {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         } else {
-            Image(systemName: "tray.full").foregroundStyle(.secondary)
+            Image(systemName: "tray.full").foregroundStyle(.quiet)
         }
     }
 
@@ -105,7 +105,7 @@ struct LibraryIndexBanner: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Metrics.panelCorner, style: .continuous))
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.slideIn(.top))
         }
     }
 }

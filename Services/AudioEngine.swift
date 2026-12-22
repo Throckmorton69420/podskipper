@@ -361,7 +361,7 @@ final class AudioEngine: PlaybackEngine {
 
     private func rebuildAfterReset() {
         isRunning = false
-        feedQueue.sync { _ = withFeed { $0.generation += 1 } }
+        feedQueue.sync { withFeed { $0.generation += 1 } }
         engine.stop()
         engine.detach(player)
         engine.detach(timePitch)
@@ -450,7 +450,7 @@ final class AudioEngine: PlaybackEngine {
     /// Said in the background log and kept for Diagnostics' playback trace.
     private func audioFailed(_ doing: String, _ error: Error) {
         let words = Self.describe(error)
-        _ = withFeed { $0.lastFailure = doing + ": " + words }
+        withFeed { $0.lastFailure = doing + ": " + words }
         Task { @MainActor in BackgroundLog.shared.note("Sound: \(doing) failed (\(words))") }
     }
 
@@ -654,7 +654,7 @@ final class AudioEngine: PlaybackEngine {
             if state.queued == 0, given > 0, Double(rendered - given) / sampleRate > Self.starvedAfter { return }
 
             let remaining = totalFrames - state.next
-            guard remaining > 0 else { _ = withFeed { $0.reachedEnd = true }; return }
+            guard remaining > 0 else { withFeed { $0.reachedEnd = true }; return }
             let frames = min(limit.map { AVAudioFrameCount(max(1, $0 - givenNow)) } ?? chunk, chunk,
                              AVAudioFrameCount(remaining))
             guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames) else { return }
@@ -671,7 +671,7 @@ final class AudioEngine: PlaybackEngine {
             }
             let took = Double(DispatchTime.now().uptimeNanoseconds - began) / 1e9
             let length = AVAudioFramePosition(buffer.frameLength)
-            guard length > 0 else { _ = withFeed { $0.reachedEnd = true }; return }
+            guard length > 0 else { withFeed { $0.reachedEnd = true }; return }
             let isLast = state.next + length >= totalFrames
             let ranDry = state.queued == 0 && given > 0 && rendered > given
             let accepted = withFeed { feed -> Bool in
@@ -696,7 +696,7 @@ final class AudioEngine: PlaybackEngine {
             } catch {
                 // Not given to the node: this second is read again after a short wait, on a file opened afresh, like
                 // a read that failed.
-                _ = withFeed { feed in
+                withFeed { feed in
                     guard feed.generation == generation else { return }
                     feed.next -= length
                     feed.queued = max(0, feed.queued - 1)
@@ -706,7 +706,7 @@ final class AudioEngine: PlaybackEngine {
                 return
             }
             // Counted as carrying on only once the node has it, so a hand-over that keeps failing gives up like a read.
-            _ = withFeed { feed in
+            withFeed { feed in
                 guard feed.generation == generation else { return }
                 feed.failedReads = 0
                 feed.readFailure = nil
@@ -738,7 +738,7 @@ final class AudioEngine: PlaybackEngine {
     /// waits and tries again, as `readFailed` counts.
     private func scheduleReopen(_ generation: Int, after delay: Double) {
         guard let url = fileURL else {
-            _ = withFeed { feed in
+            withFeed { feed in
                 if feed.generation == generation { feed.reopening = false; feed.gaveUp = true }
             }
             return
@@ -928,7 +928,7 @@ final class AudioEngine: PlaybackEngine {
     func stop() {
         lastMeasuredTime = currentTime
         feedQueue.sync {
-            _ = withFeed { $0.generation += 1 }
+            withFeed { $0.generation += 1 }
             player.stop()
         }
         if engine.isRunning { engine.stop() }

@@ -86,7 +86,7 @@ struct StatsView: View {
                             Spacer()
                             Text(formatMinutes(entry.seconds))
                                 .font(.footnote.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.quiet)
                         }
                         .contentRow()
                     }
@@ -97,19 +97,19 @@ struct StatsView: View {
                 HStack {
                     Text("Longest streak")
                     Spacer()
-                    Text("\(summary.longestStreak) days").foregroundStyle(.secondary)
+                    Text("\(summary.longestStreak) days").foregroundStyle(.quiet)
                 }
                 .contentRow()
                 HStack {
                     Text("Ads skipped")
                     Spacer()
-                    Text(formatMinutes(summary.adsSkipped)).foregroundStyle(.secondary)
+                    Text(formatMinutes(summary.adsSkipped)).foregroundStyle(.quiet)
                 }
                 .contentRow()
                 HStack {
                     Text("Silence trimmed")
                     Spacer()
-                    Text(formatMinutes(summary.silenceSkipped)).foregroundStyle(.secondary)
+                    Text(formatMinutes(summary.silenceSkipped)).foregroundStyle(.quiet)
                 }
                 .contentRow()
             }
@@ -125,7 +125,7 @@ struct StatsView: View {
     private func bigStat(_ value: String, _ label: String, _ tint: Color) -> some View {
         VStack(spacing: 2) {
             Text(value).font(.title2.bold()).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(label).font(.footnote).foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity)
     }
@@ -163,7 +163,7 @@ struct HistoryView: View {
                                 }
                             }
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                         }
                         .contentRow()
                     }
@@ -171,7 +171,7 @@ struct HistoryView: View {
                     Text(group.day, format: .dateTime.weekday(.wide).month().day())
                         .font(.subheadline.weight(.semibold))
                         .textCase(nil)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
         }
@@ -409,7 +409,7 @@ struct LibraryBookmarkRow: View {
         HStack(spacing: 11) {
             Artwork(url: episode?.artworkURL ?? episode?.podcast?.artworkURL, size: Metrics.artRow)
             VStack(alignment: .leading, spacing: 3) {
-                Text(bookmark.showTitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                Text(bookmark.showTitle).font(.footnote).foregroundStyle(.quiet).lineLimit(1)
                 Text(bookmark.episodeTitle).font(.system(size: Metrics.bodySize, weight: .medium)).lineLimit(2)
                     .foregroundStyle(.primary)
                 HStack(spacing: 6) {
@@ -418,7 +418,7 @@ struct LibraryBookmarkRow: View {
                         .font(.footnote.monospacedDigit().weight(.semibold))
                         .foregroundStyle(Theme.accentHot)
                     if !bookmark.note.isEmpty {
-                        Text(bookmark.note).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                        Text(bookmark.note).font(.footnote).foregroundStyle(.quiet).lineLimit(2)
                     }
                 }
             }

@@ -225,6 +225,7 @@ enum Diagnostics {
         // One line of numbers a day (iOS's reports, reduced as they came, and the windows), and where the screen stopped answering.
         let days = scope.parts.contains(.dailyReports) ? DailyTotalsStore.shared.days(windows: windows, from: scope.from, to: scope.to) : []
         let hangs = scope.parts.contains(.crashes) ? HangLog.shared.kept.filter { scope.includes($0.last) } : []
+        let syncDays = scope.parts.contains(.background) ? SyncTally.shared.kept : [:]
         let background: [String: Any] = ["facts": scope.parts.contains(.background) || scope.parts.contains(.device) ? facts : [:],
                                          "lastRefusal": refusal, "events": eventRows]
         let rest: [String: Any] = ["app": app, "build": build, "device": device, "os": os, "schema": 2,
@@ -274,6 +275,7 @@ enum Diagnostics {
                     if !resources.isEmpty { try key("resources") { try out.value(resources) } }
                     try key("schema") { try out.value(2) }
                     try key("scope") { try out.value(scopeBlock) }
+                    try key("syncDays") { try out.encodable(syncDays) }
                     try key("timings") { try out.encodable(timings) }
                     try key("windows") { try out.encodable(windows) }
                 }

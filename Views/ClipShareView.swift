@@ -55,19 +55,19 @@ struct ClipShareView: View {
                     Text(ClipExporter.title(show: episode.podcast?.title ?? "", episode: episode.title,
                                             range: start...max(start, end)))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .lineLimit(2)
                     strip
                     HStack {
                         Text(ClipExporter.stamp(start))
                         Spacer()
                         Text(summary)
-                            .foregroundStyle(end - start > ClipExporter.maxLength - 0.5 ? Theme.accentHot : .secondary)
+                            .foregroundStyle(end - start > ClipExporter.maxLength - 0.5 ? Theme.accentHot : Color.quietLabel)
                         Spacer()
                         Text(ClipExporter.stamp(end))
                     }
                     .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 }
                 .padding(.vertical, 6)
                 .listRowBackground(Color.clear)
@@ -95,7 +95,7 @@ struct ClipShareView: View {
                             .tint(Theme.accentHot)
                         Text("Making the clip…")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                     .padding(.vertical, 4)
                 } else {

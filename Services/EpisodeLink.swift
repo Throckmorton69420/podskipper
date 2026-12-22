@@ -14,10 +14,11 @@ enum EpisodeLink {
 
     /// podcasts.apple.com/…?i=…&t=<seconds>, or nil when the directory doesn't
     /// list this show or episode.
-    static func apple(for episode: Episode, at seconds: Double) async -> URL? {
+    @MainActor static func apple(for episode: Episode, at seconds: Double) async -> URL? {
         guard let show = episode.podcast else { return nil }
+        let guid = episode.guid, title = episode.title   // read before waiting: it can be removed meanwhile
         guard let showID = await appleShowID(title: show.title, feedURL: show.feedURL) else { return nil }
-        guard var address = await episodeAddress(showID: showID, guid: episode.guid, title: episode.title)
+        guard var address = await episodeAddress(showID: showID, guid: guid, title: title)
         else { return nil }
         let t = max(0, seconds.wholeSeconds)
         if t > 0 { address += (address.contains("?") ? "&" : "?") + "t=\(t)" }

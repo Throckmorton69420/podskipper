@@ -180,13 +180,13 @@ struct StoreShelfView: View {
                     if shelf.seeAll != nil || shelf.items.count > 6 {
                         Image(systemName: "chevron.forward")
                             .font(.system(size: UIScale.pt(15), weight: .bold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
                 if let subtitle = shelf.subtitle {
                     Text(subtitle)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -235,7 +235,7 @@ struct StoreShelfView: View {
                     StoreImage(artwork: item.artwork, width: 104, height: 104, corner: 52)
                     Text(item.showTitle ?? item.title)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                 }
@@ -253,7 +253,7 @@ struct StoreShelfView: View {
             if let text = shelf.items.first?.summary {
                 Text(text)
                     .font(.body)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .plainRow(top: 4, bottom: 12)
             }
         case .unknown:
@@ -452,7 +452,7 @@ struct StoreBadges: View {
             }
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
     }
 }
 
@@ -467,7 +467,7 @@ struct ShowcaseCard: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(item.eyebrow?.uppercased() ?? " ")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .lineLimit(1)
             Text(item.title)
                 .font(.title3)
@@ -508,7 +508,7 @@ struct CoverLockup: View {
             ForEach(item.subtitles.prefix(2), id: \.self) { line in
                 Text(line)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(1)
             }
         }
@@ -531,7 +531,7 @@ struct StoreEpisodeRow: View {
                     if item.isVideo { Text("·").accessibilityHidden(true); Image(systemName: "tv") }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .lineLimit(1)
                 Text(item.title)
                     .font(.subheadline.weight(.semibold))
@@ -543,7 +543,7 @@ struct StoreEpisodeRow: View {
                     Spacer()
                     Image(systemName: "ellipsis")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 .padding(.top, 2)
             }
@@ -834,7 +834,7 @@ struct StoreListRow: View {
                        corner: item.kind == .channel ? 32 : 8)
             VStack(alignment: .leading, spacing: 2) {
                 if let rank = item.ordinal {
-                    Text(rank).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
+                    Text(rank).font(.footnote.weight(.bold)).foregroundStyle(.quiet)
                 }
                 Text(item.showTitle ?? item.title)
                     .font(.body.weight(.medium))
@@ -842,7 +842,7 @@ struct StoreListRow: View {
                 Text(((item.showTitle != nil && item.showTitle != item.title) ? [item.title] : [])
                      .appending(contentsOf: item.subtitles).joined(separator: " · "))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)

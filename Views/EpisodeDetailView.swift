@@ -43,7 +43,8 @@ struct EpisodeDetailView: View {
                         .multilineTextAlignment(.center)
                     Text(metaLine)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
+                        .multilineTextAlignment(.center)
                 }
                 HStack(spacing: 10) {
                     Button {
@@ -81,6 +82,7 @@ struct EpisodeDetailView: View {
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
+                    .accessibilityLabel("More")
                 }
                 // Pass 30 (his 5 Oct request): the same Activity bar as at the
                 // top of the other screens, so a tap opens every step, the
@@ -123,10 +125,10 @@ struct EpisodeDetailView: View {
                 NavigationLink { TranscriptView(episode: episode) } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(transcriptPreview).font(.subheadline).lineLimit(3)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                         // Pass 89: not "your iPhone" — a backup brings transcripts made on
                         // another device, and nothing records which one made it.
-                        Text("Made on device").font(.caption2).foregroundStyle(.tertiary)
+                        Text("Made on device").font(.caption2).foregroundStyle(.quiet)
                     }
                 }
                 .accessibilityIdentifier("episode.transcript")
@@ -292,7 +294,7 @@ private struct InfoRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).foregroundStyle(.secondary)
+            Text(title).foregroundStyle(.quiet)
             Spacer(minLength: 16)
             Text(value).multilineTextAlignment(.trailing).lineLimit(2)
         }

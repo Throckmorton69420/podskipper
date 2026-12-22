@@ -109,3 +109,10 @@ private struct ReducibleAnimation<V: Equatable>: ViewModifier {
         content.animation(reduceMotion ? .easeInOut(duration: 0.15) : animation, value: value)
     }
 }
+
+extension AnyTransition {
+    /// A panel that slides in from `edge` as it fades; with Reduce Motion it only fades (Pass 93).
+    static func slideIn(_ edge: Edge) -> AnyTransition {
+        UIAccessibility.isReduceMotionEnabled ? .opacity : .opacity.combined(with: .move(edge: edge))
+    }
+}

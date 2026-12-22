@@ -337,7 +337,7 @@ struct StorageView: View {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if visible.isEmpty {
                     Text(search.isEmpty ? "Nothing of this kind is saved on this \(Diagnostics.deviceName)." : "No episodes match.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 ForEach(visible) { item in
                     row(item)
@@ -486,10 +486,10 @@ struct StorageView: View {
         HStack(alignment: .top, spacing: 12) {
             Artwork(url: item.artwork, size: 56)
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.show).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                Text(item.show).font(.footnote.weight(.semibold)).foregroundStyle(.quiet).lineLimit(1)
                 Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(2)
                     .foregroundStyle(item.played ? .secondary : .primary)
-                Text(meta(item)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(meta(item)).font(.caption).foregroundStyle(.quiet).lineLimit(1)
                 HStack(spacing: 12) {
                     if item.audioBytes > 0, kind != .transcripts {
                         Label(formattedBytes(item.audioBytes), systemImage: "arrow.down.circle.fill")
@@ -504,7 +504,7 @@ struct StorageView: View {
                     }
                 }
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .labelStyle(.titleAndIcon)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

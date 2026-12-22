@@ -29,7 +29,7 @@ struct RepairRow: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: symbol)
                     .font(.system(size: UIScale.pt(17)))
-                    .foregroundStyle(isOn ? tint : .secondary)
+                    .foregroundStyle(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(.quiet))
                     .frame(width: 26)
                     .accessibilityHidden(true)
 
@@ -38,13 +38,13 @@ struct RepairRow: View {
                         .font(.system(size: Metrics.bodySize, weight: .medium))
                     Text(plain)
                         .font(.system(size: Metrics.metaSize))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if showTechnical {
                         Text(technical)
                             .font(.system(size: Metrics.metaSize).monospaced())
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.quiet)
                             .transition(.opacity)
                     }
                 }
@@ -64,16 +64,16 @@ struct RepairRow: View {
                 HStack(spacing: 10) {
                     Text("Less")
                         .font(.system(size: Metrics.metaSize))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.quiet)
                     Slider(value: strength, in: range, step: 0.5)
                         .feelSteps(strength.wrappedValue, step: 1)
                         .tint(tint)
                     Text("More")
                         .font(.system(size: Metrics.metaSize))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.quiet)
                 }
                 .padding(.leading, 38)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.slideIn(.top))
                 .accessibilityElement()
                 .accessibilityLabel("\(title) strength")
                 .accessibilityValue("\(Int(strength.wrappedValue))")
@@ -128,7 +128,7 @@ struct SensitivityPicker: View {
 
             Text(current.summary)
                 .font(.system(size: Metrics.metaSize))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
 
             DisclosureGroup("Advanced", isExpanded: $showAdvanced) {
@@ -140,7 +140,7 @@ struct SensitivityPicker: View {
                     .feel(.selection, trigger: threshold)
                     Text("Lower skips more ads, but may skip some of the show too.")
                         .font(.system(size: Metrics.metaSize))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.quiet)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.top, 6)
@@ -178,7 +178,7 @@ struct EQPresetPicker: View {
                 Section("Tone") {
                     ForEach(EQPreset.tone) { Text($0.name).tag($0.name) }
                 }
-                Section("Fix one problem") {
+                Section("Fix One Problem") {
                     ForEach(EQPreset.fixes) { Text($0.name).tag($0.name) }
                 }
             }
@@ -187,7 +187,7 @@ struct EQPresetPicker: View {
 
             Text(current.summary)
                 .font(.system(size: Metrics.metaSize))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -229,7 +229,7 @@ struct EQBandSliders: View {
                 VStack(spacing: 4) {
                     Text("\(Int(combined[index].rounded()))")
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                     Slider(value: Binding(
                         get: { combined[index] },
                         set: { target in
@@ -251,7 +251,7 @@ struct EQBandSliders: View {
                     .disabled(!enabled)
                     .accessibilityLabel("\(labels[index]) hertz")
                     .accessibilityIdentifier("sound.eq.band.\(index)")
-                    Text(labels[index]).font(.footnote).foregroundStyle(.secondary)
+                    Text(labels[index]).font(.footnote).foregroundStyle(.quiet)
                 }
                 .frame(maxWidth: fitted ? .infinity : bandWidth)
             }
@@ -521,7 +521,7 @@ struct EQCurvePanel: View {
                     // Pass 38: for testSoundChartZoom — how far the page moved under a pinch.
                     Color.clear
                         .accessibilityElement()
-                        .accessibilityLabel("Page shift")
+                        .accessibilityLabel("Page Shift")
                         .accessibilityValue(String(format: "%.0f", gate.pageShift))
                         .accessibilityIdentifier("sound.pageShift")
                 }
@@ -653,7 +653,7 @@ struct EQCurvePanel: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Parts of the sound")
+        .accessibilityLabel("Parts of the Sound")
     }
 
     private func zoneRow(_ zones: [SoundZone]) -> some View {
@@ -674,6 +674,7 @@ struct EQCurvePanel: View {
                 .foregroundStyle(zone.color)
                 .fixedSize()
                 .padding(.vertical, 1)
+                .contentShape(TapTarget(height: 28))
         }
         .buttonStyle(.plain)
         .opacity(visible ? 1 : 0)
@@ -706,7 +707,7 @@ struct EQCurvePanel: View {
             Circle().fill(color).frame(width: 8, height: 8)
             Text(text)
                 .font(.footnote)
-                .foregroundStyle(focus == nil ? .secondary : .primary)
+                .foregroundStyle(focus == nil ? AnyShapeStyle(.quiet) : AnyShapeStyle(.primary))
                 // Pass 65: whole at accessibility sizes (two lines cut it to "Tone unchanged: y…").
                 .lineLimit(presentation == .compactPlot && !typeSize.isAccessibilitySize ? 2 : nil)
                 .fixedSize(horizontal: false, vertical: true)
@@ -720,12 +721,12 @@ struct EQCurvePanel: View {
 
     private func key(plan: SoundPlan, parts: [FixPart]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            KeyRow(swatch: .line(Theme.accentHot), title: "What you hear",
+            KeyRow(swatch: .line(Theme.accentHot), title: "What You Hear",
                    detail: SoundGuide.summary(sound, levelling: levelling))
             if presetName != nil, presetCurve != nil {
                 KeyRow(swatch: .dashed, title: "Preset: " + presetTitle, detail: presetWords)
             } else if presetName == nil {
-                KeyRow(swatch: .none, title: "Equalizer off",
+                KeyRow(swatch: .none, title: "Equalizer Off",
                        detail: "Only the fixes below shape the sound.")
             }
             ForEach(parts) { part in
@@ -739,15 +740,15 @@ struct EQCurvePanel: View {
                          arrowEdge: .top) { fixCard(part) }
             }
             Divider().opacity(0.4)
-            Text("Loudness").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Loudness").font(.footnote.weight(.semibold)).foregroundStyle(.quiet)
             ForEach(loudnessLines(plan: plan), id: \.self) { line in
                 Label(line, systemImage: "speaker.wave.2")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text("Tap a coloured zone or its name for what that part of the sound is.")
-                .font(.footnote).foregroundStyle(.tertiary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityIdentifier("sound.contributions")
@@ -1309,7 +1310,7 @@ private struct KeyRow: View {
             swatchView.frame(width: 24, height: 14).padding(.top, 3)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold))
-                Text(detail).font(.footnote).foregroundStyle(.secondary)
+                Text(detail).font(.footnote).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -1379,7 +1380,7 @@ private struct InfoCard: View {
             if contentHeight > visibleHeight + 4, !atEnd {
                 Label("Scroll for more", systemImage: "chevron.down")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .glassEffect(.regular, in: .capsule)
                     .padding(.bottom, 6)
@@ -1399,7 +1400,7 @@ private struct InfoCard: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 VStack(alignment: .leading, spacing: 1) {
                     if !line.0.isEmpty {
-                        Text(line.0).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(line.0).font(.caption.weight(.semibold)).foregroundStyle(.quiet)
                     }
                     Text(line.1).font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1485,7 +1486,7 @@ struct PlaybackSpeedLine: View {
             Spacer(minLength: 0)
         }
         .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .accessibilityElement(children: .combine)
@@ -1515,7 +1516,7 @@ private struct SoundChartScale: View {
         VStack(alignment: .trailing) {
             Text("+15 dB").foregroundStyle(Theme.accentWarm)
             Spacer()
-            Text("0 dB").foregroundStyle(.secondary)
+            Text("0 dB").foregroundStyle(.quiet)
             Spacer()
             Text("−15 dB").foregroundStyle(.blue)
         }

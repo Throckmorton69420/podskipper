@@ -78,8 +78,16 @@ extension PlaybackEngine {
 /// `AVPlayer` does not expose. Speed and ad skipping work exactly the same.
 final class VideoEngine: NSObject, PlaybackEngine {
 
-    /// Handed to the view layer so it can attach an `AVPlayerLayer`.
-    let player = AVPlayer()
+    /// Handed to the view layer so it can attach an `AVPlayerLayer`. Made when first needed (Pass 93): the first
+    /// `AVPlayer` loads the video system on the main thread, and that was at every launch, for a video or not.
+    var player: AVPlayer {
+        if let made { return made }
+        let new = AVPlayer()
+        new.volume = gain * listenerVolume
+        made = new
+        return new
+    }
+    private var made: AVPlayer?
 
     var onFinished: (() -> Void)?
     var onDurationResolved: ((Double) -> Void)?
@@ -188,8 +196,8 @@ final class VideoEngine: NSObject, PlaybackEngine {
     }
 
     func stop() {
-        player.pause()
-        player.replaceCurrentItem(with: nil)
+        made?.pause()
+        made?.replaceCurrentItem(with: nil)
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
         statusObservation?.invalidate()
@@ -212,13 +220,13 @@ final class VideoEngine: NSObject, PlaybackEngine {
     /// the audio path and the player UI hides them for video.
     func apply(settings: AppSettings, sound: SoundSettings) {
         gain = max(0.1, min(2, Float(pow(10, sound.normalizationDB / 20))))
-        player.volume = gain * listenerVolume
+        made?.volume = gain * listenerVolume
     }
 
     private var gain: Float = 1
     private var listenerVolume: Float = 1
     func setListenerVolume(_ volume: Float) {
         listenerVolume = max(0, min(1, volume))
-        player.volume = gain * listenerVolume
+        made?.volume = gain * listenerVolume
     }
 }

@@ -174,7 +174,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var statsSection: some View {
         Group {
-            SectionHeader("Since you installed this")
+            SectionHeader("Since You Installed This")
             // Pass 58 (largest-text tour): three across broke the labels
             // mid-word ("re-move d"); at accessibility sizes, one per line.
             if typeSize.isAccessibilitySize {
@@ -204,7 +204,7 @@ struct SettingsView: View {
     private func statLine(value: String, label: String, tint: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(value).font(.title3.bold().monospacedDigit()).foregroundStyle(tint)
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(label).font(.footnote).foregroundStyle(.quiet)
         }
         .accessibilityElement(children: .combine)
     }
@@ -237,11 +237,11 @@ struct SettingsView: View {
                 HStack {
                     Text("Text and Icon Size")
                     Spacer()
-                    Text(draftName).foregroundStyle(.secondary)
+                    Text(draftName).foregroundStyle(.quiet)
                 }
                 HStack(spacing: 14) {
                     Image(systemName: "textformat.size.smaller")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .accessibilityHidden(true)
                     Slider(value: index, in: 0...Double(ids.count - 1), step: 1) { editing in
                         guard !editing, let draft = sizeDraft else { return }
@@ -250,19 +250,19 @@ struct SettingsView: View {
                         if next != settings.interfaceSize { settings.interfaceSize = next }
                     }
                     .tint(Theme.accentHot)
-                    .accessibilityLabel("Text and icon size")
+                    .accessibilityLabel("Text and Icon Size")
                     .accessibilityValue(draftName)
                     .disabled(follows)
                     Image(systemName: "textformat.size.larger")
                         .font(.title3)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .accessibilityHidden(true)
                 }
                 .opacity(follows ? 0.45 : 1)
                 Text(follows ? "Follows the text size in the \(Diagnostics.deviceName)'s Settings › Display & Brightness. Turn off to choose PodSkipper's own size."
                              : "Scales text, icons, covers and buttons together.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .contentRow()
         }
@@ -277,7 +277,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Resume After Calls")
                     Text("Carry on after a call, Siri or another app's sound.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
             }
             .tint(Theme.accentHot)
@@ -288,7 +288,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Lock Screen Shortcut")
                     Text("A card on the Lock Screen and Dynamic Island that opens the player.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
             }
             .tint(Theme.accentHot)
@@ -301,26 +301,26 @@ struct SettingsView: View {
                 LockScreenCardPreview()
                     .contentRow()
             }
-            Picker("Default speed", selection: $settings.defaultPlaybackSpeed) {
+            Picker("Default Speed", selection: $settings.defaultPlaybackSpeed) {
                 ForEach(speeds, id: \.self) { Text("\($0, specifier: "%g")×").tag($0) }
             }
             .feel(.selection, trigger: settings.defaultPlaybackSpeed)
             .contentRow()
-            Picker("Skip forward", selection: $settings.seekForwardSeconds) {
+            Picker("Skip Forward", selection: $settings.seekForwardSeconds) {
                 ForEach(seekOptions, id: \.self) { Text("\(Int($0))s").tag($0) }
             }
             .feel(.selection, trigger: settings.seekForwardSeconds)
             .contentRow()
-            Picker("Skip back", selection: $settings.seekBackwardSeconds) {
+            Picker("Skip Back", selection: $settings.seekBackwardSeconds) {
                 ForEach(seekOptions, id: \.self) { Text("\(Int($0))s").tag($0) }
             }
             .feel(.selection, trigger: settings.seekBackwardSeconds)
             .contentRow()
-            Toggle("Play next automatically", isOn: $settings.continuousPlayback)
+            Toggle("Play Next Automatically", isOn: $settings.continuousPlayback)
             .contentRow()
-            Toggle("Mark played at the end", isOn: $settings.markPlayedAtEnd)
+            Toggle("Mark Played at the End", isOn: $settings.markPlayedAtEnd)
             .contentRow()
-            Toggle("Always start in video", isOn: $settings.alwaysStartInVideo)
+            Toggle("Always Start in Video", isOn: $settings.alwaysStartInVideo)
             .contentRow()
         }
     }
@@ -333,9 +333,9 @@ struct SettingsView: View {
                 EffectsView().amoledScreen()
             } label: {
                 HStack {
-                    Text("Effects and equalizer")
+                    Text("Effects and Equalizer")
                     Spacer()
-                    Text(activeEffectsSummary).foregroundStyle(.secondary).font(.footnote)
+                    Text(activeEffectsSummary).foregroundStyle(.quiet).font(.footnote)
                 }
             }
             .accessibilityIdentifier("settings.effects")
@@ -347,7 +347,7 @@ struct SettingsView: View {
     private var adSection: some View {
         @Bindable var settings = settings
         Group {
-            SectionHeader("What to skip")
+            SectionHeader("What to Skip")
 
             // One switch per kind. A sponsor read and a host spending four
             // minutes on their own tour dates are both things you might want
@@ -365,7 +365,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Keep Host-Read Ads")
                     Text("Skip only produced commercials, and hear the ones the hosts read themselves.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
             }
             .tint(Theme.accentHot)
@@ -378,7 +378,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Keep Ads Played for Laughs")
                     Text("When the hosts turn an ad read into a bit, keep it. Straight reads are still skipped.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
             }
             .tint(Theme.accentHot)
@@ -391,7 +391,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Compare with the Ad-Free Copy")
                     Text("Finds ads a host adds on download, using a few small pieces (under 1 MB).")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
             }
             .tint(Theme.accentHot)
@@ -399,7 +399,7 @@ struct SettingsView: View {
             .contentRow()
 
             Text("Any show or episode can override these from its ⋯ menu.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
 
             SectionHeader("How Eager to Be")
@@ -411,9 +411,9 @@ struct SettingsView: View {
             SectionHeader("Playing")
             Toggle(isOn: $settings.playUnprocessedByDefault) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Play straight away").font(.body)
+                    Text("Play Straight Away").font(.body)
                     Text("Play starts even if the ads haven't been found yet.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
             }
             .tint(Theme.accentHot)
@@ -421,9 +421,9 @@ struct SettingsView: View {
 
             Toggle(isOn: $settings.promptSwipeCancels) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Swipe the question away to cancel").font(.body)
+                    Text("Swipe the Question Away to Cancel").font(.body)
                     Text("Off: a swipe plays it, like letting the countdown finish.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
             }
             .tint(Theme.accentHot)
@@ -436,7 +436,7 @@ struct SettingsView: View {
                          : "Prepare \(settings.preprocessAhead) episode\(settings.preprocessAhead == 1 ? "" : "s") ahead")
                         .font(.body)
                     Text("Finds ads in what's next in Up Next so autoplay doesn't stop to think.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(.quiet)
                 }
             }
             .feel(.selection, trigger: settings.preprocessAhead)
@@ -458,12 +458,13 @@ struct SettingsView: View {
                     Image(systemName: kind.symbol)
                         .font(.body)
                         .foregroundStyle(Theme.accentHot)
-                        .frame(width: 24, alignment: .leading)
+                        // At least 24: a fixed 24 put the largest text's symbol on top of the name.
+                        .frame(minWidth: 24, alignment: .leading)
                     Text(kind.name).font(.body)
                 }
                 Text(kind.detail)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -481,7 +482,7 @@ struct SettingsView: View {
                     Text("Activity")
                     Spacer()
                     Text(pipeline.isRunning ? "Finding ads" + (pipeline.waitingQueue.isEmpty ? "" : " · \(pipeline.waitingQueue.count) in line") : "Idle")
-                        .foregroundStyle(.secondary).font(.footnote).lineLimit(1)
+                        .foregroundStyle(.quiet).font(.footnote).lineLimit(1)
                 }
             }
             .contentRow()
@@ -496,7 +497,7 @@ struct SettingsView: View {
                 }
                 .contentRow()
             }
-            Toggle("Only while charging", isOn: $settings.processOnlyWhileCharging)
+            Toggle("Only While Charging", isOn: $settings.processOnlyWhileCharging)
             .contentRow()
             // Pass 93, A6: stays here after Home's notice is dismissed.
             if RefreshNotice.shared.isOff {
@@ -504,7 +505,7 @@ struct SettingsView: View {
                     HStack {
                         Text("Background App Refresh")
                         Spacer()
-                        Text("Off").foregroundStyle(.secondary)
+                        Text("Off").foregroundStyle(.quiet)
                         Image(systemName: "arrow.up.right")
                             .font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                             .accessibilityHidden(true)
@@ -521,15 +522,15 @@ struct SettingsView: View {
             // no "always allow".
             if !Diagnostics.isMac {
             Text("The Lock Screen shows how a job is going. If iOS asks whether to keep going, tap Continue; it has no setting to always allow it. If the job is stopped, nothing is lost: it carries on when you open PodSkipper.")
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(.subheadline).foregroundStyle(.quiet)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("processing.backgroundExplanation")
             .contentRow()
             }
-            Toggle("Measure silence and loudness", isOn: $settings.analyzeSilence)
+            Toggle("Measure Silence and Loudness", isOn: $settings.analyzeSilence)
             .contentRow()
             Text("Needed for Smart Speed and volume levelling. Adds about 8% to processing time.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
             .contentRow()
         }
     }
@@ -539,7 +540,7 @@ struct SettingsView: View {
         @Bindable var settings = settings
         Group {
             SectionHeader("Notifications")
-            Toggle("New episode alerts", isOn: $settings.notificationsEnabled)
+            Toggle("New Episode Alerts", isOn: $settings.notificationsEnabled)
                 .onChange(of: settings.notificationsEnabled) { _, value in
                     guard value else { return }
                     Task {
@@ -559,7 +560,7 @@ struct SettingsView: View {
             }
 
             Text("Choose which shows alert you in each show's own settings.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
         }
     }
@@ -574,12 +575,12 @@ struct SettingsView: View {
                 ForEach(AdFinderChoice.ordered) { Text($0.title).tag($0.rawValue) }
             }.feel(.selection, trigger: settings.adFinder).contentRow()
                 .accessibilityIdentifier("model.finder")
-            Text(choice.explanation).font(.subheadline).foregroundStyle(.secondary)
+            Text(choice.explanation).font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
                 .accessibilityIdentifier("model.finder.description")
             if choice == .coreAI {
                 NavigationLink { LocalModelView(mode: .coreAI) } label: {
-                    ModelLibrarySettingsLabel(title: "Core AI model library", detail: coreAILibrary.isReady
+                    ModelLibrarySettingsLabel(title: "Core AI Model Library", detail: coreAILibrary.isReady
                         ? (coreAILibrary.selectedEntry?.name ?? "Model") + " · Ready" : "Choose and download")
                 }.contentRow().accessibilityIdentifier("model.library.coreAI")
             } else if choice == .model {
@@ -587,7 +588,7 @@ struct SettingsView: View {
                     .contentRow().accessibilityIdentifier("model.library.mlx")
             } else if choice == .apple, let reason = AdDetector.availability() {
                 Text(reason + " PodSkipper Reader is available instead.")
-                    .font(.subheadline).foregroundStyle(.secondary).contentRow()
+                    .font(.subheadline).foregroundStyle(.quiet).contentRow()
             }
             // Pass 63: what reads when PodSkipper isn't on screen, as a
             // setting of its own right under the finder (it was a switch at
@@ -596,20 +597,20 @@ struct SettingsView: View {
             // Not on the Mac: a Mac app keeps the graphics chip in the background, so the chosen finder reads on.
             if (choice == .model || choice == .coreAI || choice == .apple) && !Diagnostics.isMac {
                 Picker("When Locked or in the Background", selection: $backgroundCPU) {
-                    Text("The CPU model reads").tag(true)
-                    Text("Wait for the screen").tag(false)
+                    Text("The CPU Model Reads").tag(true)
+                    Text("Wait for the Screen").tag(false)
                 }.feel(.selection, trigger: backgroundCPU).contentRow()
                     .accessibilityIdentifier("model.background")
                 Text(backgroundCPU
                      ? "The CPU model you select reads the episode on the processor while the \(Diagnostics.deviceName) is locked or another app is open."
                      : "PodSkipper Reader’s cuts are used meanwhile, and \(choice == .apple ? "Apple Intelligence" : "your chosen model") reads the episode when PodSkipper is next on screen.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true).contentRow()
             }
             if choice == .cpu || ((choice == .model || choice == .coreAI || choice == .apple) && backgroundCPU) {
                 let cpu = CPUReading.model(id: cpuChosenID) ?? CPUReading.selected
                 NavigationLink { LocalModelView(mode: .cpu) } label: {
-                    ModelLibrarySettingsLabel(title: "CPU model library",
+                    ModelLibrarySettingsLabel(title: "CPU Model Library",
                                               detail: cpu.name + (cpuCopy.state(of: cpu) == .ready ? " · Ready" : " · Not downloaded"))
                 }.contentRow().accessibilityIdentifier("model.library.cpu")
             }
@@ -618,7 +619,7 @@ struct SettingsView: View {
                 .fixedSize(horizontal: false, vertical: true).contentRow()
                 .accessibilityIdentifier("model.routing.summary")
             NavigationLink { ModelComparisonView() } label: {
-                Label("Compare models", systemImage: "chart.bar.xaxis")
+                Label("Compare Models", systemImage: "chart.bar.xaxis")
             }.contentRow().accessibilityIdentifier("model.compare")
             Label(SentenceTagger.isBundled ? "Ad reader ready" : "Ad reader missing from this build",
                   systemImage: SentenceTagger.isBundled ? "checkmark.circle" : "exclamationmark.triangle")
@@ -628,7 +629,7 @@ struct SettingsView: View {
                 Label("Learned on This \(Diagnostics.deviceName)", systemImage: "brain")
             }.contentRow().accessibilityIdentifier("readerLearning.link")
             Text("Transcription downloads a separate speech model the first time it is needed. Use Wi-Fi for the initial download.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true).contentRow()
         }.task { coreAILibrary.load(); modelStore.refreshState() }
     }
@@ -652,18 +653,18 @@ struct SettingsView: View {
                 Spacer()
                 Text(BuildInfo.commit)
                     .font(.system(size: Metrics.metaSize).monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .textSelection(.enabled)
             }
             if !BuildInfo.subject.isEmpty {
                 Text(BuildInfo.subject)
                     .font(.system(size: Metrics.metaSize))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(2)
             }
             Text(BuildInfo.builtAt)
                 .font(.system(size: Metrics.metaSize))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.quiet)
         }
         .contentRow()
         }
@@ -702,7 +703,7 @@ struct SettingsView: View {
             .accessibilityIdentifier("storage.audioLink")
             .contentRow()
             Picker("Keep at Most", selection: $settings.storageLimitGB) {
-                Text("No limit").tag(0.0)
+                Text("No Limit").tag(0.0)
                 ForEach(storageOptions, id: \.self) { Text("\($0, specifier: "%g") GB").tag($0) }
             }
             .feel(.selection, trigger: settings.storageLimitGB)
@@ -710,7 +711,7 @@ struct SettingsView: View {
             Toggle("Remove Played Downloads", isOn: $settings.removePlayedDownloads)
                 .contentRow()
             Text("Keeps the transcript and ad markers. Each show can override this.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
             Picker("Delete Played After", selection: $settings.deletePlayedAfterDays) {
                 Text("Never").tag(0)
@@ -738,7 +739,7 @@ struct SettingsView: View {
                 totals.refresh(context: context, force: true)
             }) { TidyUpView() }
             Text("Shows what your download rules, stopped model downloads and leftover temporary files would free, before removing anything.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
             // Pass 23: asks first, works off the main thread, and confirms
             // right where he tapped. Pass 35: the question is a centred alert,
@@ -746,7 +747,7 @@ struct SettingsView: View {
             Button(role: .destructive) {
                 guard storageNote == nil else { return }
                 storageConfirm = Confirmation(
-                    title: "Remove all downloaded audio?",
+                    title: "Remove All Downloaded Audio?",
                     message: "Goes: the downloaded audio of every episode (\(storageText)). Stays: transcripts, the ads found, corrections, bookmarks and listening history, and the episode that's playing or being worked on. To pick episodes, use Downloaded Episodes.",
                     actionTitle: "Remove \(storageText)") { clearDownloads() }
             } label: {
@@ -794,7 +795,7 @@ struct SettingsView: View {
         @Bindable var settings = settings
         Group {
             SectionHeader("New Episodes")
-            Toggle("Queue new episodes automatically", isOn: $settings.autoQueueNewEpisodes)
+            Toggle("Queue New Episodes Automatically", isOn: $settings.autoQueueNewEpisodes)
             .contentRow()
         }
     }
@@ -808,7 +809,7 @@ struct SettingsView: View {
         Group {
             SectionHeader("Import & Export")
             Text("OPML moves just your subscriptions to or from any podcast app. A backup above keeps everything in PodSkipper.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
             Button {
@@ -853,7 +854,7 @@ struct SettingsView: View {
             .contentRow()
 
             Text("OPML moves your subscriptions in and out of any podcast app.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
 
             LibraryIndexRow(forImport: true)
@@ -869,7 +870,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Label("Import Apple Podcasts History", systemImage: "clock.arrow.circlepath")
                         if let importStep {
-                            Text(importStep).font(.caption).foregroundStyle(.secondary)
+                            Text(importStep).font(.caption).foregroundStyle(.quiet)
                         }
                     }
                     if isImporting { Spacer(); ProgressView() }
@@ -879,7 +880,7 @@ struct SettingsView: View {
             .contentRow()
 
             Text("Needs a file made on a Mac with export-history.sh (in PodSkipper's Tools folder).")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
         }
@@ -904,7 +905,7 @@ struct SettingsView: View {
             }
             .contentRow()
             Text("Also in the Library tab.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
         }
     }
@@ -917,12 +918,12 @@ struct SettingsView: View {
                 R2SettingsView(hasCredentials: $hasCredentials)
             } label: {
                 HStack {
-                    Text("Cloudflare storage")
+                    Text("Cloudflare Storage")
                     Spacer()
                     if hasCredentials {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
-                        Text("Not set up").foregroundStyle(.secondary)
+                        Text("Not Set Up").foregroundStyle(.quiet)
                     }
                 }
             }
@@ -933,7 +934,7 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.publishedEpisodes")
             .contentRow()
             Text("Only needed if you want ad-free versions in the Apple Podcasts app, CarPlay, or your Watch. Published Episodes is also in the Library tab.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
             .contentRow()
         }
     }
@@ -1000,7 +1001,7 @@ struct SettingsView: View {
         // tiles. It belongs on the row, which is where the caller puts it.
         VStack(spacing: 2) {
             Text(value).font(.title3.bold().monospacedDigit()).foregroundStyle(tint)
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(label).font(.footnote).foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity)
     }
@@ -1053,7 +1054,7 @@ struct R2SettingsView: View {
         List {
             Section {
                 Text("Paste the five values from your Cloudflare account. Step-by-step instructions are in the setup guide.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.quiet)
             }
 
             Section("Account") {
@@ -1092,15 +1093,15 @@ struct R2SettingsView: View {
                     Task { await saveAndTest() }
                 } label: {
                     HStack {
-                        Text("Save and test")
+                        Text("Save and Test")
                         if isTesting { Spacer(); ProgressView() }
                     }
                 }
                 .disabled(!isComplete || isTesting)
             }
         }
-        .navigationTitle("Cloudflare storage")
-        .watchName("Cloudflare storage")
+        .navigationTitle("Cloudflare Storage")
+        .watchName("Cloudflare Storage")
         .navigationBarTitleDisplayMode(.inline)
         .amoledScreen()
         .onAppear(perform: loadExisting)
@@ -1166,7 +1167,7 @@ private struct LabeledField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(label).font(.footnote).foregroundStyle(.quiet)
             TextField(hint.isEmpty ? label : hint, text: $text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -1248,7 +1249,7 @@ struct LockScreenCardPreview: View {
             rate: 1,
             artwork: artwork)
         VStack(alignment: .leading, spacing: 6) {
-            Text("On the Lock Screen").font(.footnote).foregroundStyle(.secondary)
+            Text("On the Lock Screen").font(.footnote).foregroundStyle(.quiet)
             NowPlayingCard(state: state)
                 .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: Metrics.panelCorner, style: .continuous))
                 .environment(\.colorScheme, .dark)
@@ -1272,7 +1273,7 @@ private struct ModelNotReadyNote: View {
     var body: some View {
         if !store.isReady {
             Text("The on-device model isn't downloaded yet, so the reader finds the ads until it is.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
         }
     }
@@ -1406,8 +1407,8 @@ enum SettingsJump: String, CaseIterable, Identifiable {
     }
     var name: String {
         switch self {
-        case .stats: "Since you installed this"; case .display: "Display"; case .playback: "Playback"
-        case .audio: "Audio"; case .ads: "What to skip"; case .processing: "Processing"
+        case .stats: "Since You Installed This"; case .display: "Display"; case .playback: "Playback"
+        case .audio: "Audio"; case .ads: "What to Skip"; case .processing: "Processing"
         case .notifications: "Notifications"; case .ai: "On-device AI"; case .storage: "Storage"
         case .subscriptions: "New episodes"; case .backup: "Backup & Restore"; case .importExport: "Import & Export"
         case .devices: "iCloud, Widgets & CarPlay"; case .more: "Listening"; case .publishing: "Publishing to Apple Podcasts"; case .about: "About"
@@ -1437,7 +1438,7 @@ enum SettingsJump: String, CaseIterable, Identifiable {
                         Text(key.short)
                             .font(.system(size: 10, weight: .semibold))
                             .lineLimit(1).minimumScaleFactor(0.7)
-                            .foregroundStyle(current == key ? Theme.accentHot : .secondary)
+                            .foregroundStyle(current == key ? Theme.accentHot : Color.quietLabel)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .accessibilityLabel(key.name)
                             .accessibilityAddTraits(.isButton)
