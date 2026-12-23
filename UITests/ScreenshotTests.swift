@@ -7277,6 +7277,20 @@ final class ScreenshotTests: XCTestCase {
     func testPass94AdFinderPages() throws { try walkAdFinderPages(tag: "p94") }
     func testAccessiblePass94AdFinderPages() throws { try walkAdFinderPages(tag: "p94-large") }
 
+    /// At the largest text on an iPhone the larger reader's status read "Larger ad r…" (22 Dec): it takes as many lines as it needs.
+    func testAccessibleLargerReaderStatusWraps() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "One line is enough on an iPad.")
+        dismissOnboarding()
+        settle(timeout: 2)
+        expandTabBar(for: "Settings")
+        XCTAssertTrue(tapTab("Settings"))
+        openAdFinder()
+        let status = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Larger ad reader on'")).firstMatch
+        try XCTSkipUnless(reveal(status, attempts: 60), "This simulator has no larger reader.")
+        capture("larger-reader-status")
+        XCTAssertGreaterThan(status.frame.height, 120, "The larger reader's status is held to one line: \(status.frame)")
+    }
+
     /// Every identifier and label on the page, top to bottom; a picture of each screen of it.
     private func inventory(_ tag: String) -> Set<String> {
         var seen: Set<String> = []
@@ -7310,6 +7324,12 @@ final class ScreenshotTests: XCTestCase {
             for row in hasNot { XCTAssertFalse(seen.contains(row), "\(page) still has \(row)") }
         }
         XCTAssertTrue(openSettingsGroup("adSkipping"))
+        if tag.hasSuffix("large") {
+            // The iPad simulator once ran this whole walk at the normal size and passed (22 Dec).
+            let heading = app.staticTexts["What to Skip"].firstMatch
+            XCTAssertTrue(heading.waitForExistence(timeout: 5))
+            guard heading.frame.height > 45 else { return XCTFail("The largest text did not take effect: \(heading.frame)") }
+        }
         check("Ad Skipping", inventory(tag + "-1-ad-skipping"),
               has: ["What to Skip", "How Eager to Be", "Playing", "Processing", "Show Progress on Lock Screen", "Only While Charging",
                     "Measure Silence and Loudness", "settings.activity", "settings.adFinder"],

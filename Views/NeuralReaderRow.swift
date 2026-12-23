@@ -26,15 +26,16 @@ struct NeuralReaderRow: View {
                     .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             case .adding:
-                HStack(spacing: 8) { ProgressView(); Text("Adding the larger ad reader…") }
+                HStack(spacing: 8) { ProgressView(); Text("Adding the larger ad reader…").fixedSize(horizontal: false, vertical: true) }
             case .preparing:
-                HStack(spacing: 8) { ProgressView(); Text("Getting the larger ad reader ready…") }
+                HStack(spacing: 8) { ProgressView(); Text("Getting the larger ad reader ready…").fixedSize(horizontal: false, vertical: true) }
                 Text("Keep PodSkipper open. The first time takes a few minutes.")
                     .font(.subheadline).foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             case .ready(let units):
                 Label("Larger ad reader on · \(units)", systemImage: "checkmark.circle")
                     .foregroundStyle(.green)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button(role: .destructive) { confirmingRemove = true } label: { tapArea("Remove Larger Ad Reader") }
                     .buttonStyle(.borderless)
                     .padding(.vertical, -10)
