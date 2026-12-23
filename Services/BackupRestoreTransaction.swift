@@ -10,6 +10,7 @@ struct BackupRestoreTransaction {
         var checkpoints: URL
         var defaults: UserDefaults
         var domain: String
+        /// Folders of `appSupport` whose copy on the device is kept whatever the backup holds.
         var preservedFolders: [String]
         /// Pass 35: where SwiftData actually keeps the library. On a signed
         /// install with an App Group (his), that is the group's container,
@@ -117,11 +118,28 @@ struct BackupRestoreTransaction {
             }
             for folder in locations.preservedFolders {
                 let kept = old.appending(path: "AppSupport").appending(path: folder)
-                // A current model cache stays. A legacy backup containing the
-                // same cache is moved aside rather than mixed with it.
-                if fm.fileExists(atPath: kept.path) {
-                    try move(locations.appSupport.appending(path: folder), locations.transaction.appending(path: "backup-cache-" + folder))
-                    try move(kept, locations.appSupport.appending(path: folder))
+                let current = locations.appSupport.appending(path: folder)
+                let aside = locations.transaction.appending(path: "backup-cache-" + folder)
+                let isReaders = folder == NeuralReaderStore.folderName
+                // A current model cache (or larger reader, its ready marker
+                // with it) stays. A legacy backup containing the same cache
+                // is moved aside rather than mixed with it.
+                if isReaders ? NeuralReaderStore.holdsReader(in: kept) : fm.fileExists(atPath: kept.path) {
+                    try move(current, aside)
+                    try move(kept, current)
+                } else if !chosen.contains(BackupCategory.of(appSupportEntry: folder.split(separator: "/").first.map(String.init) ?? folder)) {
+                    // None here, and its part wasn't chosen: it stays out.
+                    try move(current, aside)
+                } else if isReaders, fm.fileExists(atPath: current.path) {
+                    // An older backup's reader comes in, but not its ready
+                    // markers: they say a Neural Engine compiled the model,
+                    // perhaps another device's. Settings gets it ready again.
+                    for name in try fm.contentsOfDirectory(atPath: current.path).sorted() where name.hasSuffix(".ready") {
+                        try move(current.appending(path: name), locations.transaction.appending(path: "backup-ready-markers/" + name))
+                    }
+                    // As when it was added: out of the device's own backup.
+                    var values = URLResourceValues(); values.isExcludedFromBackup = true
+                    var readers = current; try? readers.setResourceValues(values)
                 }
             }
             if chosen.contains(.processing) {

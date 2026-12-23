@@ -45,6 +45,12 @@ enum BackupService {
         URL.cachesDirectory.appending(path: "DetectionCheckpoints", directoryHint: .isDirectory)
     }
 
+    /// Large files that can be added again: a backup leaves them out, and a restore keeps the ones on the device
+    /// (paths in Application Support). The Neural Engine readers joined on 22 Dec 2026: 757 MB in every backup, and a
+    /// restore of a backup without them moved the installed reader away.
+    static let coreAIModels = "CoreAIKit/Models"
+    static let keptOutOfBackups = [ModelStore.folderName, coreAIModels, NeuralReaderStore.folderName]
+
     /// Explicit paths make backup/restore tests operate only on disposable data.
     struct Locations: @unchecked Sendable {
         var appSupport: URL
@@ -67,7 +73,7 @@ enum BackupService {
         }
         var transaction: BackupRestoreTransaction.Locations {
             .init(root: restoreRoot, appSupport: appSupport, checkpoints: checkpoints,
-                  defaults: defaults, domain: domain, preservedFolders: [ModelStore.folderName, "CoreAIKit/Models"],
+                  defaults: defaults, domain: domain, preservedFolders: BackupService.keptOutOfBackups,
                   storeDirectory: storeDirectory)
         }
     }
@@ -138,15 +144,15 @@ extension BackupService {
                 if liveStores != nil, name.hasSuffix(".store") || name.hasSuffix(".sqlite") { continue }
                 if name == "Episodes", !manifest.includesAudio { continue }
                 guard chosen.contains(BackupCategory.of(appSupportEntry: name)) else { continue }
-                // The on-device ad model: gigabytes, and downloadable again.
-                if name == ModelStore.folderName { continue }
+                // The on-device ad model and the larger reader: big, and can be added again.
+                if keptOutOfBackups.contains(name) { continue }
                 if name.hasSuffix(".store") || name.hasSuffix(".sqlite") {
                     try copyDatabase(item, to: support.appending(path: name))
                 } else if name == "CoreAIKit" {
                     let target = support.appending(path: name)
                     try fm.createDirectory(at: target, withIntermediateDirectories: true)
                     for child in try fm.contentsOfDirectory(at: item, includingPropertiesForKeys: nil)
-                        where child.lastPathComponent != "Models" {
+                        where !keptOutOfBackups.contains(name + "/" + child.lastPathComponent) {
                         try fm.copyItem(at: child, to: target.appending(path: child.lastPathComponent))
                     }
                 } else {
