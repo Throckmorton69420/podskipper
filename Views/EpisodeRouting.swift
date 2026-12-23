@@ -80,6 +80,12 @@ private struct EpisodeDestinations: ViewModifier {
                 }
             }
             .navigationDestination(for: ActivityRoute.self) { _ in ActivityView() }
+            .navigationDestination(for: AdFinderRoute.self) { route in
+                switch route {
+                case .finder: AdFinderView()
+                case .models: ModelsAndTestsView()
+                }
+            }
             .navigationDestination(for: PersonRoute.self) { PersonView(route: $0) }
     }
 }

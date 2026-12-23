@@ -140,9 +140,8 @@ enum DemoData {
         guard ProcessInfo.processInfo.arguments.contains("-ExternalDriveDemo") else {
             // Other demo runs never see a drive an earlier test chose.
             if UserDefaults.standard.data(forKey: ExternalModelLibrary.bookmarkKey) != nil {
-                ExternalModelLibrary.forget()
-                CPUModelPresence.shared.refresh()
-                ModelStore.shared.refreshState()
+                // As Forget does it: a read of that drive begun while launching can't put its models back (seen 22 Dec).
+                ExternalModelImport.shared.forget()
             }
             return
         }

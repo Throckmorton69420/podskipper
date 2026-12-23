@@ -220,8 +220,8 @@ enum CPUReading {
     // MARK: The one that reads in the background
 
     /// Pass 62: which CPU model reads off screen, and (Pass 63) on screen
-    /// when CPU models are the chosen finder (Settings › Ad Skipping › CPU
-    /// model library). Qwen3.5 4B 4-bit until he picks another.
+    /// when CPU models are the chosen finder (Settings › Ad Skipping › Ad
+    /// Finder › Models and Tests › CPU Model Library). Qwen3.5 4B 4-bit until he picks another.
     static let selectionKey = "cpuReading.model"
     static var selected: CPUModel {
         get { model(id: UserDefaults.standard.string(forKey: selectionKey)) ?? qwen35_4B_q4 }
@@ -255,7 +255,7 @@ enum CPUReading {
     static var isDownloaded: Bool { selected.isDownloaded }
     static var downloaded: [CPUModel] { catalog.filter(\.isDownloaded) }
 
-    /// Settings › Ad Skipping › When Locked or in the Background: the CPU
+    /// Ad Skipping › Ad Finder › When Locked or in the Background: the CPU
     /// model reads (on, the default) or the episode waits for the screen.
     static let settingKey = "cpuReading.enabled"
     static var isEnabled: Bool { UserDefaults.standard.object(forKey: settingKey) as? Bool ?? true }

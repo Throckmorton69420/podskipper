@@ -13,6 +13,11 @@ final class ChapterEditorUITests: XCTestCase {
 
     func testAddEditCancelValidatePlayAndDeleteChapter() throws {
         if app.buttons["Skip"].waitForExistence(timeout: 4) { app.buttons["Skip"].tap() }
+        // The show's tile in the Library: on Home the first "Quiet Hours" is an episode's row.
+        // The iPad's tabs are not in a TabBar.
+        let library = (UIDevice.current.userInterfaceIdiom == .pad ? app.buttons["Library"] : app.tabBars.buttons["Library"]).firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 10)); library.tap()
+        _ = app.navigationBars["Library"].waitForExistence(timeout: 8)
         let quiet = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Quiet Hours'")).firstMatch
         XCTAssertTrue(quiet.waitForExistence(timeout: 10))
         quiet.tap()
@@ -107,12 +112,10 @@ final class ChapterEditorUITests: XCTestCase {
         waitForEditor()
         reveal(element("chapter.editor.delete"))
         element("chapter.editor.delete").tap()
-        let confirmation = app.sheets["Delete this chapter?"].firstMatch
+        let confirmation = app.alerts["Delete this chapter?"].firstMatch
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        // The native confirmation popover exposes its action as a button
-        // containing another button with the same identifier and frame.
-        // Scope to this modal and choose its first action explicitly.
-        let confirm = confirmation.buttons.matching(identifier: "chapter.editor.confirmDelete").firstMatch
+        // An alert since Pass 35. Scoped to it: the button in the form behind says almost the same.
+        let confirm = confirmation.buttons["Delete This Chapter"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 3))
         XCTAssertTrue(confirm.isHittable, "The modal destructive action must be reachable")
         capture("chapter-07-confirm-delete")
@@ -160,11 +163,13 @@ final class ChapterEditorUITests: XCTestCase {
     private func replace(_ identifier: String, with text: String) {
         let field = element(identifier)
         reveal(field)
+        // The caret goes after the text (a plain tap can land before it) and deletes what is there. Not ⌘A: on the iPad, after ⌘A
+        // in a web-address field, UIKit never says its animations are done and XCTest waits a minute before every later step (22 Dec).
         field.tap()
-        // Native taps can place the caret at the beginning of existing text.
-        // Select the full value through the supported physical-key API first.
-        field.typeKey("a", modifierFlags: .command)
-        field.typeText(text.isEmpty ? XCUIKeyboardKey.delete.rawValue : text)
+        let old = field.value as? String ?? ""
+        let count = old == field.placeholderValue ? 0 : old.count
+        if count > 0 { field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap() }
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count) + text)
         let value = field.value as? String ?? ""
         let actual = value == field.placeholderValue ? "" : value
         XCTAssertEqual(actual, text, "Replacement must update the entire field value")

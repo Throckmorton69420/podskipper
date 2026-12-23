@@ -564,6 +564,7 @@ struct EpisodeSelectRow: View {
                 }
                 Spacer(minLength: 0)
             }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("SelectableEpisode")

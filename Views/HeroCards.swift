@@ -480,7 +480,23 @@ struct HeroCardGallery: View {
         }
     }
 
+    /// Each card looks up its tick once, when it appears, and the demo library is still being made when this screen opens:
+    /// the cards wait for Signal Loss to be in it.
+    @State private var libraryReady = false
+
+    private func waitForLibrary() async {
+        let deadline = Date.now.addingTimeInterval(8)
+        while Date.now < deadline, !Self.shows.contains(where: { HeroCardActions.followed($0, context: context) != nil }) {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        libraryReady = true
+    }
+
     var body: some View {
+        if libraryReady { cards } else { ProgressView().task { await waitForLibrary() } }
+    }
+
+    private var cards: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 row("Hero Cards", look: nil)

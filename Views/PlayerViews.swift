@@ -1702,9 +1702,9 @@ struct LiveTranscript: View {
                 transcript
             }
         }
-        // Pass 51: no cap while you read or search — the player gives the
-        // transcript its page then.
-        .frame(maxHeight: following && !searchOpen ? 340 : .infinity)
+        // All the height the player leaves it. Held at 340 while following, it stopped a third of the way down an iPad, over an
+        // empty gap as tall again (Pass 94).
+        .frame(maxHeight: .infinity)
         .task(id: "\(episode?.guid ?? "")-\(lines.count)") { buildLayout() }
     }
 

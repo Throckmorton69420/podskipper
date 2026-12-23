@@ -1879,7 +1879,9 @@ struct ShowDetailView: View {
     private var statsRow: some View {
         HStack(spacing: 6) {
             if podcast.newCount > 0 {
-                Text("\(podcast.newCount) New").fontWeight(.semibold).foregroundStyle(Theme.accentHot)
+                // White, and "High priority" below: on every colour this header can be the pink is under 4.5, and the orange is on yellow covers.
+                Text("\(podcast.newCount) New").fontWeight(.semibold).foregroundStyle(.white)
+                    .accessibilityIdentifier("show.new")
                 Text("·").accessibilityHidden(true)
             }
             Text("\(CountsCache.counts(for: podcast).total) episodes")
@@ -1891,7 +1893,7 @@ struct ShowDetailView: View {
             }
             if podcast.priority == 1 {
                 Text("·").accessibilityHidden(true)
-                Text("High priority").foregroundStyle(Theme.accentWarm)
+                Text("High priority").fontWeight(.semibold).foregroundStyle(.white)
             }
             // Apple's "Updated %@" (27.2 b2 `SHOW_UPDATED_AT_FORMAT`).
             if let latest = newest {
@@ -2066,7 +2068,9 @@ struct ShowDetailView: View {
                     // Podcasts app does it.
                     Text("more")
                         .font(.system(size: Metrics.bodySize, weight: .semibold))
-                        .foregroundStyle(Theme.accentHot)
+                        // White, not pink: measured on the link itself, the pink fell under the 4.5 small text needs (Pass 94).
+                        .foregroundStyle(.white)
+                        .accessibilityIdentifier("show.summary.more")
                 }
             }
             .contentShape(Rectangle())

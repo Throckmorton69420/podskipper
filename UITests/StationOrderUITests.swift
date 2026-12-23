@@ -15,7 +15,8 @@ final class StationOrderUITests: XCTestCase {
     func testCancelSaveReopenGroupAndPlayExactFirstEpisode() throws {
         defer { XCUIDevice.shared.orientation = .portrait }
         if app.buttons["Skip"].waitForExistence(timeout: 4) { app.buttons["Skip"].tap() }
-        let library = app.tabBars.buttons["Library"].firstMatch
+        // The iPad's tabs are not in a TabBar.
+        let library = (UIDevice.current.userInterfaceIdiom == .pad ? app.buttons["Library"] : app.tabBars.buttons["Library"]).firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 10)); library.tap()
         let stations = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Stations'")).firstMatch
         XCTAssertTrue(stations.waitForExistence(timeout: 5)); stations.tap()
@@ -83,7 +84,8 @@ final class StationOrderUITests: XCTestCase {
     func testGroupingControlPersistsOnStation() throws {
         defer { XCUIDevice.shared.orientation = .portrait }
         if app.buttons["Skip"].waitForExistence(timeout: 4) { app.buttons["Skip"].tap() }
-        let library = app.tabBars.buttons["Library"].firstMatch
+        // The iPad's tabs are not in a TabBar.
+        let library = (UIDevice.current.userInterfaceIdiom == .pad ? app.buttons["Library"] : app.tabBars.buttons["Library"]).firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 10)); library.tap()
         let stations = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Stations'")).firstMatch
         XCTAssertTrue(stations.waitForExistence(timeout: 5)); stations.tap()

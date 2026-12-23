@@ -318,7 +318,11 @@ struct ModelTestsPage: View {
     var body: some View {
         let grouped = Dictionary(grouping: bench.history, by: { Self.family($0.engine) })
         List {
-            if bench.history.isEmpty { Text("No model tests yet. Run one from Ad Skipping → Compare Models.").foregroundStyle(.quiet) }
+            if bench.history.isEmpty { Text("No model tests yet. Run one from Compare Models.").foregroundStyle(.quiet).contentRow() }
+            // Pass 94: Compare Models is further in from Settings; straight to it from here.
+            NavigationLink { ModelComparisonView() } label: { Label("Compare Models", systemImage: "chart.bar.xaxis") }
+                .contentRow()
+                .accessibilityIdentifier("diagnostics.compare")
             ForEach(Family.allCases, id: \.self) { family in
                 if let runs = grouped[family] {
                     SectionHeader(family.rawValue)

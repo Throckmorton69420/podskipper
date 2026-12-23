@@ -89,7 +89,7 @@ final class ResponsivenessLabUITests: XCTestCase {
     /// Prints "LAB scroll start/end" around the swipes.
     func testPageScrolls() throws {
         let env = Self.labEnvironment
-        let target = try XCTUnwrap(env["LAB_PAGE"], "lab measurement; set LAB_PAGE")
+        guard let target = env["LAB_PAGE"] else { throw XCTSkip("lab measurement; set LAB_PAGE") }
         let scrolls = Int(env["LAB_SCROLLS"] ?? "") ?? 8
         let app = XCUIApplication()
         app.launch()
@@ -238,7 +238,7 @@ final class ResponsivenessLabUITests: XCTestCase {
     /// screen. Then a plain scroll, and Done.
     func testDragSelectLongList() throws {
         let env = Self.labEnvironment
-        let target = try XCTUnwrap(env["LAB_PAGE"], "lab measurement; set LAB_PAGE")
+        guard let target = env["LAB_PAGE"] else { throw XCTSkip("lab measurement; set LAB_PAGE") }
         let app = XCUIApplication()
         app.launch()
         let library = app.tabBars.buttons["Library"].firstMatch
@@ -295,7 +295,7 @@ final class ResponsivenessLabUITests: XCTestCase {
     /// bottom edge (default 6).
     func testDragSelectScrollsOn() throws {
         let env = Self.labEnvironment
-        let target = try XCTUnwrap(env["LAB_PAGE"], "lab measurement; set LAB_PAGE")
+        guard let target = env["LAB_PAGE"] else { throw XCTSkip("lab measurement; set LAB_PAGE") }
         let hold = Double(env["LAB_HOLD"] ?? "") ?? 6
         let app = XCUIApplication()
         app.launch()

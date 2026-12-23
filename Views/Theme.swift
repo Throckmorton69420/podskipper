@@ -909,6 +909,7 @@ struct StalledLine: View {
     let pipeline: ProcessingPipeline
     let minutes: Int
     @State private var restarting = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     // Pass 29 (his 5 Oct note): the small Restart sat right above Stop and
     // was easy to miss and easy to mis-tap. Now a full-width, prominent
@@ -928,7 +929,11 @@ struct StalledLine: View {
                     restarting = false
                 }
             } label: {
-                Label(restarting ? "Restarting…" : "Restart (keeps what's done)", systemImage: "arrow.clockwise")
+                let title = restarting ? "Restarting…" : "Restart (keeps what's done)"
+                Group {
+                    // Beside its symbol the largest text lost a letter ("Restar").
+                    if typeSize.isAccessibilitySize { Text(title).multilineTextAlignment(.center) } else { Label(title, systemImage: "arrow.clockwise") }
+                }
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 50)
             }

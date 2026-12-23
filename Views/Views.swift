@@ -528,6 +528,8 @@ struct SettingsWindow: View {
                 case .diagnostics: DiagnosticsView()
                 }
             }
+            // A stack of its own per page: one stack kept what had been pushed (Ad Finder, Activity) over the next page picked.
+            .id(selection)
         }
         .tint(Theme.accentHot)
         .preferredColorScheme(.dark)

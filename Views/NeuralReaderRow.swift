@@ -18,8 +18,9 @@ struct NeuralReaderRow: View {
                 }
                 // Borderless: in a List row with other content the cell took the taps, and a tap on the button's
                 // own text did nothing (simulator, 15 Dec).
-                Button("Add Larger Ad Reader…") { choosing = true }
+                Button { choosing = true } label: { tapArea("Add Larger Ad Reader…") }
                     .buttonStyle(.borderless)
+                    .padding(.vertical, -10)
                     .accessibilityIdentifier("reader.larger.add")
                 Text("A larger reader finds ads more accurately, alongside the built-in one. Add its file (\(fileName), \(size)) from Files.")
                     .font(.subheadline).foregroundStyle(.quiet)
@@ -34,8 +35,9 @@ struct NeuralReaderRow: View {
             case .ready(let units):
                 Label("Larger ad reader on · \(units)", systemImage: "checkmark.circle")
                     .foregroundStyle(.green)
-                Button("Remove Larger Ad Reader", role: .destructive) { confirmingRemove = true }
+                Button(role: .destructive) { confirmingRemove = true } label: { tapArea("Remove Larger Ad Reader") }
                     .buttonStyle(.borderless)
+                    .padding(.vertical, -10)
                     .accessibilityIdentifier("reader.larger.remove")
             }
         }
@@ -50,6 +52,12 @@ struct NeuralReaderRow: View {
             Text("Episodes are read with the built-in reader only. You can add it again from Files.")
         }
         .task { installer.prepareIfNeeded() }
+    }
+
+    /// 44 points to tap: the words alone were 19 high (the accessibility audit on the iPad, 22 Dec). The room above and below
+    /// is taken back by the row, so the words stay where they were.
+    private func tapArea(_ title: String) -> some View {
+        Text(title).frame(minHeight: 44).contentShape(Rectangle())
     }
 
     private var fileName: String { installer.package?.fileName ?? "reader file" }

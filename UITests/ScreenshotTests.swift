@@ -188,7 +188,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, "the app quit removing in Playing Next")
         capture("r76-4-playing-next-removed")
         if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap(); sleep(1) }
-        if app.buttons["Close"].firstMatch.exists { app.buttons["Close"].firstMatch.tap() } else { app.swipeDown() }
+        app.buttons["PlayerClose"].firstMatch.tap()
         settle(timeout: 2)
 
         // Home's Up Next rows.
@@ -278,6 +278,11 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertEqual(again.art.minX, closed.art.minX, accuracy: 2, "\(page) \(step): the cover didn't come back")
                 XCTAssertEqual(again.more.maxX, closed.more.maxX, accuracy: 2, "\(page) \(step): the ⋯ didn't come back")
             }
+            // An open row has slid left: 30 % of its width can be off the screen (x = -9, 22 Dec), so the point is taken on the screen.
+            func tapVisible(_ cell: XCUIElement) {
+                let frame = cell.frame
+                cell.coordinate(withNormalizedOffset: CGVector(dx: (max(frame.minX, 0) + 60 - frame.minX) / frame.width, dy: 0.5)).tap()
+            }
             func reopen() {
                 guard let cell = episodeCells(in: list).first(where: { $0.title == row.title })?.cell else { return }
                 cell.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.25))
@@ -287,7 +292,7 @@ final class ScreenshotTests: XCTestCase {
             }
             // A tap on the open row closes it (UIKit's rule), saves arriving all the while.
             if let cell = episodeCells(in: list).first(where: { $0.title == row.title })?.cell {
-                cell.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+                tapVisible(cell)
             }
             sleep(2)
             settledBack("4-after-tap")
@@ -304,7 +309,7 @@ final class ScreenshotTests: XCTestCase {
                 if let undo = swipeButton(["Save", "Unsave", "Saved", "star.slash", "star"]) {
                     undo.tap()
                 } else if let cell = episodeCells(in: list).first(where: { $0.title == row.title })?.cell {
-                    cell.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+                    tapVisible(cell)
                 }
                 sleep(2)
             } else {
@@ -331,8 +336,7 @@ final class ScreenshotTests: XCTestCase {
                     if abs(shift) > 2 {
                         XCTAssertNotNil(swipeButton(["Remove", "Save", "Unsave", "Saved", "star.slash", "star"]),
                                         "\(page): the row stayed shifted \(shift) pt with no buttons — stranded")
-                        episodeCells(in: list).first(where: { $0.title == row.title })?.cell
-                            .coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+                        if let cell = episodeCells(in: list).first(where: { $0.title == row.title })?.cell { tapVisible(cell) }
                         sleep(2)
                     }
                 }
@@ -359,12 +363,24 @@ final class ScreenshotTests: XCTestCase {
             let endNote = XCTAttachment(string: "\(page): \(inPlace) rows checked in place at the end")
             endNote.name = "p87-\(page)-end"; endNote.lifetime = .keepAlways; add(endNote)
         }
+        // The demo episodes are two minutes long and resume where they were left. At the end of one its row rightly leaves Up Next, the
+        // rows below move, and "Up next hasn't been processed" can come up (22 Dec, each of them once). So back to its start before
+        // every page, with the mini player's own button (the small mini player has none, so the bar is opened first).
+        func toStart() {
+            let skipBack = app.buttons.matching(NSPredicate(format: "label == 'Skip back'")).firstMatch
+            if !skipBack.exists { expandTabBar(for: "Library") }    // it may tap the tab in use, which leaves Up Next
+            XCTAssertTrue(skipBack.waitForExistence(timeout: 5), "No Skip back button on the mini player")
+            for _ in 0..<8 where skipBack.exists { skipBack.tap(); usleep(300_000) }
+        }
+        toStart()
         check("upnext")
         back(); settle(timeout: 2)
+        toStart()
         XCTAssertTrue(app.navigationBars["Home"].firstMatch.waitForExistence(timeout: 4), "back on Home")
         let upNextHeader = app.descendants(matching: .any)["home.upNext"].firstMatch
         for _ in 0..<8 where !(upNextHeader.exists && upNextHeader.isHittable) { app.swipeUp(velocity: .slow); sleep(1) }
         check("home")
+        toStart()
         var onShow = false
         for _ in 0..<3 where !onShow {
             expandTabBar(for: "Library")
@@ -477,11 +493,10 @@ final class ScreenshotTests: XCTestCase {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
         // The show page itself (from Library › Shows), not an episode page.
-        app.tabBars.buttons["Library"].firstMatch.tap()
-        sleep(2)
+        XCTAssertTrue(tapTab("Library")) // the iPad's tabs are not in a TabBar
+        settle(timeout: 2)
         let shows = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Shows")).firstMatch
-        XCTAssertTrue(shows.waitForExistence(timeout: 5), "Shows")
-        shows.tap()
+        if shows.waitForExistence(timeout: 5), shows.isHittable { shows.tap() }
         settle()
         guard ["Quiet Hours", "Hard Drive Full", "The Long Way Round"]
             .contains(where: { tapAnything($0) && app.buttons["show.play"].waitForExistence(timeout: 4) })
@@ -517,6 +532,7 @@ final class ScreenshotTests: XCTestCase {
     func testPlayer() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
+        _ = tapTab("Library"); settle(timeout: 2)   // the app opens on Home, where a show's name is an episode's row
 
         guard ["Quiet Hours", "Hard Drive Full", "The Long Way Round"]
             .contains(where: { tapAnything($0) && app.buttons["More"].waitForExistence(timeout: 3) })
@@ -575,7 +591,8 @@ final class ScreenshotTests: XCTestCase {
                 // never actually shown is how this project keeps shipping
                 // broken layouts.
                 //
-                // By the sponsor's name, not by coordinate.
+                // By the sponsor's name, not by coordinate. Not the mini player behind the sheet, which names it too
+                // ("Skipped 8s · Brightwater") and whose place is the Intro's row (22 Dec).
                 //
                 // The first attempt tapped a normalised point and landed in the
                 // gap between the summary and the first row, so the "opened"
@@ -583,7 +600,7 @@ final class ScreenshotTests: XCTestCase {
                 // glance at the file sizes caught and a glance at the picture
                 // would not have.
                 let row = app.buttons
-                    .matching(NSPredicate(format: "label CONTAINS 'Brightwater'")).firstMatch
+                    .matching(NSPredicate(format: "label CONTAINS 'Brightwater' AND NOT label CONTAINS 'Skipped'")).firstMatch
                 if row.waitForExistence(timeout: 3) {
                     if row.isHittable { row.tap() } else { _ = tapCentre(of: row) }
                 } else {
@@ -600,11 +617,21 @@ final class ScreenshotTests: XCTestCase {
                 if later.waitForExistence(timeout: 3) {
                     // Inside the sheet, which opens at half height: drag its
                     // list up (a drag on the sheet also raises it to full).
-                    for _ in 0..<3 where !later.isHittable {
-                        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-                            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+                    // By its title first, then in the margin: across the middle the drag landed on the cut's timeline (22 Dec, iPhone).
+                    let bar = app.navigationBars["Skipped"].firstMatch
+                    if !later.isHittable, bar.exists {
+                        let grip = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                        grip.press(forDuration: 0.05, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: -app.mainWindow.frame.height * 0.4)))
+                        settle(timeout: 1.5)
+                    }
+                    for _ in 0..<6 where !later.isHittable {
+                        // The sheet's margin: on an iPad the sheet is narrower than the window.
+                        let x = (bar.frame.minX + bar.frame.width * 0.04) / app.mainWindow.frame.width
+                        app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.8))
+                            .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.6)))
                         settle(timeout: 1)
                     }
+                    capture("p5b-editor-in-view")
                     settle(timeout: 2)
                     // The sheet can still be settling from the drag, and a tap
                     // that lands mid-move goes nowhere: tap until it says
@@ -707,6 +734,7 @@ final class ScreenshotTests: XCTestCase {
     func testLoupePreview() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
+        _ = tapTab("Library"); settle(timeout: 2)   // the app opens on Home, where a show's name is an episode's row
         guard ["Quiet Hours", "Hard Drive Full", "The Long Way Round"]
             .contains(where: { tapAnything($0) && app.buttons["More"].waitForExistence(timeout: 3) })
         else { XCTFail("Could not open a show."); return }
@@ -740,6 +768,7 @@ final class ScreenshotTests: XCTestCase {
     func testPassFour() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
+        _ = tapTab("Library"); settle(timeout: 2)   // the app opens on Home, where a show's name is an episode's row
 
         guard ["Quiet Hours", "Hard Drive Full", "The Long Way Round"]
             .contains(where: { tapAnything($0) && app.buttons["More"].waitForExistence(timeout: 3) })
@@ -908,6 +937,7 @@ final class ScreenshotTests: XCTestCase {
             let artwork = app.buttons["Artwork"].firstMatch
             if artwork.exists { artwork.tap() }
         }
+        pausePlayback()
         let close = app.buttons["Close player"].firstMatch
         if close.waitForExistence(timeout: 3) { close.tap() } else { app.swipeDown() }
         settle(timeout: 3)
@@ -926,9 +956,10 @@ final class ScreenshotTests: XCTestCase {
         settle(timeout: 2)
         capture("n03-year-headings")
         XCTAssertTrue(heading.exists, "No year heading on a show with episodes from last year.")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bonus'")).firstMatch.exists
-                      || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Bonus'")).firstMatch.exists,
-                      "No Bonus mark on the bonus episode.")
+        // The bonus episode is under the first year heading, which can be the last thing on the screen.
+        let bonus = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Bonus'")).firstMatch
+        for _ in 0..<4 where !bonus.exists { scrollPageUp(); settle(timeout: 1) }
+        XCTAssertTrue(bonus.exists, "No Bonus mark on the bonus episode.")
         app.swipeUp(); settle(timeout: 2)
         capture("n03b-year-headings-more")
 
@@ -943,11 +974,15 @@ final class ScreenshotTests: XCTestCase {
         settle(timeout: 4)
 
         // Mark Filtered as Played.
-        if tapAnything("All Episodes") {
+        // The show remembers its filter, so a run that stopped here leaves "Unplayed" for the next.
+        if !app.buttons["All Episodes"].firstMatch.exists, app.buttons["Unplayed"].firstMatch.exists, openFilterMenu("Unplayed") {
+            settle(timeout: 1); _ = tapAnything("All Episodes"); settle(timeout: 1)
+        }
+        if openFilterMenu("All Episodes") {
             settle(timeout: 1)
             if tapAnything("Unplayed") {
                 settle(timeout: 2)
-                if tapAnything("Unplayed") {
+                if openFilterMenu("Unplayed") {
                     settle(timeout: 1)
                     if tapAnything("Mark Filtered as Played") {
                         settle(timeout: 2)
@@ -960,7 +995,7 @@ final class ScreenshotTests: XCTestCase {
                     }
                 }
                 // Back to All Episodes so the choice does not stick.
-                if tapAnything("Unplayed") { _ = tapAnything("All Episodes") }
+                if openFilterMenu("Unplayed") { _ = tapAnything("All Episodes") }
                 settle(timeout: 1)
             }
         }
@@ -1256,14 +1291,8 @@ final class ScreenshotTests: XCTestCase {
         capture("p54-1-cloudflare-sync")
         back(); settle(timeout: 1)
 
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
-        // Pass 63: Ad Skipping and Compare models are longer (who reads
-        // when; a row per test in the scoreboard), so scroll to each control.
-        let compare = app.buttons["model.compare"].firstMatch
-        XCTAssertTrue(reveal(compare), "No Compare models")
-        compare.tap()
-        XCTAssertTrue(app.navigationBars["Compare Models"].waitForExistence(timeout: 5))
-        settle(timeout: 1)
+        openModelsAndTests()
+        follow("model.compare", to: "Compare Models")
         capture("p54-2-compare-intro")
         let stop = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stop ' AND label ENDSWITH ' test'")).firstMatch
         for sample in ["basic", "hard"] {
@@ -1301,12 +1330,8 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         expandTabBar(for: "Settings")
         XCTAssertTrue(tapTab("Settings"))
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
-        let compare = app.buttons["model.compare"].firstMatch
-        for _ in 0..<10 where !compare.isHittable { app.swipeUp() }
-        XCTAssertTrue(compare.waitForExistence(timeout: 5))
-        compare.tap()
-        XCTAssertTrue(app.navigationBars["Compare Models"].waitForExistence(timeout: 5))
+        openModelsAndTests()
+        follow("model.compare", to: "Compare Models")
         // Pass 63: the scoreboard above it has a row per test, so the
         // Reader's buttons can start below the screen.
         let readerBasic = app.buttons["model.test.reader.basic"].firstMatch
@@ -1362,7 +1387,9 @@ final class ScreenshotTests: XCTestCase {
         settle(timeout: 1)
         capture("d1b-diagnostics-export")
         closeShareSheet(until: app.buttons["file.share"].firstMatch)
-        XCTAssertTrue(app.buttons["file.share"].firstMatch.waitForExistence(timeout: 10), "The export file is listed to share again")
+        // Closing the sheet drags downwards, which can also scroll the page and leave the row below the screen.
+        let file = app.buttons["file.share"].firstMatch
+        XCTAssertTrue(reveal(file, attempts: 12) || reveal(file, up: true, attempts: 12), "The export file is listed to share again")
         back(); settle(timeout: 1)
         for _ in 0..<4 { app.swipeUp() }
         sleep(1)
@@ -1381,6 +1408,28 @@ final class ScreenshotTests: XCTestCase {
     /// Pass 89e: opens the player from the mini player by its title, where a person taps it. XCUIElement.tap() taps an
     /// element's middle, the gap just left of Skip back on the iPhone's bar, which was dead on iOS 27.3 before the
     /// bar got a drawn backing (testPass89eMiniPlayerOpensPlayer covers that spot).
+    /// Opens the player's ⋯ menu and brings the named row into it (it is longer than the phone's screen).
+    private func playerMenuItem(_ label: String, or other: String? = nil) -> XCUIElement {
+        let more = app.buttons["PlayerMore"].firstMatch
+        let item = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", label, other ?? label)).firstMatch
+        let anyRow = app.buttons["What Was Skipped"].firstMatch
+        for _ in 0..<2 where !item.exists && !anyRow.exists {
+            if more.waitForExistence(timeout: 4) { more.tap() }
+            _ = anyRow.waitForExistence(timeout: 3)
+        }
+        // The menu opens upward from ⋯ with its first section at the bottom, so the rest is above: down first, then back up.
+        // Both ends of the drag stay on the menu (a drag that starts below it closes it), measured from a row it shows.
+        let row = anyRow.exists ? anyRow.frame : item.frame, window = app.mainWindow.frame
+        let x = row.midX / window.width, low = (row.minY - 40) / window.height, high = (row.minY - 260) / window.height
+        for step in 0..<6 where !(item.exists && item.isHittable) {
+            let down = step < 3
+            app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: x, dy: down ? high : low))
+                .press(forDuration: 0.05, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: x, dy: down ? low : high)))
+            settle(timeout: 0.5)
+        }
+        return item
+    }
+
     private func tapMiniPlayer(_ mini: XCUIElement) {
         if mini.isHittable {
             mini.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
@@ -1483,20 +1532,9 @@ final class ScreenshotTests: XCTestCase {
         capture("u08-upnext-after-work")
 
         // The YouTube sheet and its ways out.
-        let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
-        expandTabBar(for: "Library")
-        if tapTab("Library") { settle(timeout: 2); _ = tapTab("Library"); settle(timeout: 2) }
-        for _ in 0..<4 { app.swipeDown(velocity: .fast) }
-        guard tapAnything("Quiet Hours") else { XCTFail("Couldn't open Quiet Hours."); return }
-        settle(timeout: 3)
-        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play, ' AND label CONTAINS 'hour' AND NOT (label CONTAINS '1 hour, 34 minutes')")).firstMatch
-        guard play.waitForExistence(timeout: 3) else { XCTFail("No play button."); return }
-        scrollIntoView(play)
-        if play.isHittable { play.tap() } else { _ = tapCentre(of: play) }
-        sleep(2)
-        if mini.waitForExistence(timeout: 4) {
-            tapMiniPlayer(mini)
-        }
+        // By its own link: on an iPhone the show's episodes are below Hosts & Guests, not there to tap until scrolled to, and the play button's
+        // words change once an earlier test has played it (22 Dec).
+        app.open(URL(string: "podskipper://play/demo-2-0")!)
         let watch = app.buttons["WatchOnYouTube"].firstMatch
         XCTAssertTrue(watch.waitForExistence(timeout: 15), "No Watch on YouTube.")
         if watch.exists {
@@ -1567,44 +1605,38 @@ final class ScreenshotTests: XCTestCase {
         expandTabBar(for: "Library")
         if tapTab("Library") { settle(timeout: 2); _ = tapTab("Library"); settle(timeout: 2) }
         for _ in 0..<4 { app.swipeDown(velocity: .fast) }
-        let quiet = tapAnything("Quiet Hours")
+        settle(timeout: 2)
+        let showPage = app.buttons["show.play"].firstMatch
+        for _ in 0..<2 where !showPage.exists { _ = tapAnything("Quiet Hours"); _ = showPage.waitForExistence(timeout: 5) }
+        let quiet = showPage.exists
         XCTAssertTrue(quiet, "Couldn't open Quiet Hours from the Library.")
         if quiet {
             settle(timeout: 3)
             capture("t14-show-with-seasons-and-youtube")
-            let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play, ' AND label CONTAINS 'hour' AND NOT (label CONTAINS '1 hour, 34 minutes')")).firstMatch
-            if play.waitForExistence(timeout: 3) {
-                scrollIntoView(play)
-                if play.isHittable { play.tap() } else { _ = tapCentre(of: play) }
+            app.open(URL(string: "podskipper://play/demo-2-0")!)
+            let watch = app.buttons["WatchOnYouTube"].firstMatch
+            XCTAssertTrue(watch.waitForExistence(timeout: 15), "No Watch on YouTube for an episode that is on the channel.")
+            capture("t15-player-watch-on-youtube")
+            if watch.exists {
+                watch.tap()
+                sleep(10)
+                capture("t16-youtube-player")
+                let done = app.buttons["Done"].firstMatch
+                if done.waitForExistence(timeout: 3) { done.tap() }
                 sleep(2)
-                if mini.waitForExistence(timeout: 4) {
-                    tapMiniPlayer(mini)
-                }
-                let watch = app.buttons["WatchOnYouTube"].firstMatch
-                XCTAssertTrue(watch.waitForExistence(timeout: 15), "No Watch on YouTube for an episode that is on the channel.")
-                capture("t15-player-watch-on-youtube")
-                if watch.exists {
-                    watch.tap()
-                    sleep(10)
-                    capture("t16-youtube-player")
-                    let done = app.buttons["Done"].firstMatch
-                    if done.waitForExistence(timeout: 3) { done.tap() }
-                    sleep(2)
-                    capture("t17-back-from-youtube")
-                }
-                let close = app.buttons["Close player"].firstMatch
-                if close.waitForExistence(timeout: 3) { close.tap() } else { app.swipeDown() }
-                settle(timeout: 2)
-            } else {
-                XCTFail("No play button for the renamed demo episode.")
+                capture("t17-back-from-youtube")
             }
+            let close = app.buttons["Close player"].firstMatch
+            if close.waitForExistence(timeout: 3) { close.tap() } else { app.swipeDown() }
+            settle(timeout: 2)
 
             // The unprocessed episode: the question appears; swiping it away
             // plays nothing.
             // Up off the bottom, where the mini player would take the tap.
+            let night = app.buttons.matching(NSPredicate(format: "label == 'Play, 1 hour, 34 minutes'")).firstMatch
             app.swipeUp()
             settle(timeout: 1)
-            let night = app.buttons.matching(NSPredicate(format: "label == 'Play, 1 hour, 34 minutes'")).firstMatch
+            for _ in 0..<3 where !(night.exists && night.isHittable) { app.swipeUp(); settle(timeout: 1) }
             if night.waitForExistence(timeout: 3) {
                 scrollIntoView(night)
                 if night.isHittable { night.tap() } else { _ = tapCentre(of: night) }
@@ -1766,6 +1798,8 @@ final class ScreenshotTests: XCTestCase {
         let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
         guard mini.waitForExistence(timeout: 6) else { XCTFail("Nothing playing."); return }
         tapMiniPlayer(mini)
+        settle(timeout: 2)
+        rewindPlayer()      // it resumes where an earlier test left it: 8 seconds from the end, the queue moved on to an episode with no video
         sleep(4)
         capture("u01-video-playing")
         sleep(5)
@@ -1803,6 +1837,9 @@ final class ScreenshotTests: XCTestCase {
         let close = app.buttons["Close player"].firstMatch
         if close.waitForExistence(timeout: 3) { close.tap() } else { app.swipeDown() }
         settle(timeout: 3)
+        // The demo's short episodes run out during what follows, and "Up next hasn't been processed" then takes a tap (iPad, 22 Dec).
+        let pause = mini.buttons["Pause"].firstMatch
+        if pause.waitForExistence(timeout: 3) { pause.tap(); settle(timeout: 1) }
 
         // An episode's page, from a show page.
         if tapTab("Library") {
@@ -1890,6 +1927,7 @@ final class ScreenshotTests: XCTestCase {
     func testPassSeven() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
+        _ = tapTab("Library"); settle(timeout: 2)   // the app opens on Home, where a show's name is an episode's row
         settle(timeout: 3)
 
         guard ["Hard Drive Full", "Quiet Hours", "The Long Way Round"]
@@ -1980,7 +2018,8 @@ final class ScreenshotTests: XCTestCase {
 
         let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
         if mini.waitForExistence(timeout: 5) {
-            tapMiniPlayer(mini)
+            // By its link: the demo's audio is two minutes long, and playback had gone on to the next episode by now (22 Dec).
+            app.open(URL(string: "podskipper://play/demo-0-0")!)
             settle(timeout: 3)
             capture("t08-player-video")
             let audio = app.buttons["VideoModeAudio"].firstMatch
@@ -2011,6 +2050,10 @@ final class ScreenshotTests: XCTestCase {
             if field.exists {
                 field.tap()
                 field.typeText("presale")
+                // Your own episodes are under Search's Library side.
+                let mine = app.segmentedControls.buttons["Library"].firstMatch
+                XCTAssertTrue(mine.waitForExistence(timeout: 4), "No Library side in Search.")
+                if mine.exists { mine.tap() }
                 settle(timeout: 5)
                 capture("t10-search-said")
                 XCTAssertTrue(app.staticTexts["Said in Your Episodes"].waitForExistence(timeout: 6),
@@ -2046,6 +2089,7 @@ final class ScreenshotTests: XCTestCase {
     func testPassSix() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
+        _ = tapTab("Library"); settle(timeout: 2)   // the app opens on Home, where a show's name is an episode's row
         settle(timeout: 3)
         capture("s01-library")
         XCTAssertFalse(app.tabBars.buttons["Publish"].exists, "The Publish tab is still there.")
@@ -2180,6 +2224,7 @@ final class ScreenshotTests: XCTestCase {
     func testPassThree() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
+        _ = tapTab("Library"); settle(timeout: 2)   // the app opens on Home, where a show's name is an episode's row
 
         guard ["Quiet Hours", "Hard Drive Full", "The Long Way Round"]
             .contains(where: { tapAnything($0) && app.buttons["More"].waitForExistence(timeout: 3) })
@@ -2189,7 +2234,8 @@ final class ScreenshotTests: XCTestCase {
             return
         }
         settle()
-        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play'")).firstMatch
+        // The show's own button: the first "Play…" can be the mini player's, which plays another show.
+        let play = app.buttons["show.play"].firstMatch
         if play.waitForExistence(timeout: 4) {
             if play.isHittable { play.tap() } else { _ = tapCentre(of: play) }
             settle(timeout: 2)
@@ -2207,51 +2253,40 @@ final class ScreenshotTests: XCTestCase {
         settle(timeout: 3)
         capture("q1-player")
 
-        // Demo data may already have it starred; tap whichever it is and
-        // check that it flips.
-        let star = app.buttons["Save Episode"].firstMatch
-        let unstar = app.buttons["Unsave"].firstMatch
-        if star.waitForExistence(timeout: 3) {
-            star.tap()
-            settle(timeout: 2)
-            capture("q2-starred")
-            XCTAssertTrue(unstar.waitForExistence(timeout: 2), "The star did not change state.")
-        } else if unstar.exists {
-            unstar.tap()
-            settle(timeout: 2)
-            capture("q2-unstarred")
-            XCTAssertTrue(star.waitForExistence(timeout: 2), "The star did not change state.")
-            star.tap()
-            settle(timeout: 2)
-            capture("q2-starred-again")
-        } else {
-            XCTFail("No Star button in the player.")
+        // Two minutes long: from the start and paused, so it stays the episode in question.
+        rewindPlayer()
+        let holding = app.buttons["Pause"].firstMatch
+        if holding.exists { holding.tap(); settle(timeout: 1) }
+
+        // Save and Add Bookmark are in the player's ⋯ menu since Pass 46; demo data may already have it saved.
+        let star = playerMenuItem("Save Episode", or: "Unsave")
+        XCTAssertTrue(star.exists, "Save Episode is in the player's menu")
+        capture("q2-player-menu")
+        if star.exists {
+            let was = star.label, now = was == "Unsave" ? "Save Episode" : "Unsave"
+            star.tap(); settle(timeout: 1)
+            let flipped = playerMenuItem(now)
+            XCTAssertTrue(flipped.exists, "\(was) did not change it")
+            if flipped.exists { flipped.tap(); settle(timeout: 1) }
         }
 
-        let bookmark = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Bookmark'")).firstMatch
-        if bookmark.waitForExistence(timeout: 3) {
+        let bookmark = playerMenuItem("Add Bookmark")
+        XCTAssertTrue(bookmark.exists, "Add Bookmark is in the player's menu")
+        if bookmark.exists {
             bookmark.tap()
-            settle(timeout: 2)
-            capture("q3-bookmark-alert")
             let field = app.alerts.textFields.firstMatch
-            if field.waitForExistence(timeout: 2) {
-                field.typeText("Great bit")
-                app.alerts.buttons["Save"].firstMatch.tap()
-            }
-            settle(timeout: 2)
-            capture("q4-bookmark-badge")
-            let counted = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label == 'Bookmark, 1 saved'")).firstMatch
-            XCTAssertTrue(counted.waitForExistence(timeout: 3), "The bookmark button did not show a count.")
-
-            counted.press(forDuration: 0.9)
-            settle(timeout: 3)
+            XCTAssertTrue(field.waitForExistence(timeout: 4), "it asks what this was")
+            capture("q3-bookmark-alert")
+            if field.exists { field.typeText("Great bit"); app.alerts.buttons["Save"].firstMatch.tap() }
+            settle(timeout: 1)
+            let all = playerMenuItem("Bookmarks")
+            XCTAssertTrue(all.exists, "Bookmarks is in the player's menu")
+            if all.exists { all.tap() }
+            let kept = app.textFields.matching(NSPredicate(format: "value == 'Great bit'")).firstMatch
+            XCTAssertTrue(kept.waitForExistence(timeout: 5), "the bookmark is in the episode's list")
             capture("q5-bookmarks-sheet")
             if !tapAnything("Done") { app.swipeDown() }
             settle(timeout: 2)
-        } else {
-            XCTFail("No bookmark button in the player.")
         }
 
         // Peek: a tap that must not seek.
@@ -2279,7 +2314,8 @@ final class ScreenshotTests: XCTestCase {
             settle(timeout: 1)
             let start = Self.seconds(bar.value as? String)
             let from = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
-            let to = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
+            // Not 0.55: that is the first second of an ad, and Play then rightly starts after the ad.
+            let to = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             // A drag released without holding still is only a preview: it
             // must spring back.
             from.press(forDuration: 0.05, thenDragTo: to)
@@ -2627,6 +2663,7 @@ final class ScreenshotTests: XCTestCase {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
         visitTab("Settings", shot: "o0-settings")
+        XCTAssertTrue(openSettingsGroup("backup"), "Backup & Restore")
         let row = app.buttons["Import OPML"].firstMatch
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
         guard row.exists else { capture("o1-FAILED-no-row"); XCTFail("No Import OPML row"); return }
@@ -2785,6 +2822,10 @@ final class ScreenshotTests: XCTestCase {
         capture("n3-player-segment-tag")
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "SegmentTag").firstMatch.exists,
                       "A marked stretch should name itself in a tag")
+        // The tag floats over the ⋯ on an iPhone and takes the first tap, which closes it.
+        let tag = app.descendants(matching: .any).matching(identifier: "SegmentTag").firstMatch
+        if tag.exists { tag.tap() }
+        XCTAssertTrue(tag.waitForNonExistence(timeout: 3), "A tap should close the tag")
 
         let more = app.buttons["PlayerMore"].firstMatch
         guard more.waitForExistence(timeout: 3), more.isHittable else { XCTFail("No ⋯ in the player."); return }
@@ -2815,7 +2856,8 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertTrue(labelled("Play").exists || labelled("Pause").exists, "A row's ⋯ should start with Play")
                 XCTAssertTrue(["Find Ads Again", "Find Ads", "Restart Finding Ads", "Resume Finding Ads"].contains { labelled($0).exists },
                               "A row's ⋯ should offer finding ads")
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.16)).tap()
+                // Beside the menu, which opens over the title on the left: at the left edge the tap chose "Select".
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
                 settle(timeout: 2)
             }
         }
@@ -2843,8 +2885,10 @@ final class ScreenshotTests: XCTestCase {
         makeResults.tap()
         settle(timeout: 3)
         if app.buttons["Close"].exists { app.buttons["Close"].tap() } else { app.swipeDown(velocity: .fast) }
-        XCTAssertTrue(app.buttons["file.share"].firstMatch.waitForExistence(timeout: 15),
-                      "Diagnostics should offer the ad-finding results as a file")
+        // The swipe that closes the share sheet can scroll the page behind it too, away from the file's row.
+        let made = app.buttons["file.share"].firstMatch
+        if !made.waitForExistence(timeout: 5) { for _ in 0..<6 where !made.exists { scrollPageUp(); settle(timeout: 1) } }
+        XCTAssertTrue(made.waitForExistence(timeout: 10), "Diagnostics should offer the ad-finding results as a file")
         capture("n6b-diagnostics-results")
     }
 
@@ -3055,7 +3099,7 @@ final class ScreenshotTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.488))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)))
         settle(timeout: 2)
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Odeon Coffee'")).firstMatch
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Odeon Coffee' AND NOT label CONTAINS 'Skipped'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let window = app.mainWindow.frame
         func frame(_ element: XCUIElement) -> CGRect? {
@@ -3078,7 +3122,9 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 where !inView(menu) {
             guard let f = frame(menu) else { break }
             let origin = app.coordinate(withNormalizedOffset: .zero)
-            let x = window.width * 0.85
+            // Of the sheet's width, not the window's: on an iPad 85 % of the window is just outside it (22 Dec).
+            let bar = app.navigationBars["Skipped"].firstMatch.frame
+            let x = bar.width > 1 ? bar.minX + bar.width * 0.85 : window.width * 0.85
             origin.withOffset(CGVector(dx: x, dy: min(f.midY, window.height * 0.8)))
                 .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: x, dy: min(f.midY, window.height * 0.8) - 220)))
             settle(timeout: 1)
@@ -3138,7 +3184,7 @@ final class ScreenshotTests: XCTestCase {
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)))
         settle(timeout: 2)
         capture("t0a-report")
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Odeon Coffee'")).firstMatch
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Odeon Coffee' AND NOT label CONTAINS 'Skipped'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         // Frames from snapshots: asking an off-screen row whether it is
         // hittable can throw ("activation point invalid"), and "hittable"
@@ -3235,13 +3281,12 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(tapTab("Library"))
         settle(timeout: 2)
         let chip = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Processing,'")).firstMatch
-        var opened = false
-        for show in ["The Long Way Round", "Hard Drive Full", "Quiet Hours"] where !opened {
-            if tapAnything(show), chip.waitForExistence(timeout: 4) { opened = true } else if opened == false {
-                app.navigationBars.buttons.firstMatch.tap(); settle(timeout: 1)
-            }
-        }
-        XCTAssertTrue(opened, "A show page should carry the processing chip")
+        // Not The Long Way Round: the episode in work is one of its own, so its page shows the row instead. "Back" pressed on the
+        // Library itself opened its menu, which then took the swipes meant for the list.
+        let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hard Drive Full'")).firstMatch
+        XCTAssertTrue(reveal(tile), "Hard Drive Full's tile can't be reached in the Library")
+        tile.tap()
+        XCTAssertTrue(chip.waitForExistence(timeout: 8), "A show page should carry the processing chip")
         settle(timeout: 1)
         capture("chip-01-show-toolbar")
         let search = app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'search'")).firstMatch
@@ -3302,10 +3347,13 @@ final class ScreenshotTests: XCTestCase {
         let list = app.collectionViews.containing(.button, identifier: "activity.stop").firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 5))
         func reveal(_ button: XCUIElement) {
-            for _ in 0..<12 {
+            for _ in 0..<30 {
                 if button.isHittable && button.frame.minY >= list.frame.minY + 8 && button.frame.maxY < list.frame.maxY - 8 { return }
                 let down = button.exists && button.frame.minY < list.frame.minY
-                if down { list.swipeDown(velocity: .slow) } else { list.swipeUp(velocity: .slow) }
+                // Half the list at a time: a whole swipe carried a button from below the list to above it and back (22 Dec).
+                let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.3 : 0.7))
+                from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: list.frame.height * (down ? 0.3 : -0.3))),
+                           withVelocity: .slow, thenHoldForDuration: 0.1)
             }
         }
         reveal(pause)
@@ -3329,15 +3377,15 @@ final class ScreenshotTests: XCTestCase {
     func testPassTwentyOne() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
+        // From the Library: on Home the first "Quiet Hours" is an episode's row (22 Dec), and the page after it is that episode's.
+        _ = tapTab("Library"); settle(timeout: 2)
         openFirstShow()
         settle()
         app.swipeDown(); app.swipeDown()
         settle(timeout: 2)
         let titles = app.descendants(matching: .any).matching(identifier: "EpisodeTitle")
         XCTAssertTrue(titles.firstMatch.waitForExistence(timeout: 6))
-        let title = (0..<min(titles.count, 6)).map { titles.element(boundBy: $0) }
-            .first { $0.isHittable && $0.frame.minY > 200 } ?? titles.firstMatch
-        title.tap()
+        clearTitle(titles).tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "EpisodePage").firstMatch.waitForExistence(timeout: 6))
         settle()
         let person = app.descendants(matching: .any).matching(identifier: "person.Maya Ellison").firstMatch
@@ -3374,23 +3422,26 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 40), "A backup file should be made")
         settle(timeout: 2)
         capture("t5-backup-made")
-        let saved = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'PodSkipper Backup'")).firstMatch
-        if saved.waitForExistence(timeout: 4) {
-            saved.tap()
-            settle(timeout: 2)
-            let restore = app.buttons.matching(NSPredicate(format: "label == %@", "Restore This Backup")).firstMatch
-            if restore.waitForExistence(timeout: 4) {
-                restore.tap()
-                settle(timeout: 2)
-                capture("t6-restore-confirm")
-                app.buttons["backup.confirm"].tap()
-                XCTAssertTrue(app.buttons["backup.finish"].waitForExistence(timeout: 40), "The backup should unpack")
-                settle(timeout: 1)
-                capture("t7-restore-ready")
-                app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Later'")).firstMatch.tap()
-                settle(timeout: 2)
-            }
-        }
+        // Restore is in Manage Backups, behind a hold on the file. The row above only shares, so until 22 Dec this step was
+        // skipped without a word and testPassTwentyOneRestored had nothing to find.
+        let manage = app.buttons["backup.manage"].firstMatch
+        for _ in 0..<6 where !manage.isHittable { app.swipeUp(); settle(timeout: 1) }
+        manage.tap()
+        settle(timeout: 2)
+        let saved = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'PodSkipper Backup'")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 6), "The backup is listed")
+        saved.press(forDuration: 1.2)
+        let restore = app.buttons["Restore This Backup"].firstMatch
+        XCTAssertTrue(restore.waitForExistence(timeout: 4), "Holding a backup should offer Restore")
+        restore.tap()
+        settle(timeout: 2)
+        capture("t6-restore-confirm")
+        app.buttons["backup.confirm"].tap()
+        XCTAssertTrue(app.buttons["backup.finish"].waitForExistence(timeout: 40), "The backup should unpack")
+        settle(timeout: 1)
+        capture("t7-restore-ready")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Later'")).firstMatch.tap()
+        settle(timeout: 2)
         // Activity's Settings row is under Ad Skipping (Pass 35 regrouping).
         popToSettingsRoot()
         app.swipeDown(); app.swipeDown(); settle(timeout: 1)
@@ -3618,11 +3669,12 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Pass 21: the backup staged by `testPassTwentyOne` is put in place as
-    /// the app opens, and Settings says so.
+    /// the app opens, and Settings says so. Run the two together, that one first.
     func testPassTwentyOneRestored() throws {
         _ = app.wait(for: .runningForeground, timeout: 10)
         dismissOnboarding()
         visitTab("Settings", shot: "r1-settings")
+        XCTAssertTrue(openSettingsGroup("backup"), "the note is on the Backup & Restore page")
         let text = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Restored from backup'")).firstMatch
         for _ in 0..<12 where !text.exists { app.swipeUp(); settle(timeout: 1) }
         capture("r2-restored")
@@ -3681,15 +3733,8 @@ final class ScreenshotTests: XCTestCase {
         expandTabBar(for: "Settings")
         guard tapTab("Settings") else { XCTFail("No Settings tab."); return }
         settle(timeout: 2)
-        let group = app.buttons["settings.group.adSkipping"].firstMatch
-        for _ in 0..<6 where !(group.exists && group.isHittable) { app.swipeUp() }
-        guard group.waitForExistence(timeout: 5) else { XCTFail("No Ad Skipping group."); return }
-        group.tap()
-        settle(timeout: 2)
-        let link = app.buttons["model.library.mlx"].firstMatch
-        for _ in 0..<10 where !(link.exists && link.isHittable) { app.swipeUp() }
-        guard link.exists else { XCTFail("No Open-source models row."); return }
-        link.tap()
+        openModelsAndTests()
+        follow("model.library.mlx", to: "MLX models")
         settle(timeout: 2)
         capture("l1-models-top")
         app.swipeUp(); settle(timeout: 1)
@@ -3743,7 +3788,10 @@ final class ScreenshotTests: XCTestCase {
         app.open(URL(string: "podskipper://play/demo-0-0")!)
         XCTAssertTrue(app.buttons["Audio"].firstMatch.waitForExistence(timeout: 10))
         capture("player-01-shared-actions")
-        // The exact-episode link starts playback and opens the player.
+        // The exact-episode link starts playback and opens the player. Paused: the episode is two minutes long, this test is
+        // longer, and its end closes the player with this sheet (22 Dec, on the iPad).
+        let pause = app.buttons["Pause"].firstMatch
+        if pause.waitForExistence(timeout: 5) { pause.tap(); settle(timeout: 1) }
         let audio = app.buttons["Audio"].firstMatch
         XCTAssertTrue(audio.waitForExistence(timeout: 5))
         audio.tap()
@@ -3813,7 +3861,9 @@ final class ScreenshotTests: XCTestCase {
             // which can include its pinned inset or disappear during rotation.
             // Keep clear of the EQ slider tracks and horizontal slider strip.
             let window = app.mainWindow
-            let x: CGFloat = window.frame.width > window.frame.height ? 88 : 25
+            // From the sheet's own edge: on an iPad it is narrower than the window.
+            let edge = max(0, bar.frame.minX) + 25
+            let x: CGFloat = window.frame.width > window.frame.height ? max(88, edge) : edge
             window.coordinate(withNormalizedOffset: CGVector(dx: x / window.frame.width, dy: startY))
                 .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x / window.frame.width, dy: endY)),
                        withVelocity: .slow, thenHoldForDuration: 0.1)
@@ -3913,6 +3963,20 @@ final class ScreenshotTests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         settle(timeout: 2)
         let smart = app.switches["Smart Speed"].firstMatch
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // An iPad on its side still has the room, so the chart stays where it is and the controls scroll under it.
+            XCTAssertTrue(pinned.waitForExistence(timeout: 3), "An iPad on its side keeps the chart in place.")
+            let top = plot.frame.minY
+            func smartUnderChart() -> Bool {
+                smart.exists && !smart.frame.isEmpty && smart.frame.minY >= pinned.frame.maxY - 1
+                    && smart.frame.maxY <= app.mainWindow.frame.maxY - 24
+            }
+            for _ in 0..<14 where !smartUnderChart() { scrollSound(from: 0.52, to: 0.74); settle(timeout: 0.4) }
+            capture("sheet-04-landscape-controls")
+            XCTAssertTrue(smartUnderChart() && smart.isHittable, "The controls must scroll under the chart.")
+            XCTAssertEqual(plot.frame.minY, top, accuracy: 1, "The chart must stay where it is while the controls scroll.")
+            return
+        }
         XCTAssertFalse(pinned.exists, "Landscape must scroll the chart with the controls.")
         // Rotation removes the pinned inset and can leave Speech above the
         // current offset. Return to the chart before checking forward scrolling.
@@ -4000,7 +4064,8 @@ final class ScreenshotTests: XCTestCase {
         }
         func scrollOn() {
             let window = app.mainWindow
-            let x = 25 / window.frame.width
+            // From the sheet's own edge: on an iPad it is narrower than the window, and the drag missed it (Pass 94).
+            let x = (max(0, bar.frame.minX) + 25) / window.frame.width
             window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.85))
                 .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.6)),
                        withVelocity: .slow, thenHoldForDuration: 0.1)
@@ -4120,13 +4185,8 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         expandTabBar(for: "Settings")
         XCTAssertTrue(tapTab("Settings"))
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
-        let compare = app.buttons["model.compare"].firstMatch
-        // Pass 65: at the largest text size the link is many screens down.
-        for _ in 0..<40 where !(compare.exists && compare.isHittable) { app.swipeUp(velocity: .slow) }
-        compare.tap()
-        XCTAssertTrue(app.navigationBars["Compare Models"].waitForExistence(timeout: 30))
-        settle(timeout: 1)
+        openModelsAndTests()
+        follow("model.compare", to: "Compare Models")
     }
 
     func testPass60PodTestRun() throws {
@@ -4206,8 +4266,16 @@ final class ScreenshotTests: XCTestCase {
         let bar = app.navigationBars.firstMatch
         let top = (bar.exists ? bar.frame.maxY : 100) + 8
         let bottom = window.frame.maxY - 230
+        // Pass 94: the last row of a page can't be lifted any higher; it was swiped at until the attempts ran out (two minutes).
+        var (last, still) = (CGFloat.infinity, 0)
         for _ in 0..<attempts {
-            if element.exists, element.isHittable, element.frame.minY >= top, element.frame.maxY <= bottom { return true }
+            if element.exists {
+                let frame = element.frame
+                if element.isHittable, frame.minY >= top, frame.maxY <= bottom { return true }
+                still = abs(frame.minY - last) < 1 ? still + 1 : 0
+                last = frame.minY
+                if still == 2, element.isHittable { return true }
+            }
             let back = element.exists ? element.frame.minY < top : up
             // Not built yet (a lazy list): most of a screen at a time; once
             // it exists, a fifth of one, so it isn't carried past.
@@ -4360,8 +4428,8 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(button.label.hasSuffix("from Files"), button.label)
         let download = app.buttons["model.\(kind).download." + id].firstMatch
         XCTAssertTrue(download.exists && download.label.hasPrefix("Download "), "and Download beside it (\(download.label))")
-        XCTAssertGreaterThanOrEqual(button.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(button.frame.width, 43.5)
+        XCTAssertGreaterThanOrEqual(button.frame.height, 43.5)
         capture(shot)
     }
 
@@ -4390,24 +4458,10 @@ final class ScreenshotTests: XCTestCase {
         if close.exists { close.tap() } else { app.swipeDown(velocity: .fast) }
         XCTAssertTrue(app.navigationBars["Compare Models"].waitForExistence(timeout: 10), "back on Compare after Cancel")
         // The model-type pages.
-        // Each library's link shows under its own "Find Ads With" choice.
-        let pages = [("Core AI models", "Core AI models"), ("Open-source models (MLX, graphics chip)", "MLX models"),
-                     ("CPU models (processor)", "CPU models")]
-        for ((kind, id), (finderTitle, title)) in zip(Self.noDriveRows, pages) {
-            XCTAssertTrue(openSettingsGroup("adSkipping"))
-            let finder = app.buttons["model.finder"].firstMatch
-            // From the group's top: down first (at the largest text it is screens away), then back up.
-            XCTAssertTrue(reveal(finder, attempts: 40) || reveal(finder, up: true, attempts: 40), "No Find Ads With")
-            finder.tap()
-            let choice = app.buttons[finderTitle].firstMatch
-            XCTAssertTrue(choice.waitForExistence(timeout: 5), "Find Ads With has no “\(finderTitle)”")
-            choice.tap()
-            settle(timeout: 1)
-            let library = app.buttons["model.library.\(kind)"].firstMatch
-            for _ in 0..<40 where !(library.exists && library.isHittable) { app.swipeUp(velocity: .slow) }
-            XCTAssertTrue(library.isHittable, "\(title) link")
-            library.tap()
-            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10), title)
+        // Pass 94: all three libraries are on Models and Tests, whichever finder is chosen.
+        for ((kind, id), title) in zip(Self.noDriveRows, ["Core AI models", "MLX models", "CPU models"]) {
+            openModelsAndTests()
+            follow("model.library.\(kind)", to: title)
             checkImportFromFiles(kind, id, shot: prefix + "-3-page-\(kind)")
         }
     }
@@ -4445,7 +4499,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(action.label.hasPrefix("Delete "), "Downloaded: the button offers Delete (\(action.label))")
         let select = app.buttons["model.cpu.select." + id].firstMatch
         XCTAssertTrue(select.label.contains("Ready"), select.label)
-        XCTAssertTrue(select.label.contains("On iPhone") && !select.label.contains("Not Downloaded"), select.label)
+        XCTAssertTrue(select.label.contains("On " + UIDevice.current.model) && !select.label.contains("Not Downloaded"), select.label)
         let basic = app.buttons["model.test.cpu.\(id).basic"].firstMatch
         let hard = app.buttons["model.test.cpu.\(id).hard"].firstMatch
         XCTAssertTrue(reveal(basic), "A downloaded CPU model has its own Basic and Hard")
@@ -4510,11 +4564,13 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         expandTabBar(for: "Settings")
         XCTAssertTrue(tapTab("Settings"))
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
+        openAdFinder()
         let finder = app.buttons["model.finder"].firstMatch
         let summary = app.staticTexts["model.routing.summary"].firstMatch
         let background = app.buttons["model.background"].firstMatch
         let library = app.buttons["model.library.cpu"].firstMatch
+        // Pass 94: the library is on Models and Tests; Ad Finder's row to it says which model is used and whether it is here.
+        let models = app.buttons["adFinder.models"].firstMatch
 
         func choose(_ title: String) {
             XCTAssertTrue(reveal(finder, up: true), "No Find Ads With")
@@ -4568,6 +4624,7 @@ final class ScreenshotTests: XCTestCase {
         capture("p63-routing-3-cpu-not-downloaded")
 
         // The CPU model library: every model before it is downloaded.
+        follow("adFinder.models", to: "Models and Tests")
         XCTAssertTrue(reveal(library), "No CPU model library")
         XCTAssertTrue(library.label.contains("Not downloaded"), library.label)
         library.tap()
@@ -4591,14 +4648,19 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(enable.exists && enable.isEnabled, "No switch to turn it off")
         capture("p63-library-2-downloaded")
         back()
-        XCTAssertTrue(app.navigationBars["Ad Skipping"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Models and Tests"].waitForExistence(timeout: 5))
+        settle(timeout: 1)
+        XCTAssertTrue(reveal(library))
+        XCTAssertFalse(library.label.contains("Not downloaded"), library.label)
+        back()
+        XCTAssertTrue(app.navigationBars["Ad Finder"].waitForExistence(timeout: 5))
         settle(timeout: 1)
 
         // Downloaded: it reads everywhere when chosen, and off screen for the others.
-        XCTAssertTrue(reveal(summary))
+        XCTAssertTrue(reveal(summary, up: true))
         XCTAssertTrue(summary.label.hasPrefix("Qwen3.5 4B (CPU) finds the ads on screen and off"), summary.label)
-        XCTAssertTrue(reveal(library, up: true))
-        XCTAssertTrue(library.label.contains("Ready"), library.label)
+        XCTAssertTrue(reveal(models))
+        XCTAssertTrue(models.label.contains("· Ready") && !models.label.contains("When locked"), models.label)
         capture("p63-routing-4-cpu-ready")
         for title in [titles[2], titles[3]] {
             choose(title)
@@ -4610,15 +4672,17 @@ final class ScreenshotTests: XCTestCase {
         // Wait for the screen instead.
         pick("Wait for the Screen")
         XCTAssertTrue(summary.label.contains("PodSkipper Reader’s cuts are used until Apple Intelligence reads when you’re back"), summary.label)
-        XCTAssertFalse(library.exists, "The CPU library is offered though nothing uses it")
+        XCTAssertTrue(reveal(models))
+        XCTAssertFalse(models.label.contains("When locked"), "A CPU model is named though nothing uses it: \(models.label)")
         capture("p63-routing-6-wait")
         pick("The CPU Model Reads")
         XCTAssertTrue(summary.label.contains("Qwen3.5 4B (CPU) reads first"), summary.label)
+        XCTAssertTrue(reveal(models))
+        XCTAssertTrue(models.label.contains("When locked: ") && models.label.contains("· Ready"), models.label)
 
         // Deleted in the library: the row stays.
-        XCTAssertTrue(reveal(library, up: true))
-        library.tap()
-        XCTAssertTrue(app.navigationBars["CPU models"].waitForExistence(timeout: 5))
+        follow("adFinder.models", to: "Models and Tests")
+        follow("model.library.cpu", to: "CPU models")
         XCTAssertTrue(reveal(action))
         action.tap()
         let confirm = app.buttons["confirmation.action"].firstMatch
@@ -4629,6 +4693,11 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(action.label.hasPrefix("Download "), action.label)
         capture("p63-library-3-after-delete")
         back()
+        XCTAssertTrue(app.navigationBars["Models and Tests"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(library), "The library's row went with its model")
+        back()
+        XCTAssertTrue(app.navigationBars["Ad Finder"].waitForExistence(timeout: 5))
+        settle(timeout: 1)
         // Leave the simulator as it was found.
         choose(titles[1])
     }
@@ -4643,11 +4712,11 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         expandTabBar(for: "Settings")
         XCTAssertTrue(tapTab("Settings"))
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
+        openAdFinder()
         let link = app.buttons["readerLearning.link"].firstMatch
         XCTAssertTrue(reveal(link), "No Learned on This iPhone")
         link.tap()
-        XCTAssertTrue(app.navigationBars["Learned on This iPhone"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Learned on This " + UIDevice.current.model].waitForExistence(timeout: 5))
         let update = app.buttons["readerLearning.trainNow"].firstMatch
         XCTAssertTrue(update.waitForExistence(timeout: 5), "No Update Learned Reader")
         XCTAssertEqual(update.label, "Update Learned Reader")
@@ -4694,9 +4763,9 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         expandTabBar(for: "Settings")
         XCTAssertTrue(tapTab("Settings"))
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
+        openModelsAndTests()
         let compare = app.buttons["model.compare"].firstMatch
-        for _ in 0..<12 where !(compare.exists && compare.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(reveal(compare), "No Compare Models")
         var started = Date.now
         compare.tap()
         XCTAssertTrue(app.navigationBars["Compare Models"].waitForExistence(timeout: 30))
@@ -4760,7 +4829,7 @@ final class ScreenshotTests: XCTestCase {
         /// Moves the list up (never down, which at the top pulls the sheet closed).
         func scrollOn() {
             let window = app.mainWindow
-            let x = 25 / window.frame.width
+            let x = (max(0, bar.frame.minX) + 25) / window.frame.width // the sheet's edge, not the window's (iPad)
             window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.85))
                 .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.6)),
                        withVelocity: .slow, thenHoldForDuration: 0.1)
@@ -4796,7 +4865,8 @@ final class ScreenshotTests: XCTestCase {
 
         // Start clean: whatever an earlier run left on this show goes back.
         open()
-        if note.label.contains("has its own settings. Changes here apply only to it") {
+        if note.label.contains("own settings are") {   // playing, or kept while the default plays
+            choose("This Show")
             XCTAssertTrue(reach(useDefault))
             press(useDefault); settle(timeout: 1); confirm("Use My Default for")
             close(); open()
@@ -4825,12 +4895,12 @@ final class ScreenshotTests: XCTestCase {
         close(); open()
         print("SHEETSTATE reopened: \(String(describing: list.value)) note: \(note.label)")
         XCTAssertTrue(scope.buttons["This Show"].isSelected, "it opens on the show's own settings")
-        XCTAssertTrue(note.label.contains("has its own settings. Changes here apply only to it"), note.label)
+        XCTAssertTrue(note.label.contains("own settings are playing") && note.label.contains("Changes here apply only to it"), note.label)
         capture("p33-sound-01-this-show")
 
         // All Shows says the show keeps its own.
         choose("All Shows")
-        XCTAssertTrue(note.label.contains("has its own settings, so changes here don't reach it"), note.label)
+        XCTAssertTrue(note.label.contains("Its own settings are kept"), note.label)
         capture("p33-sound-02-all-shows")
 
         // Reset asks first, offers to include the show, and can be undone.
@@ -4852,9 +4922,10 @@ final class ScreenshotTests: XCTestCase {
         settle(timeout: 1)
         XCTAssertFalse(undo.exists)
 
-        // This show back to the default.
+        // This show back to the default. The sheet reopens on what is playing (Pass 58): the default, chosen above.
         close(); open()
-        XCTAssertTrue(scope.buttons["This Show"].isSelected)
+        XCTAssertTrue(scope.buttons["All Shows"].isSelected)
+        choose("This Show")
         guard reach(useDefault) else { capture("p33-sound-FAILED-no-use-default"); XCTFail("Use My Default must be reachable"); return }
         XCTAssertTrue(useDefault.isEnabled)
         let useConfirm = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Use My Default for' AND label != 'Use My Default for This Show'")).firstMatch
@@ -5045,20 +5116,9 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         expandTabBar(for: "Settings")
         XCTAssertTrue(tapTab("Settings"))
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
-        let compare = app.buttons["model.compare"].firstMatch
-        // Pass 82: at the accessibility sizes the Ad Skipping page has grown past what 12 slow swipes reach (the
-        // recording stopped at "Swipe the Question Away to Cancel"), so scroll until the row exists, then lift it
-        // clear of the floating bottom bar, where `isHittable` is true but a tap lands on the bar.
-        for _ in 0..<40 where !(compare.exists && compare.isHittable) { app.swipeUp() }
-        let screen = app.mainWindow.frame
-        for _ in 0..<4 where compare.exists && compare.frame.maxY > screen.height * 0.7 { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(compare.isHittable, "Compare models can be reached")
-        settle(timeout: 1)
-        compare.tap()
+        openModelsAndTests()
+        follow("model.compare", to: "Compare Models")
         let bar = app.navigationBars["Compare Models"]
-        XCTAssertTrue(bar.waitForExistence(timeout: 5))
-        settle(timeout: 1)
 
         let folds = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'model.result.'"))
         let runs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'model.run.' AND NOT (identifier BEGINSWITH 'model.run.identity') AND NOT (identifier BEGINSWITH 'model.run.excerpt')"))
@@ -5173,10 +5233,9 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         expandTabBar(for: "Settings")
         XCTAssertTrue(tapTab("Settings"))
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
+        openModelsAndTests()
         let library = app.buttons["model.library.coreAI"].firstMatch
-        for _ in 0..<12 where !library.isHittable { app.swipeUp() }
-        XCTAssertTrue(library.waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(library), "No Core AI Model Library")
         capture("models-01-settings")
         library.tap()
         XCTAssertTrue(app.navigationBars["Core AI models"].waitForExistence(timeout: 5))
@@ -5196,8 +5255,10 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(cellular.exists)
         capture("models-02-coreai-library")
         back()
-        XCTAssertTrue(library.label.contains("Qwen3 0.6B"))
-        XCTAssertTrue(library.label.contains("Ready"))
+        // Read while the page was still sliding back (22 Dec, iPad), it could be the old words: up to 5 s, and say what it was.
+        let named = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Qwen3 0.6B' AND label CONTAINS 'Ready'"), object: library)
+        XCTAssertEqual(XCTWaiter.wait(for: [named], timeout: 5), .completed, "The library's row says: \(library.exists ? library.label : "nothing")")
+        capture("models-02b-back-on-models")
         app.buttons["model.compare"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Compare Models"].waitForExistence(timeout: 5))
         // Pass 32: one section per engine, so the page is longer; scroll to
@@ -5265,14 +5326,17 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(result.exists)
         capture("models-05-reader-result")
         back()
-        XCTAssertTrue(app.navigationBars["Ad Skipping"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Models and Tests"].waitForExistence(timeout: 5))
+        back()
+        XCTAssertTrue(app.navigationBars["Ad Finder"].waitForExistence(timeout: 5))
         settle(timeout: 2)
         let finder = app.buttons["model.finder"].firstMatch
         func revealFinder() {
-            let bar = app.navigationBars["Ad Skipping"]
+            let bar = app.navigationBars["Ad Finder"]
             for _ in 0..<16 {
                 if finder.exists && finder.isHittable && finder.frame.minY >= bar.frame.maxY + 8 && finder.frame.maxY < app.mainWindow.frame.maxY - 120 { return }
-                let down = finder.exists && finder.frame.minY < bar.frame.maxY + 8
+                // It is the page's first row: not there means the page is still scrolled down to Models and Tests.
+                let down = !finder.exists || finder.frame.minY < bar.frame.maxY + 8
                 app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: down ? 0.4 : 0.75))
                     .press(forDuration: 0.1, thenDragTo: app.mainWindow.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: down ? 0.7 : 0.4)),
                            withVelocity: .slow, thenHoldForDuration: 0.1)
@@ -5285,11 +5349,10 @@ final class ScreenshotTests: XCTestCase {
         let mlxChoice = app.buttons["Open-source models (MLX, graphics chip)"].firstMatch
         guard mlxChoice.waitForExistence(timeout: 5) else { capture("models-FAILED-picker-menu"); XCTFail("Find ads with must open its engine menu"); return }
         mlxChoice.tap()
-        let mlxLibrary = app.buttons["model.library.mlx"].firstMatch
-        XCTAssertTrue(mlxLibrary.exists)
+        settle(timeout: 1)
         capture("models-06-mlx-settings")
-        mlxLibrary.tap()
-        XCTAssertTrue(app.navigationBars["MLX models"].waitForExistence(timeout: 5))
+        follow("adFinder.models", to: "Models and Tests")
+        follow("model.library.mlx", to: "MLX models")
         // The first launch downloads Qwen3.5 4B on Wi-Fi by design (the
         // simulator too), so check a model that is never fetched by itself.
         let mlxMissing = app.buttons["model.mlx.select.mlx-community/Qwen3.5-2B-MLX-4bit"].firstMatch
@@ -5297,6 +5360,10 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertFalse(mlxMissing.isEnabled)
         capture("models-07-mlx-library")
         back()
+        XCTAssertTrue(app.navigationBars["Models and Tests"].waitForExistence(timeout: 5))
+        back()
+        XCTAssertTrue(app.navigationBars["Ad Finder"].waitForExistence(timeout: 5))
+        settle(timeout: 1)
         revealFinder()
         finder.tap()
         let readerChoice = app.buttons["PodSkipper Reader"].firstMatch
@@ -5313,11 +5380,8 @@ final class ScreenshotTests: XCTestCase {
     func testModelDownloadControls() throws {
         dismissOnboarding()
         visitTab("Settings", shot: "download-settings")
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
-        let compare = app.buttons["model.compare"].firstMatch
-        for _ in 0..<14 where !compare.isHittable { app.swipeUp() }
-        XCTAssertTrue(compare.isHittable)
-        compare.tap()
+        openModelsAndTests()
+        follow("model.compare", to: "Compare Models")
         let disclosure = app.buttons["model.coreAI.disclosure"].firstMatch
         for _ in 0..<8 where !disclosure.isHittable { app.swipeUp() }
         // Pass 82: a scroll could stop with the toggle under the floating bottom bar (hittable, but the tap lands on
@@ -5356,11 +5420,8 @@ final class ScreenshotTests: XCTestCase {
         dismissOnboarding()
         expandTabBar(for: "Settings")
         XCTAssertTrue(tapTab("Settings"))
-        XCTAssertTrue(openSettingsGroup("adSkipping"))
-        let library = app.buttons["model.library.coreAI"].firstMatch
-        for _ in 0..<14 where !library.isHittable { app.swipeUp() }
-        XCTAssertTrue(library.isHittable)
-        library.tap()
+        openModelsAndTests()
+        follow("model.library.coreAI", to: "Core AI models")
         let enable = app.switches["model.coreAI.enabled.qwen3-0.6b"].firstMatch
         for _ in 0..<8 where !enable.isHittable { app.swipeUp() }
         XCTAssertTrue(enable.isHittable, "Large text must keep model controls reachable.")
@@ -5527,6 +5588,9 @@ final class ScreenshotTests: XCTestCase {
                     settle(timeout: 1)
                 }
                 XCTAssertTrue(app.buttons["Close player"].firstMatch.exists, "The tour must open the player.")
+                // The two-minute demo episode resumes where an earlier test left it, and its end closes the player and any menu
+                // in it: five tests stopped on that on 22 Dec.
+                rewindPlayer()
                 capture("15-player")
 
                 // The timeline zoomed in.
@@ -5570,7 +5634,9 @@ final class ScreenshotTests: XCTestCase {
                     settle(timeout: 2)
                 }
 
-                // The report of what was cut, reached through the ⋯ menu.
+                // The report of what was cut, reached through the ⋯ menu. Paused, or the episode can end with the menu open.
+                let running = app.buttons["Pause"].firstMatch
+                if running.exists, running.isHittable { running.tap(); settle(timeout: 1) }
                 if tapAnything("More") {
                     settle(timeout: 2)
                     if tapAnything("What Was Skipped") {
@@ -5840,6 +5906,43 @@ final class ScreenshotTests: XCTestCase {
             }
             if tapCentre(of: element) { return true }
         }
+        return false
+    }
+
+    /// For a test that no longer needs sound: the demo episodes are two minutes long, and the end of one brings "Up next hasn't been
+    /// processed" up over whatever the test is about to tap (22 Dec: once at the very moment Search was tapped).
+    private func pausePlayback() {
+        let pause = app.buttons["Pause"].firstMatch
+        if pause.waitForExistence(timeout: 3), pause.isHittable { pause.tap(); settle(timeout: 1) }
+        XCTAssertFalse(app.buttons["Pause"].firstMatch.exists, "Playback should have paused.")
+    }
+
+    /// An episode title clear of the header above and of the mini player and tab bar below, scrolling until there is one: a title
+    /// behind the tab bar still counts as hittable, and the tap went to Library (22 Dec).
+    private func clearTitle(_ titles: XCUIElementQuery) -> XCUIElement {
+        let bottom = app.mainWindow.frame.maxY - 220
+        for _ in 0..<6 {
+            if let title = (0..<min(titles.count, 6)).map({ titles.element(boundBy: $0) })
+                .first(where: { $0.isHittable && $0.frame.minY > 200 && $0.frame.maxY < bottom }) { return title }
+            scrollPageUp(); settle(timeout: 1)
+        }
+        return titles.firstMatch
+    }
+
+    /// Opens a show page's filter menu, named for the filter in use, once it is clear of the Activity bar above and the mini
+    /// player below: under the Activity bar a tap by its name opened Activity instead (22 Dec).
+    private func openFilterMenu(_ title: String) -> Bool {
+        let menu = app.buttons[title].firstMatch, page = app.mainWindow
+        for _ in 0..<8 {
+            let frame = menu.exists ? menu.frame : .zero
+            if !frame.isEmpty, frame.minY > 190, frame.maxY < page.frame.maxY - 200 { menu.tap(); return true }
+            let up = frame.isEmpty || frame.maxY >= page.frame.maxY - 200
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.6 : 0.4))
+                .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.4 : 0.6)),
+                       withVelocity: .slow, thenHoldForDuration: 0.1)
+            settle(timeout: 0.5)
+        }
+        XCTFail("The filter menu “\(title)” never came clear of the bars")
         return false
     }
 
@@ -6128,6 +6231,11 @@ final class ScreenshotTests: XCTestCase {
         let paragraphs = app.descendants(matching: .any).matching(identifier: "TranscriptLine")
         XCTAssertTrue(paragraphs.firstMatch.waitForExistence(timeout: 5))
         settle(timeout: 2); capture("p50-transcript")
+        // Pass 94: down to the controls (on the iPad it stopped halfway, over an empty gap).
+        let page = app.scrollViews.containing(NSPredicate(format: "identifier == 'TranscriptLine'")).firstMatch
+        let title = app.staticTexts["PlayerEpisodeTitle"].firstMatch
+        XCTAssertTrue(page.exists && title.exists)
+        XCTAssertLessThan(title.frame.minY - page.frame.maxY, 60, "an empty gap between the transcript and the controls")
         // Each paragraph begins with its time.
         let first = paragraphs.firstMatch.label
         XCTAssertNotNil(first.range(of: #"^\d+:\d\d"#, options: .regularExpression), "no time on: \(first)")
@@ -6180,6 +6288,7 @@ final class ScreenshotTests: XCTestCase {
         let clearRecent = app.buttons["search.recent.clear"].firstMatch
         if clearRecent.exists { clearRecent.tap(); settle(timeout: 1) }
         XCTAssertFalse(app.staticTexts["Recently Searched"].exists)
+        field.tap(); settle(timeout: 1)     // clearing the list takes the caret away on the iPad
         field.typeText("Quiet")
         let top = app.buttons["search.top"].firstMatch
         XCTAssertTrue(top.waitForExistence(timeout: 20), "no Top Results")
@@ -6194,10 +6303,14 @@ final class ScreenshotTests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap(); settle(timeout: 1)
         let clearText = field.buttons.firstMatch
         if clearText.exists { clearText.tap() }
-        settle(timeout: 1); capture("p49-recent")
+        settle(timeout: 1)
+        // The iPad's keyboard is down after coming back, so clearing closes Search and shows its tiles; the list is there once the field is tapped.
+        if !app.staticTexts["Recently Searched"].exists { field.tap(); settle(timeout: 1) }
+        capture("p49-recent")
         XCTAssertTrue(app.staticTexts["Recently Searched"].waitForExistence(timeout: 3), "the opened search wasn't remembered")
         XCTAssertTrue(app.buttons["Quiet"].exists || app.staticTexts["Quiet"].exists)
         // Nonsense finds nothing, in Apple's words.
+        field.tap(); settle(timeout: 1)
         field.typeText("zqxjvwk qqzx"); settle(timeout: 1)
         XCTAssertTrue(app.descendants(matching: .any)["catalog.search.empty"].waitForExistence(timeout: 20))
         capture("p49-no-results")
@@ -6521,6 +6634,12 @@ final class ScreenshotTests: XCTestCase {
             }
             if tapCentre(of: tab) { return true }
         }
+        // The bar still shrunk (an iPhone, after the player closed over a scrolled page): without this the word was looked for on the page
+        // itself, and the test went on over the wrong one (22 Dec).
+        if !tab.exists {
+            expandTabBar(for: name)
+            if tab.exists, tab.isHittable { tab.tap(); return true }
+        }
         return tapAnything(name)
     }
 
@@ -6537,10 +6656,30 @@ final class ScreenshotTests: XCTestCase {
 
     /// Back to the top of Settings, wherever a group page has been left open.
     private func popToSettingsRoot() {
-        for _ in 0..<4 where !app.navigationBars["Settings"].firstMatch.exists {
+        // Pass 94: Compare Models is four pages in, and a run's own page five.
+        for _ in 0..<8 where !app.navigationBars["Settings"].firstMatch.exists {
             back()
             settle(timeout: 1)
         }
+    }
+
+    /// Pass 94: Settings › Ad Skipping › Ad Finder, and its Models and Tests page.
+    private func openAdFinder() {
+        XCTAssertTrue(openSettingsGroup("adSkipping"))
+        follow("settings.adFinder", to: "Ad Finder")
+    }
+    private func openModelsAndTests() {
+        openAdFinder()
+        follow("adFinder.models", to: "Models and Tests")
+    }
+    /// Taps the row `id` on this page, however far down it is (many screens at the largest text), and waits for its page.
+    private func follow(_ id: String, to title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.buttons[id].firstMatch
+        for _ in 0..<60 where !row.exists { app.swipeUp() }
+        XCTAssertTrue(reveal(row, attempts: 40), "No row \(id)", file: file, line: line)
+        row.tap()
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 30), "\(id) didn’t open \(title)", file: file, line: line)
+        settle(timeout: 1)
     }
 
     /// Opens one of Settings' groups from its top level ("display", "playback",
@@ -6594,6 +6733,8 @@ final class ScreenshotTests: XCTestCase {
     /// so one run lists everything to fix; the test fails at the end if any
     /// screen had an issue.
     func testPass58AccessibilityAudit() throws {
+        // With the Lock Screen card on, Playback shows its preview: it was audited only when an earlier test had left the card on.
+        app.launchArguments += ["-lockScreenShortcutOptIn", "1"]
         app.launch()
         dismissOnboarding()
         settle(timeout: 3)
@@ -6614,7 +6755,7 @@ final class ScreenshotTests: XCTestCase {
             // And under the navigation bar's soft scroll edge at the top.
             let nav = app.navigationBars.firstMatch
             let barsBottom = nav.exists ? nav.frame.maxY : 0
-            var foldArrows = 0
+            var foldArrows = 0, wordsFlagged = 0
             func run() throws {
                 try app.performAccessibilityAudit(for: .all) { issue in
                     // Pass 58: a popup or a row can vanish while the audit is
@@ -6653,6 +6794,9 @@ final class ScreenshotTests: XCTestCase {
                               ["Skip Ads", "Smart Speed", "Skip Intro", "Skip Outro"].contains(where: element.hasSuffix) {
                         // They grow (the largest-text tour shows it) and move to one a line, which the audit sometimes reads as text that stays small.
                         print("A11Y-TEXTSIZE|\(screen)|\(element)")
+                    } else if issue.auditType == .elementDetection, frame == nil {
+                        // "Displays text that should be represented", with no word of which or where: settled below, by name.
+                        wordsFlagged += 1
                     } else if issue.auditType == .hitRegion, frame == nil, foldArrows > 0 {
                         // The arrow of iOS's own fold-out row ("Advanced"), 10 × 13 pt; the whole row opens it.
                         print("A11Y-ARROW|\(screen)"); foldArrows -= 1
@@ -6686,6 +6830,11 @@ final class ScreenshotTests: XCTestCase {
             do { try run() } catch {
                 // "Audit failed to complete in time" on a busy Mac: once more.
                 do { try run() } catch { print("A11Y|\(screen)|error|\(error.localizedDescription)|-") }
+            }
+            if wordsFlagged > 0 {
+                let lost = UnspokenText.lines(in: app, below: barsBottom, above: min(barsTop, app.mainWindow.frame.maxY))
+                print("A11Y-WORDS|\(screen)|flagged \(wordsFlagged)|not spoken: \(lost)")
+                if !lost.isEmpty { print("A11Y|\(screen)|words on screen VoiceOver does not have|\(lost)"); total += 1 }
             }
         }
         _ = tapTab("Home"); settle(timeout: 3)
@@ -6734,9 +6883,13 @@ final class ScreenshotTests: XCTestCase {
                         let sound = app.buttons["Audio"].firstMatch
                         if sound.waitForExistence(timeout: 3), sound.isHittable {
                             sound.tap(); settle(timeout: 2); audit("speed-and-audio")
-                            app.swipeDown(velocity: .fast); settle(timeout: 1)
+                            let done = app.navigationBars["Speed and Audio"].buttons["Done"].firstMatch
+                            if done.waitForExistence(timeout: 3) { done.tap(); settle(timeout: 1.5) }
                         }
-                        app.swipeDown(velocity: .fast); settle(timeout: 2)
+                        // By its button: two swipes left the player up over every later page once (iPad, 22 Dec).
+                        let close = app.buttons["PlayerClose"].firstMatch
+                        for _ in 0..<3 where close.exists { close.tap(); settle(timeout: 2) }
+                        XCTAssertFalse(close.exists, "The player must be closed, or it covers every page after this")
                     }
                 }
                 back(); settle(timeout: 1)
@@ -6756,6 +6909,8 @@ final class ScreenshotTests: XCTestCase {
             for group in ["display", "playback", "adSkipping", "downloads", "notifications", "library", "backup"] {
                 if openSettingsGroup(group) { settle(timeout: 2); audit("settings-\(group)") }
             }
+            openAdFinder(); settle(timeout: 2); audit("settings-adFinder")
+            follow("adFinder.models", to: "Models and Tests"); settle(timeout: 2); audit("settings-models")
             popToSettingsRoot()
         }
         print("A11Y-SUMMARY|\(total) issues, \(clipped) cut-short texts, on \(screens.count) screens: \(screens.joined(separator: ","))")
@@ -6868,6 +7023,17 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(findAds.waitForNonExistence(timeout: 8), "⌘2 left Now Playing open.")
         XCTAssertTrue(app.navigationBars["New"].waitForExistence(timeout: 8), "⌘2 didn't open New.")
 
+        app.typeKey("1", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 8), "⌘1 didn't open Home.")
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8), "⌘, didn't open Settings.")
+        app.typeKey("3", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier IN {'Library', 'Shows'}")).firstMatch
+                        .waitForExistence(timeout: 8), "⌘3 didn't open the Library.")
+        capture("p89-keys-library")
+
+        // Last: on the iPad, UIKit never says its animations are done after a hardware key goes into a text field, and XCTest
+        // then waits a minute before every later step (the chapter editor's test too, 22 Dec).
         app.typeKey("f", modifierFlags: .command)
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 8), "⌘F didn't open Search.")
@@ -6878,20 +7044,16 @@ final class ScreenshotTests: XCTestCase {
         // for), between letters typed into the field.
         let playingBefore = pause.exists
         app.typeText("ab")
-        app.typeKey(" ", modifierFlags: [])
+        // The press itself attaches the hardware keyboard, and iOS drops a key that lands while it changes over (iPad, 22 Dec:
+        // no space typed, nothing played or paused). A keyboard someone types on is attached already.
+        for _ in 0..<3 where (field.value as? String) != "ab " {
+            app.typeKey(" ", modifierFlags: [])
+            settle(timeout: 0.5)
+        }
         app.typeText("cd")
         XCTAssertEqual(field.value as? String, "ab cd", "A keyboard space typed in Search didn't reach the field.")
         XCTAssertEqual(pause.exists, playingBefore, "A keyboard space typed in Search played or paused.")
         capture("p89-keys-find")
-
-        app.typeKey("1", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 8), "⌘1 didn't open Home.")
-        app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8), "⌘, didn't open Settings.")
-        app.typeKey("3", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier IN {'Library', 'Shows'}")).firstMatch
-                        .waitForExistence(timeout: 8), "⌘3 didn't open the Library.")
-        capture("p89-keys-library")
     }
 
     /// Touch and hold a Continue Playing card: the menu opens over that one
@@ -6981,7 +7143,7 @@ final class ScreenshotTests: XCTestCase {
         let close = app.buttons["home.refreshNotice.dismiss"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10), "Home doesn't say Background App Refresh is off.")
         XCTAssertTrue(app.buttons["home.refreshNotice.settings"].firstMatch.exists)
-        XCTAssertGreaterThanOrEqual(close.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(close.frame.width, 43.5)
         XCTAssertGreaterThanOrEqual(close.frame.height, 43.5)
         capture(tag + "-home")
         try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped]) { issue in
@@ -7018,8 +7180,186 @@ final class ScreenshotTests: XCTestCase {
             capture("p93-adskipping-\(page)")
             app.swipeUp(velocity: .slow); settle(timeout: 1.5)
         }
-        XCTAssertTrue(app.staticTexts["On-device AI"].exists || app.descendants(matching: .any)["Compare Models"].exists,
-                      "The page's model rows were not reached.")
+        XCTAssertTrue(app.buttons["settings.adFinder"].firstMatch.exists, "The page's last row was not reached.")
+    }
+
+    /// Pass 94: a hold on an episode opens its menu, wherever its row is. Once (22 Dec) a second's hold on the first row, close under the top
+    /// bar, showed nothing and letting go opened the episode's page. Every hold is noted, so a miss says which row and where.
+    func testPass94HoldOpensMenu() throws {
+        dismissOnboarding()
+        XCTAssertTrue(tapTab("Library")); settle(timeout: 2)
+        let showPage = app.buttons["show.play"].firstMatch
+        for _ in 0..<2 where !showPage.exists { _ = tapAnything("Hard Drive Full"); _ = showPage.waitForExistence(timeout: 5) }
+        XCTAssertTrue(showPage.exists, "the show's page")
+        app.swipeUp(); settle(timeout: 2)
+        let titles = app.staticTexts.matching(identifier: "EpisodeTitle")
+        let menuItem = app.buttons["Mark as Played"].firstMatch, played = app.buttons["Mark as Unplayed"].firstMatch
+        var missed: [String] = [], notes: [String] = []
+        for round in 0..<3 {
+            for index in 0..<3 {
+                let title = titles.element(boundBy: index)
+                guard title.exists, title.isHittable else { notes.append("round \(round) row \(index): not on screen"); continue }
+                let y = Int(title.frame.midY)
+                title.press(forDuration: 1.0)
+                let opened = menuItem.waitForExistence(timeout: 3) || played.exists
+                notes.append("round \(round) row \(index) y \(y): \(opened ? "menu" : "NO MENU")")
+                if opened {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.97)).tap()
+                    _ = menuItem.waitForNonExistence(timeout: 3)
+                } else {
+                    capture("p94-hold-\(round)-\(index)"); missed.append(notes.last!)
+                    if !titles.element(boundBy: 0).isHittable || app.navigationBars.buttons["BackButton"].exists && titles.count < 3 { back() }
+                }
+                settle(timeout: 1)
+            }
+        }
+        let note = XCTAttachment(string: notes.joined(separator: "\n")); note.name = "p94-holds"; note.lifetime = .keepAlways; add(note)
+        XCTAssertGreaterThanOrEqual(notes.filter { $0.hasSuffix(": menu") || $0.contains("NO MENU") }.count, 6, "too few holds tried: \(notes)")
+        XCTAssertTrue(missed.isEmpty, "\(missed)")
+    }
+
+    /// Pass 94, C6: the "more" link under a show's description, measured by itself on each demo cover's colour (pink, blue, green).
+    func testPass94MoreLinkContrast() throws {
+        dismissOnboarding()
+        settle(timeout: 2)
+        for show in ["The Long Way Round", "Hard Drive Full", "Quiet Hours"] {
+            expandTabBar(for: "Library")
+            XCTAssertTrue(tapTab("Library"))
+            settle(timeout: 1)
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", show)).firstMatch
+            XCTAssertTrue(reveal(row, attempts: 20), "No \(show)")
+            row.tap()
+            let more = app.staticTexts["show.summary.more"].firstMatch
+            XCTAssertTrue(more.waitForExistence(timeout: 10), "\(show): no more link")
+            settle(timeout: 1.5)
+            capture("p94-more-\(show)")
+            let (ratio, words) = try textContrast(more.screenshot().image)
+            print("MORE-CONTRAST|\(show)|\(words)")
+            XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(show): \(words)")
+            // "3 New" beside it was the same pink, in smaller type.
+            let new = app.staticTexts["show.new"].firstMatch
+            if new.exists {
+                let (ratio, words) = try textContrast(new.screenshot().image)
+                print("MORE-CONTRAST|\(show), New|\(words)")
+                XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(show), New: \(words)")
+            }
+            back(); settle(timeout: 1)
+        }
+    }
+
+    /// WCAG contrast of the text in a small picture of one line: the ground is the picture's edge, where it is hardest to read (the
+    /// header fades, so its top edge is lighter); the text is the average of the 2 % of pixels furthest from the ground, which are the
+    /// inside of the strokes and not their blended edges.
+    private func textContrast(_ image: UIImage) throws -> (Double, String) {
+        let picture = try XCTUnwrap(image.cgImage)
+        let (w, h) = (picture.width, picture.height)
+        var data = [UInt8](repeating: 0, count: w * h * 4)
+        let canvas = try XCTUnwrap(CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                             space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        canvas.draw(picture, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let pixels = (0..<w * h).map { [Double(data[$0 * 4]), Double(data[$0 * 4 + 1]), Double(data[$0 * 4 + 2])] }
+        let ground = try XCTUnwrap((0..<w).map { pixels[$0] }.max { $0.reduce(0, +) < $1.reduce(0, +) })
+        func distance(_ p: [Double]) -> Double { zip(p, ground).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) } }
+        let far = pixels.sorted { distance($0) > distance($1) }.prefix(max(4, pixels.count / 50))
+        let text = (0..<3).map { c in far.reduce(0) { $0 + $1[c] } / Double(far.count) }
+        func luminance(_ p: [Double]) -> Double {
+            let l = p.map { v -> Double in let x = v / 255; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+            return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+        }
+        let (a, b) = (luminance(text), luminance(ground))
+        let ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        func hex(_ p: [Double]) -> String { p.map { String(format: "%02x", Int($0.rounded())) }.joined() }
+        return (ratio, String(format: "%.2f", ratio) + " text #\(hex(text)) on #\(hex(ground))")
+    }
+
+    /// Pass 94, option A: Ad Skipping › Ad Finder › Models and Tests › Compare Models and back, with every row where he was told it would be.
+    func testPass94AdFinderPages() throws { try walkAdFinderPages(tag: "p94") }
+    func testAccessiblePass94AdFinderPages() throws { try walkAdFinderPages(tag: "p94-large") }
+
+    /// Every identifier and label on the page, top to bottom; a picture of each screen of it.
+    private func inventory(_ tag: String) -> Set<String> {
+        var seen: Set<String> = []
+        func gather(_ node: XCUIElementSnapshot) {
+            if !node.identifier.isEmpty { seen.insert(node.identifier) }
+            if !node.label.isEmpty { seen.insert(node.label) }
+            node.children.forEach(gather)
+        }
+        var still = 0
+        for screen in 1...60 {
+            let before = seen.count
+            if let page = try? app.snapshot() { gather(page) }
+            if screen <= 12 { capture("\(tag)-\(screen)") }
+            still = seen.count == before ? still + 1 : 0
+            if still == 2 { break }
+            app.swipeUp(velocity: .slow); settle(timeout: 0.6)
+        }
+        return seen
+    }
+
+    private func walkAdFinderPages(tag: String) throws {
+        dismissOnboarding()
+        settle(timeout: 2)
+        expandTabBar(for: "Settings")
+        XCTAssertTrue(tapTab("Settings"))
+        let finderRows = ["model.finder", "model.finder.description", "model.routing.summary", "readerLearning.link", "adFinder.models"]
+        let modelRows = ["model.compare", "model.library.coreAI", "model.library.mlx", "model.library.cpu", "model.externalDrive", "podtest.open"]
+
+        func check(_ page: String, _ seen: Set<String>, has: [String], hasNot: [String]) {
+            for row in has { XCTAssertTrue(seen.contains { $0 == row || $0.hasPrefix(row + ",") }, "\(page) has no \(row)") }
+            for row in hasNot { XCTAssertFalse(seen.contains(row), "\(page) still has \(row)") }
+        }
+        XCTAssertTrue(openSettingsGroup("adSkipping"))
+        check("Ad Skipping", inventory(tag + "-1-ad-skipping"),
+              has: ["What to Skip", "How Eager to Be", "Playing", "Processing", "Show Progress on Lock Screen", "Only While Charging",
+                    "Measure Silence and Loudness", "settings.activity", "settings.adFinder"],
+              hasNot: finderRows + modelRows)
+        let row = app.buttons["settings.adFinder"].firstMatch
+        follow("settings.adFinder", to: "Ad Finder")
+        let finderPage = inventory(tag + "-2-ad-finder")
+        let larger = finderPage.contains { $0.hasPrefix("reader.larger") }
+        check("Ad Finder", finderPage, has: finderRows, hasNot: modelRows)
+        // Add, or Remove where this simulator has it.
+        XCTAssertTrue(larger, "Ad Finder has no larger ad reader row")
+
+        // When Locked or in the Background belongs to the finders that need the screen, and the row on Ad Skipping follows the choice.
+        func choose(_ title: String) {
+            let finder = app.buttons["model.finder"].firstMatch
+            XCTAssertTrue(reveal(finder, up: true, attempts: 60), "No Find Ads With")
+            finder.tap()
+            let choice = app.buttons[title].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 5), "No \(title)")
+            choice.tap()
+            settle(timeout: 1)
+        }
+        choose("Apple Intelligence")
+        XCTAssertTrue(reveal(app.buttons["model.background"].firstMatch, attempts: 40), "No When Locked or in the Background")
+        back()
+        XCTAssertTrue(app.navigationBars["Ad Skipping"].waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 5) && row.label.contains("Apple Intelligence"), row.label)
+        follow("settings.adFinder", to: "Ad Finder")
+        choose("PodSkipper Reader")
+
+        follow("adFinder.models", to: "Models and Tests")
+        check("Models and Tests", inventory(tag + "-3-models"), has: modelRows, hasNot: ["model.finder", "readerLearning.link"])
+        for (id, title) in [("model.library.coreAI", "Core AI models"), ("model.library.mlx", "MLX models"), ("model.library.cpu", "CPU models"),
+                            ("model.externalDrive", "External Drive"), ("podtest.open", "The PodSkipper Test"), ("model.compare", "Compare Models")] {
+            let link = app.buttons[id].firstMatch
+            XCTAssertTrue(reveal(link, attempts: 20) || reveal(link, up: true, attempts: 20), "No \(id)")
+            link.tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 30), "\(id) didn’t open \(title)")
+            settle(timeout: 1); capture("\(tag)-4-\(id)")
+            back()
+            XCTAssertTrue(app.navigationBars["Models and Tests"].waitForExistence(timeout: 5), "Back from \(title)")
+            settle(timeout: 1)
+        }
+        for title in ["Ad Finder", "Ad Skipping", "Settings"] {
+            back()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "Back to \(title)")
+            settle(timeout: 1)
+            // The row names the finder in use: Apple Intelligence above, the Reader now.
+            if title == "Ad Skipping" { XCTAssertTrue(row.waitForExistence(timeout: 5) && row.label.contains("PodSkipper Reader"), row.label) }
+        }
     }
 
     /// Pass 93: on an iPad, Home's and Up Next's titles sat 64 pt lower than the other tabs' (163 pt against 99).

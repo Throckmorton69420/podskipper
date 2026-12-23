@@ -201,7 +201,7 @@ struct ModelStorageView: View {
             } header: {
                 Text("Incomplete Downloads")
             } footer: {
-                Text("Model downloads that are running are never listed here. To continue a download, use Download on the model in Ad Skipping → On-Device AI.")
+                Text("Model downloads that are running are never listed here. To continue a download, use Download on the model in Ad Skipping › Ad Finder › Models and Tests.")
             }
         }
     }

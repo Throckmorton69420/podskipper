@@ -5,7 +5,7 @@ import Observation
 /// Samsung T9 over USB-C — instead of in the iPhone's own storage.
 ///
 /// He picks the drive's `PodSkipper/Models` folder once in Files (Settings ›
-/// Ad Skipping › a model library › External Drive). PodSkipper keeps a
+/// Ad Skipping › Ad Finder › Models and Tests › External Drive). PodSkipper keeps a
 /// bookmark to it and reads it with the folder's permission each launch. The
 /// layout is the iPhone's own, so `Scripts/ssd_models.sh` on the Mac fills
 /// it with exactly what the app would download:

@@ -17,12 +17,6 @@ struct SettingsView: View {
     /// store to draw three numbers and re-ran the reduce on every render.
     @State private var totals = LibraryTotals.shared
     @State private var player = PlayerEngine.shared
-    @State private var coreAILibrary = CoreAIModelLibrary.shared
-    @State private var modelStore = ModelStore.shared
-    /// Pass 63: When Locked or in the Background (true: the CPU model reads).
-    @AppStorage(CPUReading.settingKey) private var backgroundCPU = true
-    @AppStorage(CPUReading.selectionKey) private var cpuChosenID = CPUReading.qwen35_4B_q4.id
-    @State private var cpuCopy = CPUModelCopy.shared
     @State private var hasCredentials = R2Credentials.load() != nil
     @State private var storageBytes: Int64 = 0
     @State private var storageConfirm: Confirmation?
@@ -126,8 +120,9 @@ struct SettingsView: View {
                     SettingsJump.anchor(.playback); playbackSection
                 case .adSkipping:
                     SettingsJump.anchor(.ads); adSection
-                    SettingsJump.anchor(.ai); aiSection
                     SettingsJump.anchor(.processing); processingSection
+                    // Pass 94: who finds the ads, and the models, are on their own pages behind this row.
+                    SettingsJump.anchor(.ai); SectionHeader("Finding Ads"); AdFinderRow()
                 case .downloads:
                     SettingsJump.anchor(.storage); storageSection
                 case .notifications:
@@ -563,75 +558,6 @@ struct SettingsView: View {
                 .font(.footnote).foregroundStyle(.quiet)
                 .contentRow()
         }
-    }
-
-    @ViewBuilder
-    private var aiSection: some View {
-        @Bindable var settings = settings
-        let choice = AdFinderChoice(rawValue: settings.adFinder) ?? .apple
-        Group {
-            SectionHeader("On-device AI")
-            Picker("Find Ads With", selection: $settings.adFinder) {
-                ForEach(AdFinderChoice.ordered) { Text($0.title).tag($0.rawValue) }
-            }.feel(.selection, trigger: settings.adFinder).contentRow()
-                .accessibilityIdentifier("model.finder")
-            Text(choice.explanation).font(.subheadline).foregroundStyle(.quiet)
-                .fixedSize(horizontal: false, vertical: true).contentRow()
-                .accessibilityIdentifier("model.finder.description")
-            if choice == .coreAI {
-                NavigationLink { LocalModelView(mode: .coreAI) } label: {
-                    ModelLibrarySettingsLabel(title: "Core AI Model Library", detail: coreAILibrary.isReady
-                        ? (coreAILibrary.selectedEntry?.name ?? "Model") + " · Ready" : "Choose and download")
-                }.contentRow().accessibilityIdentifier("model.library.coreAI")
-            } else if choice == .model {
-                NavigationLink { LocalModelView(mode: .mlx) } label: { LocalModelSettingsLabel() }
-                    .contentRow().accessibilityIdentifier("model.library.mlx")
-            } else if choice == .apple, let reason = AdDetector.availability() {
-                Text(reason + " PodSkipper Reader is available instead.")
-                    .font(.subheadline).foregroundStyle(.quiet).contentRow()
-            }
-            // Pass 63: what reads when PodSkipper isn't on screen, as a
-            // setting of its own right under the finder (it was a switch at
-            // the bottom of the MLX page). The graphics chip and, on
-            // battery, Apple Intelligence aren't available then.
-            // Not on the Mac: a Mac app keeps the graphics chip in the background, so the chosen finder reads on.
-            if (choice == .model || choice == .coreAI || choice == .apple) && !Diagnostics.isMac {
-                Picker("When Locked or in the Background", selection: $backgroundCPU) {
-                    Text("The CPU Model Reads").tag(true)
-                    Text("Wait for the Screen").tag(false)
-                }.feel(.selection, trigger: backgroundCPU).contentRow()
-                    .accessibilityIdentifier("model.background")
-                Text(backgroundCPU
-                     ? "The CPU model you select reads the episode on the processor while the \(Diagnostics.deviceName) is locked or another app is open."
-                     : "PodSkipper Reader’s cuts are used meanwhile, and \(choice == .apple ? "Apple Intelligence" : "your chosen model") reads the episode when PodSkipper is next on screen.")
-                    .font(.subheadline).foregroundStyle(.quiet)
-                    .fixedSize(horizontal: false, vertical: true).contentRow()
-            }
-            if choice == .cpu || ((choice == .model || choice == .coreAI || choice == .apple) && backgroundCPU) {
-                let cpu = CPUReading.model(id: cpuChosenID) ?? CPUReading.selected
-                NavigationLink { LocalModelView(mode: .cpu) } label: {
-                    ModelLibrarySettingsLabel(title: "CPU Model Library",
-                                              detail: cpu.name + (cpuCopy.state(of: cpu) == .ready ? " · Ready" : " · Not downloaded"))
-                }.contentRow().accessibilityIdentifier("model.library.cpu")
-            }
-            Text(FinderRouting.plan(FinderRouting.current(choice: choice)).summary)
-                .font(.subheadline.weight(.medium))
-                .fixedSize(horizontal: false, vertical: true).contentRow()
-                .accessibilityIdentifier("model.routing.summary")
-            NavigationLink { ModelComparisonView() } label: {
-                Label("Compare Models", systemImage: "chart.bar.xaxis")
-            }.contentRow().accessibilityIdentifier("model.compare")
-            Label(SentenceTagger.isBundled ? "Ad reader ready" : "Ad reader missing from this build",
-                  systemImage: SentenceTagger.isBundled ? "checkmark.circle" : "exclamationmark.triangle")
-                .font(.body).foregroundStyle(SentenceTagger.isBundled ? .green : .orange).contentRow()
-            NeuralReaderRow()
-            NavigationLink { ReaderLearningView() } label: {
-                Label("Learned on This \(Diagnostics.deviceName)", systemImage: "brain")
-            }.contentRow().accessibilityIdentifier("readerLearning.link")
-            Text("Transcription downloads a separate speech model the first time it is needed. Use Wi-Fi for the initial download.")
-                .font(.subheadline).foregroundStyle(.quiet)
-                .fixedSize(horizontal: false, vertical: true).contentRow()
-        }.task { coreAILibrary.load(); modelStore.refreshState() }
     }
 
     /// Which build this is.
@@ -1254,6 +1180,10 @@ struct LockScreenCardPreview: View {
                 .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: Metrics.panelCorner, style: .continuous))
                 .environment(\.colorScheme, .dark)
                 .allowsHitTesting(false)
+                // A picture of the card, so VoiceOver reads it as one: its cover had no name and its bar was a stop of its own.
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel("Preview of the card: \(state.title), \(state.show)")
                 .accessibilityIdentifier("LockScreenCardPreview")
         }
         .task(id: episode?.guid) {
@@ -1366,7 +1296,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .display: "Text and icon size."
         case .playback: "Speed, skip buttons, autoplay, effects and equalizer."
-        case .adSkipping: "What to skip, how eager, who finds ads, background work."
+        case .adSkipping: "What to skip, how eager, background work, who finds ads and the models."
         case .downloads: "Automatic downloads, space limits, episodes, models, caches and logs."
         case .notifications: "New episode alerts."
         case .library: "New episodes, statistics, bookmarks and stations."
@@ -1380,7 +1310,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .display: [.display]
         case .playback: [.playback, .audio]
-        case .adSkipping: [.ads, .ai, .processing]
+        case .adSkipping: [.ads, .processing, .ai]
         case .downloads: [.storage]
         case .notifications: [.notifications]
         case .library: [.subscriptions, .more]
@@ -1409,7 +1339,7 @@ enum SettingsJump: String, CaseIterable, Identifiable {
         switch self {
         case .stats: "Since You Installed This"; case .display: "Display"; case .playback: "Playback"
         case .audio: "Audio"; case .ads: "What to Skip"; case .processing: "Processing"
-        case .notifications: "Notifications"; case .ai: "On-device AI"; case .storage: "Storage"
+        case .notifications: "Notifications"; case .ai: "Finding Ads"; case .storage: "Storage"
         case .subscriptions: "New episodes"; case .backup: "Backup & Restore"; case .importExport: "Import & Export"
         case .devices: "iCloud, Widgets & CarPlay"; case .more: "Listening"; case .publishing: "Publishing to Apple Podcasts"; case .about: "About"
         }

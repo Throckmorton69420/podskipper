@@ -398,6 +398,8 @@ struct ModelCatalogContent: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }.fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
+                    // A plain button takes taps only on what it draws: between the name and the size nothing was (Pass 94).
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain).disabled(!usable || bench.isRunning)
             .accessibilityLabel(name + ", " + detail + (state.badges.isEmpty ? "" : ", " + state.badges.map(\.title).joined(separator: ", ")))

@@ -416,7 +416,7 @@ final class ModelBench {
             return
         }
         guard model.isDownloaded, isEnabled(engine) else {
-            requestError = "Download \(model.name) and switch it on before testing it: Settings › Ad Skipping › CPU Model Library."
+            requestError = "Download \(model.name) and switch it on before testing it: Settings › Ad Skipping › Ad Finder › Models and Tests › CPU Model Library."
             requestErrorEngine = engine
             return
         }
