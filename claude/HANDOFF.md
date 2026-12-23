@@ -46,8 +46,11 @@ Brief `claude/PASS94-PROMPT.md`; plan and log `build/p94/PLAN.md`.
   The two-minute demo episode ends under a slow test, closing the player and any open menu (rewound, and paused before a menu, now); a title behind the tab bar still
   counts as hittable (`clearTitle`); the player's ⋯ menu opens upward, and a drag that starts below it closes it. `testPassTwentyOne` had stopped restoring without
   failing when Restore moved to Manage Backups, so `testPassTwentyOneRestored` had nothing to find; every step of it asserts now.
-- **Found, not changed here:** `Application Support/Readers` (the larger reader, 757 MB) goes into every Back Up Everything and is not among the folders a restore
-  keeps (`BackupService.Locations.transaction`; the second half is from reading the code, not reproduced). Proposed as its own task.
+- **The larger reader and backups (its own session, 22 Dec; X94-08):** `Application Support/Readers` (757 MB) went into every backup, and restoring a backup without it moved the
+  installed reader away (reproduced in a test). `BackupService.keptOutOfBackups` is now the one list (MLX models, Core AI models, readers) that a backup leaves out, the
+  sizes leave out and a restore keeps. An older backup's reader is set aside when one is installed. When none is, it comes in with "Other app files" but without its `.ready`
+  marker, which may speak for another device's Neural Engine: Settings › Ad Skipping › Ad Finder gets it ready again. An older backup's models or reader no longer come in when that part
+  isn't chosen. Rollback needed no change of its own: every rename is journaled (tested at each step). A reader an earlier restore already moved away is not brought back.
 **The whole UI set, 22 Dec, on the build before the fixes** (four runs: a2, a4's tests before the sound output failed, b1, b2). The last and largest, b2
 (`build/p93/ui-p94-b2/`), had 63 tests on the iPhone: 36 passed, 15 failed, 12 skipped; and 71 on the iPad: 40 passed, 19 failed, 12 skipped (the skipped ones are lab
 measurements that run only when asked). Two failures were the app's: the transcript's height and the larger reader's buttons, both on the iPad. The rest were the tests';
