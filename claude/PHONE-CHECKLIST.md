@@ -1,14 +1,14 @@
-# PodSkipper — one phone pass (Pass 93, for the IPA of commit `6250756`)
+# PodSkipper — one phone pass (Passes 93 and 94, for the IPA of commit `8fd1ad2`)
 
 Install the unsigned IPA with your own signing over the app you have. Your library stays.
-This list has only what Pass 93 changed or what needs the real iPhone and iPad. Mark ✗ with a word or a screenshot where it differs.
+This list has only what Passes 93 and 94 changed or what needs the real iPhone and iPad. Mark ✗ with a word or a screenshot where it differs.
 The older list (Passes 70–90: speakers, calls, CarPlay, the T9, the model labs) is in git at `claude/PHONE-CHECKLIST.md` before this commit; what
 is still open from it is at the end.
 
 ## 1. Right after installing (10 min)
 
 1. Turn **Background App Refresh** off for PodSkipper, open it. **Expect:** Home says it is off, with Open Settings and a close button. Turn it back on: the notice goes. *(X93, A6)*
-2. **Larger ad reader** (the old B16): Settings › the finder section › **Add Larger Ad Reader…** › iCloud Drive › PodSkipper › `ReaderT400.aar` (733 MB). Keep the app open while it gets ready (a few minutes the first time). **Expect:** "Larger ad reader on · Neural Engine". *(X93-02)*
+2. **Larger ad reader** (the old B16): Settings › Ad Skipping › **Ad Finder** › **Add Larger Ad Reader…** › iCloud Drive › PodSkipper › `ReaderT400.aar` (733 MB). Keep the app open while it gets ready (a few minutes the first time). **Expect:** "Larger ad reader on · Neural Engine". *(X93-02)*
 3. **Update Learned Reader.** **Expect:** it says how each reader did and decides; it no longer says it has nothing to check against. *(A2)*
 4. Look through Home, Library, a show, Up Next, the player and Settings. **Expect:** nothing cut off, no jumping, titles level on the iPad. *(C1)*
    Then play a **video episode** and switch Video off and on, and play an episode that isn't downloaded. **Expect:** picture and sound in step, as before. *(X93-30: the video players now start only when needed)*
@@ -22,6 +22,12 @@ is still open from it is at the end.
    Then open a show, scroll down to **You Might Also Like** and tap a cover. **Expect:** that show opens. *(X93-39)*
    Then play a downloaded episode, choose it in Library › Downloaded (its ⋯ › **Select**), and use the bar's ⋯ › **Remove Download**. **Expect:** "Download Kept" says it is in use. *(X93-14)*
 
+   Then open **Settings › Ad Skipping**. **Expect:** about a screen and a half, ending in "Ad Finder" with the finder you use. Behind it: Find Ads With, the larger reader, Learned on This iPhone and **Models and Tests**; behind that: Compare Models, The PodSkipper Test, the three model libraries and External Drive. Your settings are as you left them. *(X94-01)*
+   Then open a show. **Expect:** "more" and "3 New" under its cover are white and easy to read. *(X94-02)*
+   Then, **on the iPad**, play an episode that has a transcript and tap the transcript button. **Expect:** the words run down to the controls, with no empty band under them. *(X94-04)*
+   Then, in Ad Finder, tap **Add Larger Ad Reader…** (or **Remove Larger Ad Reader**) a little above or below its words. **Expect:** it answers. *(X94-05)*
+   If you use VoiceOver: in **Settings › Playback & Audio** with **Lock Screen Shortcut** on, swipe to the card's picture. **Expect:** one stop that reads “Preview of the card”, then the episode and show. *(X94-06)*
+
 ## 2. iPhone and iPad together (10 min)
 
 5. Add three episodes to **Up Next** on the iPhone, in an order you'll recognise. Open the iPad and wait a minute. **Expect:** the same three in the same order, after or among what the iPad already had. *(X93-20, new)*
@@ -31,7 +37,7 @@ is still open from it is at the end.
 ## 3. A night and a day of ordinary use
 
 8. Leave 3 or more long episodes waiting for Find Ads, put the iPhone on the charger and lock it overnight. **Expect:** in the morning most are done. Settings › Diagnostics › Background says what each window did, or why it did nothing. *(A1, A3)*
-9. Use it normally for a day, with AirPods and with a speaker, and one phone call during an episode. **Expect:** no closing, no freezing longer than a moment, no heat in ordinary listening. If something happens, note the time. *(A4, A5, B1–B6)*
+9. Use it normally for a day, with AirPods and with a speaker, and one phone call during an episode. Once, put the AirPods in **while an episode is playing** and scroll at that moment. **Expect:** no closing, no freezing longer than a moment, no heat in ordinary listening. If something happens, note the time. *(A4, A5, B1–B6)*
 
 ## 4. Then one file
 

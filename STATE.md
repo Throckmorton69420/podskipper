@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-22 01:45, Pass 93: whole-app pass; before that Pass 92, 20 Dec: Reader week)
+# STATE — PodSkipper (updated 2026-12-22, Pass 94: Ad Skipping in three pages; before that Pass 93, 21 Dec: whole-app pass)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -26,6 +26,14 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 5. **27.3 parity:** hero cards built and interactive; live category pages and the video switch need a 27.3 device.
 6. **App Store:** separate future decision (SponsorBlock data is CC BY-NC-SA).
 
+## Pass 94 (22 Dec) — Ad Skipping in three pages ([PASS94-PROMPT](claude/PASS94-PROMPT.md); HANDOFF §1z32, catalog X94)
+- **Finish line:** option A pushed with its IPA built; the show header's "more" link settled with numbers; the whole UI set run on both
+  devices with every failure fixed or explained; notes updated; his newest Diagnostics export read if one arrives.
+- **Done, code `3eee3c5` + `8fd1ad2`, both IPAs built:** option A; C6 (15.07 / 12.84 / 15.07, was 3.96 on green); all 113 UI tests' latest result a pass on both simulators but for 12 on-request
+  lab measurements and one iPhone-only test; unit 918, 0 failures; device and Mac builds. **Open:** his devices (PHONE-CHECKLIST) and his next Diagnostics export. **Proposed, not started:** the larger reader (757 MB) goes into every backup.
+- **Reader jobs are stopped** since the Mac's restart on 22 Dec 03:44 (driver, supervisor, `saturday.sh`); nothing resumes on 26 Dec 00:00 UTC until he says to start them.
+- **Evidence:** `build/p94/PLAN.md` (log), `build/p94/{unit,a1,a2,a3}.out`, pictures `build/shots-p94-*`. No Diagnostics export newer than 1797278041 has arrived.
+
 ## Pass 93 (from 21 Dec) — whole-app pass while Kaggle waits ([PASS93-PROMPT](claude/PASS93-PROMPT.md); HANDOFF §1z31, catalog X93)
 - **Finish line:** every finding A1–E2 fixed with before/after numbers or written down with why not; unit + UI green on both
   27.3 simulators; device and Mac builds; IPA + one phone checklist. Findings `build/p93/AUDIT.md`, route `build/p93/PLAN.md`.
@@ -37,11 +45,10 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Batch 5 pushed: 69b604f** (the player on an iPhone on its side, similar shows that open, no white launch flash).
 - **Batch 6 pushed: `8f83950`** (Search and New fit after turning back, tiles take their own taps, "Download Kept"). IPA run 50991829651 succeeded.
 - **Batch 7 pushed: `6250756`** (a log line writes a line, not the whole log: about 100 MB a day less on his phone). Its IPA holds everything: run 50996405243 succeeded.
-- **Next: Pass 94** (`claude/PASS94-PROMPT.md`): he chose option A for Ad Skipping on 22 Dec (Ad Finder page, Models and Tests page); then the "more" link's contrast, one whole UI run, his exports.
-- **Left:** one phone pass (his:
-  [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md)), and his answer on `build/p93/D3-SETTINGS-PROPOSAL.md`.
+- **Left:** one phone pass (his: [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md)). His answer on Ad Skipping came 22 Dec: option A, built in Pass 94.
 - **Tools:** `build/p93/unit.sh <tag> ALL`, `ui.sh <tag> tests`, `same-finds.sh`, `meter.py <iphone|ipad>` (wake-ups, CPU, writes, memory).
-- Reader jobs run unattended until Sat 26 Dec 00:00 UTC: driver 3358, supervisor 2147, saturday.sh 27017. Leave them alone.
+- **Reader jobs are NOT running** (found 22 Dec 05:45): the Mac restarted 22 Dec 03:44 and took the driver, the supervisor and `saturday.sh` with it. Pass 94's brief
+  forbids restarting them, so they wait for his word; needed by Sat 26 Dec 00:00 UTC. Check: `ps -axo pid,command | grep -E "p91/driver|p90/supervisor|saturday.sh"`.
 
 ## Pass 92 (20 Dec 23:25) — GPU week spent; Bonsai out; fusion unresolved; boundary stage dropped; rematch staged ([PLAN](build/p91/PLAN.md) "Pass 92")
 - Kaggle: A/B/C at 29/30 GPU h until **Sat 26 Dec 00:00 UTC**; students (≈ 7/11/7 h left, checkpoints saved) resume

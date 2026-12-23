@@ -8,11 +8,12 @@ Where things stand today, honestly:
 - **Built, simulator-checked, waiting on your phone (~120):** most of the player, Activity, models, Library, video, backup and publishing requests. The code exists and passes tests; only a phone run can close them.
 - **Settled (26):** decided, declined or superseded; nothing to do.
 
-## Status (updated 21 Dec, Pass 93)
+## Status (updated 22 Dec, Pass 94)
 
 | Phase | State |
 |---|---|
-| Pass 93 (21 Dec) | **in progress:** the whole app: background work, stalls, crashes, disk, sync, 27.3 look, backup, Diagnostics. Findings and evidence `build/p93/AUDIT.md`; HANDOFF §1z31. Batches 1–7 pushed; left: his phone pass ([PHONE-CHECKLIST](PHONE-CHECKLIST.md)) and [Pass 94](PASS94-PROMPT.md): he chose option A for the Settings proposal on 22 Dec |
+| Pass 94 (22 Dec) | **pushed, waiting on his phone pass:** Ad Skipping in three pages, readable show headers, the iPad transcript's height, and the whole UI set run on both simulators with every failure settled. HANDOFF §1z32, `build/p94/PLAN.md` |
+| Pass 93 (21 Dec) | **pushed, waiting on his phone pass:** the whole app: background work, stalls, crashes, disk, sync, 27.3 look, backup, Diagnostics. Findings and evidence `build/p93/AUDIT.md`; HANDOFF §1z31. Batches 1–7 pushed; left: his phone pass ([PHONE-CHECKLIST](PHONE-CHECKLIST.md)) . His answer on the Settings proposal became Pass 94 |
 | Passes 90–92 (15–20 Dec) | **Reader: T400 + S3b pair shipped** (519dc8c, 8c98fdb), added from Files, on the Neural Engine; the phone half is checklist B16. Corpus labels and three students run on Kaggle from 26 Dec; Bonsai and the boundary stage dropped, Qwen4 fusion unresolved (§1z26–§1z30) |
 | Pass 89 (14 Dec) | **built (simulator):** finished episodes leave Continue Playing, long press lifts the right part of a row, iPad layout against Apple Podcasts 27.3 (§1z25) |
 | Pass 88 (14 Dec) | **measured (Mac lab):** Neural Engine headroom, whole-corpus plan, separation against cutoff (§1z24) |
