@@ -84,6 +84,9 @@ final class ScreenshotTests: XCTestCase {
         if name.contains("RefreshNotice") { app.launchArguments += ["-RefreshOffDemo", "-refreshNoticeDismissed", "NO"] }
         if name.contains("testAccessible") {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            // The size can be lost on a launch with no copy running before it, the first test of a run (22 Dec: three such tests
+            // ran at the normal size, on both devices). The launch below replaces this one, and has kept it every time.
+            app.launch()
         }
         app.launch()
     }
@@ -5473,9 +5476,12 @@ final class ScreenshotTests: XCTestCase {
         let controls = app.descendants(matching: .any).matching(identifier: "sound.settings").firstMatch
         XCTAssertTrue(controls.exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "sound.pinnedHeader").firstMatch.exists)
-        for _ in 0..<14 where !(smart.exists && smart.isHittable) {
-            controls.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.78))
-                .press(forDuration: 0.1, thenDragTo: controls.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.54)),
+        // Two starting heights by turns: the chart's resize bar is a strip across the page, and once it had scrolled to exactly
+        // where every drag began, each drag took hold of it instead of the page (22 Dec).
+        for turn in 0..<18 where !(smart.exists && smart.isHittable) {
+            let from = turn.isMultiple(of: 2) ? 0.78 : 0.68
+            controls.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: from))
+                .press(forDuration: 0.1, thenDragTo: controls.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: from - 0.24)),
                        withVelocity: .slow, thenHoldForDuration: 0.1)
         }
         XCTAssertTrue(smart.isHittable, "Accessibility text must scroll the chart away to reach controls.")
