@@ -31,7 +31,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
   devices with every failure fixed or explained; notes updated; his newest Diagnostics export read if one arrives.
 - **Done, code `3eee3c5` + `8fd1ad2`, both IPAs built:** option A; C6 (15.07 / 12.84 / 15.07, was 3.96 on green); all 113 UI tests' latest result a pass on both simulators but for 12 on-request
   lab measurements and one iPhone-only test; unit 918, 0 failures; device and Mac builds. **Open:** his devices (PHONE-CHECKLIST) and his next Diagnostics export. **Proposed, not started:** the larger reader (757 MB) goes into every backup.
-- **Reader jobs are stopped** since the Mac's restart on 22 Dec 03:44 (driver, supervisor, `saturday.sh`); nothing resumes on 26 Dec 00:00 UTC until he says to start them.
+- **Reader jobs restarted on his word, 22 Dec 21:44** (stopped since the Mac's restart at 03:44): details under Pass 93.
 - **Evidence:** `build/p94/PLAN.md` (log), `build/p94/{unit,a1,a2,a3}.out`, pictures `build/shots-p94-*`. No Diagnostics export newer than 1797278041 has arrived.
 
 ## Pass 93 (from 21 Dec) — whole-app pass while Kaggle waits ([PASS93-PROMPT](claude/PASS93-PROMPT.md); HANDOFF §1z31, catalog X93)
@@ -47,8 +47,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Batch 7 pushed: `6250756`** (a log line writes a line, not the whole log: about 100 MB a day less on his phone). Its IPA holds everything: run 50996405243 succeeded.
 - **Left:** one phone pass (his: [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md)). His answer on Ad Skipping came 22 Dec: option A, built in Pass 94.
 - **Tools:** `build/p93/unit.sh <tag> ALL`, `ui.sh <tag> tests`, `same-finds.sh`, `meter.py <iphone|ipad>` (wake-ups, CPU, writes, memory).
-- **Reader jobs are NOT running** (found 22 Dec 05:45): the Mac restarted 22 Dec 03:44 and took the driver, the supervisor and `saturday.sh` with it. Pass 94's brief
-  forbids restarting them, so they wait for his word; needed by Sat 26 Dec 00:00 UTC. Check: `ps -axo pid,command | grep -E "p91/driver|p90/supervisor|saturday.sh"`.
+- **Reader jobs running since 22 Dec 21:44:** supervisor PID 28982 (`build/p90/logs/supervisor.log`), driver 29010, restarted by it (`build/p91/logs/driver.log`), `saturday.sh`
+  28994 (`build/p92/logs/q4think-full.log`). All wait for the Kaggle quota, Sat 26 Dec 00:00 UTC. A Mac restart stops them. Check: `ps -axo pid,command | grep -E "p91/driver|p90/supervisor|saturday.sh"`.
 
 ## Pass 92 (20 Dec 23:25) — GPU week spent; Bonsai out; fusion unresolved; boundary stage dropped; rematch staged ([PLAN](build/p91/PLAN.md) "Pass 92")
 - Kaggle: A/B/C at 29/30 GPU h until **Sat 26 Dec 00:00 UTC**; students (≈ 7/11/7 h left, checkpoints saved) resume

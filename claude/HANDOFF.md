@@ -39,8 +39,7 @@ Brief `claude/PASS94-PROMPT.md`; plan and log `build/p94/PLAN.md`.
   minute before every later step. The chapter editor's test no longer sends ⌘A for the same reason.
 - **Two more tests that tested nothing or something old:** `testToolbarChipHasRoom` never reached a show (its "back" opened the Library's menu); `testSoundScopeAndReset`
   still expected the sheet's words and its way of opening from before Pass 58.
-- **Reader jobs stopped:** the Mac restarted 22 Dec 03:44; the driver, supervisor and `saturday.sh` did not come back. His brief forbids restarting them, so nothing
-  resumes on 26 Dec until he says so.
+- **Reader jobs:** the Mac's restart on 22 Dec 03:44 stopped the driver, supervisor and `saturday.sh`; restarted on his word the same day at 21:44 (PIDs in STATE).
 - **Old tests found while rerunning:** the chapter editor's delete question has been an alert since Pass 35 and its test looked for a sheet; on the iPad, clearing the
   search text with the keyboard down closes Search, so the recent list shows only once the field is tapped; the audit now closes the sound sheet and player by their buttons.
   The two-minute demo episode ends under a slow test, closing the player and any open menu (rewound, and paused before a menu, now); a title behind the tab bar still
