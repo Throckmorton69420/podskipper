@@ -206,7 +206,7 @@ struct BackupSection: View {
             }
             .accessibilityIdentifier("backup.manage")
             .contentRow()
-            Text("One file with your shows, listening history, stars, bookmarks, transcripts, ads found, corrections and settings. It’s saved in Files, under On My \(Diagnostics.deviceName) → PodSkipper. To move to another copy of PodSkipper, choose Restore from Backup there.")
+            Text("One file with your shows, listening history, stars, bookmarks, transcripts, ads found, corrections and settings. Downloaded models and the larger ad reader aren’t in it; you can add them again. It’s saved in Files, under On My \(Diagnostics.deviceName) → PodSkipper. To move to another copy of PodSkipper, choose Restore from Backup there.")
                 .font(.footnote).foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentRow()
@@ -304,7 +304,7 @@ struct BackupOverlay: View {
                 Image(systemName: "arrow.counterclockwise.circle").font(.largeTitle)
                 Text("Restore This Backup?").font(.headline)
                 Text(url.deletingPathExtension().lastPathComponent).font(.subheadline).multilineTextAlignment(.center)
-                Text("Everything in this copy of PodSkipper is replaced with what's in the backup. The current data is kept once, in case.")
+                Text("Everything in this copy of PodSkipper is replaced with what's in the backup, except downloaded models and the larger ad reader. The current data is kept once, in case.")
                     .font(.footnote).foregroundStyle(.quiet).multilineTextAlignment(.center)
                 HStack {
                     Button("Cancel") { center.state = .idle }.buttonStyle(.glass)
@@ -336,6 +336,9 @@ struct RestoreInventory: View {
     @State private var error: String?
 
     private var summary: [BackupCategory: BackupCategory.Summary] { BackupCategory.summarize(manifest.files ?? [:]) }
+    private var readerNote: String? {
+        BackupCategory.readerNote(manifest.files ?? [:], installed: NeuralReaderStore.holdsReader(in: NeuralReaderStore.folder))
+    }
     private var held: [BackupCategory] { BackupCategory.allCases.filter { manifest.holds.contains($0) } }
 
     var body: some View {
@@ -368,6 +371,11 @@ struct RestoreInventory: View {
                     if !missing.isEmpty {
                         Text("Not in this backup, so kept as they are: " + missing.map(\.title).joined(separator: ", ") + ".")
                             .font(.caption).foregroundStyle(.quiet)
+                    }
+                    if let readerNote {
+                        Text(readerNote).font(.caption).foregroundStyle(.quiet)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("restore.reader")
                     }
                 }
             }

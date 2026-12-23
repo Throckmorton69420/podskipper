@@ -213,4 +213,146 @@ final class BackupServiceTests: XCTestCase {
             XCTAssertEqual(try String(contentsOf: locations.appSupport.appending(path: "Transcripts/a.json"), encoding: .utf8), "transcript")
         }
     }
+
+    // MARK: The larger Ad Reader (757 MB, added from Files)
+
+    private var readers: URL { locations.appSupport.appending(path: "Readers") }
+    private func text(_ file: URL) -> String? { try? String(contentsOf: file, encoding: .utf8) }
+
+    /// A reader as `NeuralReaderInstaller` leaves it, its three files marked with `mark`.
+    private func writeReader(_ mark: String, in folder: URL, ready: Bool = true) throws {
+        try write(mark + "-weights", to: folder.appending(path: "ReaderT400.bin"))
+        try write(mark + "-model", to: folder.appending(path: "ReaderT400.mlmodelc/coremldata.bin"))
+        if ready { try write(mark + "-ready", to: folder.appending(path: "ReaderT400.ready")) }
+    }
+
+    private func assertReader(_ mark: String, ready: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(text(readers.appending(path: "ReaderT400.bin")), mark + "-weights", file: file, line: line)
+        XCTAssertEqual(text(readers.appending(path: "ReaderT400.mlmodelc/coremldata.bin")), mark + "-model", file: file, line: line)
+        XCTAssertEqual(text(readers.appending(path: "ReaderT400.ready")), ready ? mark + "-ready" : nil, file: file, line: line)
+    }
+
+    /// A backup as builds before this change made it: the reader is inside, in its inventory and checksums.
+    private func olderBackup(holding mark: String) async throws -> URL {
+        let made = try await BackupService.make(manifest: manifest(), locations: locations) { _, _ in }
+        let tree = home.appending(path: "Older-" + UUID().uuidString)
+        try BackupService.extract(made, into: tree, report: .init()) { _ in }
+        try? FileManager.default.removeItem(at: tree.appending(path: "AppSupport/Readers"))
+        try writeReader(mark, in: tree.appending(path: "AppSupport/Readers"))
+        let manifestFile = tree.appending(path: "manifest.json")
+        let decoder = JSONDecoder(), encoder = JSONEncoder()
+        decoder.dateDecodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .iso8601
+        var older = try decoder.decode(BackupService.Manifest.self, from: Data(contentsOf: manifestFile))
+        try FileManager.default.removeItem(at: manifestFile)
+        older.files = try BackupService.inventory(tree)
+        older.checksums = try BackupService.checksums(tree, files: older.files ?? [:])
+        try encoder.encode(older).write(to: manifestFile)
+        let file = home.appending(path: "older-" + mark + ".podskipper")
+        try BackupService.archive(tree, to: file, compress: true) { _ in }
+        return file
+    }
+
+    /// 757 MB that can be added again from Files: not in a backup, nor in the sizes offered when choosing its parts.
+    func testBackupLeavesTheLargerReaderOut() async throws {
+        let before = BackupService.categorySizes(locations: locations)[.other] ?? 0
+        try writeReader("mine", in: readers)
+        XCTAssertEqual(BackupService.categorySizes(locations: locations)[.other] ?? 0, before, "the size offered leaves it out")
+        try write("small", to: locations.appSupport.appending(path: "extra.txt"))
+        let backup = try await BackupService.make(manifest: manifest(audio: true), locations: locations) { _, _ in }
+        let staged = try await BackupService.stage(backup, locations: locations) { _, _ in }
+        let files = staged.files ?? [:]
+        XCTAssertEqual(files.keys.filter { $0.contains("Reader") }, [])
+        XCTAssertNotNil(files["AppSupport/extra.txt"], "other app files are still backed up")
+        XCTAssertEqual(BackupCategory.summarize(files)[.other], .init(files: 1, bytes: 5))
+        assertReader("mine")
+    }
+
+    /// A backup without the reader, every part chosen: the installed reader stays, with its ready marker, and isn't also
+    /// held in the copy kept from before the restore.
+    func testRestoreWithoutTheReaderKeepsTheInstalledOne() async throws {
+        let backup = try await BackupService.make(manifest: manifest(), locations: locations) { _, _ in }
+        try writeReader("mine", in: readers)
+        _ = try await BackupService.stage(backup, locations: locations) { _, _ in }
+        try BackupService.applyPendingRestore(locations: locations)
+        assertReader("mine")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: locations.restoreRoot.appending(path: "previous/AppSupport/Readers").path))
+    }
+
+    /// An older backup that holds a reader: the installed one stays whole, and nothing of the backup's is mixed in — not
+    /// even a marker for a reader that isn't ready here.
+    func testRestoreOfAnOlderBackupHoldingAReaderKeepsTheInstalledOne() async throws {
+        for ready in [true, false] {
+            let backup = try await olderBackup(holding: "backup")
+            try? FileManager.default.removeItem(at: readers)
+            try writeReader("mine", in: readers, ready: ready)
+            let staged = try await BackupService.stage(backup, locations: locations) { _, _ in }
+            XCTAssertNotNil(staged.files?["AppSupport/Readers/ReaderT400.bin"], "the older backup does hold one")
+            try BackupService.applyPendingRestore(locations: locations)
+            assertReader("mine", ready: ready)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: locations.staged.path), "the backup's copy goes")
+        }
+    }
+
+    /// No reader installed: the older backup's is put in, to be got ready here. Its marker says a Neural Engine compiled
+    /// it, which may have been another device's, so the marker stays behind; a background reading would compile it.
+    func testOlderBackupsReaderComesInWithoutItsReadyMarker() async throws {
+        for leftEmpty in [false, true] {
+            let backup = try await olderBackup(holding: "backup")
+            try? FileManager.default.removeItem(at: readers)
+            // The folder stays behind when a reader is removed in Settings.
+            if leftEmpty { try FileManager.default.createDirectory(at: readers, withIntermediateDirectories: true) }
+            _ = try await BackupService.stage(backup, locations: locations) { _, _ in }
+            try BackupService.applyPendingRestore(locations: locations)
+            assertReader("backup", ready: false)
+            XCTAssertEqual(try readers.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true,
+                           "757 MB stays out of iCloud's device backup, as when it was added")
+        }
+    }
+
+    /// What the restore screen says: the reader isn't counted as other app files, and has a line of its own.
+    func testRestoreInventoryTellsTheReaderApart() {
+        let files: [String: Int64] = ["AppSupport/extra.txt": 5, "AppSupport/Readers/ReaderT400.bin": 700_000_000,
+                                      "AppSupport/Readers/ReaderT400.mlmodelc/coremldata.bin": 57_000_000]
+        XCTAssertEqual(BackupCategory.summarize(files)[.other], .init(files: 1, bytes: 5))
+        let kept = BackupCategory.readerNote(files, installed: true), added = BackupCategory.readerNote(files, installed: false)
+        XCTAssertTrue(kept?.contains(formattedBytes(757_000_000)) == true && kept?.contains("is kept instead") == true, kept ?? "nil")
+        XCTAssertTrue(added?.contains("goes in with Other app files") == true, added ?? "nil")
+        XCTAssertNil(BackupCategory.readerNote(["AppSupport/extra.txt": 5], installed: true))
+        XCTAssertTrue(BackupCategory.of(archivePath: "AppSupport/Readers/ReaderT400.bin") == .other, "the part that brings it in")
+    }
+
+    /// Other app files not chosen: an older backup's reader isn't put in.
+    func testOlderBackupsReaderStaysOutWhenItsPartIsNotChosen() async throws {
+        let backup = try await olderBackup(holding: "backup")
+        _ = try await BackupService.stage(backup, locations: locations) { _, _ in }
+        try RestorePlan(categories: [.settings, .transcripts]).save(to: locations.staged)
+        try BackupService.applyPendingRestore(locations: locations)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: readers.path))
+    }
+
+    /// A restore stopped at any rename puts the installed reader and its marker back, and keeps the backup for a retry.
+    func testRollbackAtEveryStepRestoresTheReader() async throws {
+        enum Injected: Error { case stop }
+        for installed in [true, false] {
+            let backup = try await olderBackup(holding: "backup")
+            try? FileManager.default.removeItem(at: readers)
+            if installed { try writeReader("mine", in: readers) }
+            _ = try await BackupService.stage(backup, locations: locations) { _, _ in }
+            var steps = 0
+            for step in 1...40 {
+                do {
+                    try BackupRestoreTransaction.apply(locations.transaction) { if $0 == step { throw Injected.stop } }
+                    break
+                } catch is Injected { steps = step }
+                if installed { assertReader("mine") } else { XCTAssertFalse(FileManager.default.fileExists(atPath: readers.path), "step \(step)") }
+                let held = locations.staged.appending(path: "AppSupport/Readers")
+                XCTAssertEqual(text(held.appending(path: "ReaderT400.bin")), "backup-weights", "step \(step)")
+                XCTAssertEqual(text(held.appending(path: "ReaderT400.ready")), "backup-ready", "step \(step)")
+                XCTAssertTrue(FileManager.default.fileExists(atPath: locations.ready.path))
+            }
+            XCTAssertGreaterThan(steps, 6, "the reader's own renames were among those stopped")
+            assertReader(installed ? "mine" : "backup", ready: installed)
+        }
+    }
 }

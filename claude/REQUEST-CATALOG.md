@@ -19,6 +19,7 @@ Evidence references summarize actual source and dated reports in [Evidence Audit
 | X94-05 | **Add and Remove Larger Ad Reader take taps over 44 points;** the words alone were 19 high | C1 | **S:** the accessibility audit on both simulators, 0 issues. **P: OPEN** |
 | X94-06 | **VoiceOver reads the Lock Screen card's preview as one picture** (Settings › Playback); it was loose pieces, the cover unnamed | C1 | **S:** the audit with the card switched on, both simulators, 0 issues (2 before, on the iPhone). **P: OPEN** |
 | X94-07 | **At the largest text the larger reader's status shows in full** (Settings › Ad Finder); on an iPhone it stopped at "Larger ad r…" | C1 | **S:** `testAccessibleLargerReaderStatusWraps` on the iPhone, failed before. **P: OPEN** |
+| X94-08 | **Backups leave the larger ad reader out and a restore keeps the installed one;** it was 757 MB of every backup, and restoring a backup without it took it away | X93-02 | **T:** `BackupServiceTests` (seven new; the five for the backup, restore and rollback failed before), `BackupRestoreTransactionTests` (one new). **P: OPEN** |
 
 ## Pass 93 overlay (21 December 2026): his whole-app pass — reliability, speed, battery, 27.3 look, completeness
 

@@ -124,9 +124,12 @@ final class NeuralReaderEncoder: @unchecked Sendable {
 /// for this device's Neural Engine; only ready readers join the ensemble, so a background reading never triggers that
 /// compile. Foundation only: the lab tools compile this file with `SentenceTagger.swift`.
 enum NeuralReaderStore {
+    /// Its name in Application Support. Backups leave it out and a restore keeps it (`BackupService.keptOutOfBackups`).
+    static let folderName = "Readers"
+
     static var folder: URL {
         if let path = ProcessInfo.processInfo.environment["LAB_NEURAL_READERS"] { return URL(fileURLWithPath: path) }
-        return URL.applicationSupportDirectory.appendingPathComponent("Readers", isDirectory: true)
+        return URL.applicationSupportDirectory.appendingPathComponent(folderName, isDirectory: true)
     }
 
     static func weightsURL(_ name: String, in folder: URL = folder) -> URL { folder.appendingPathComponent(name + ".bin") }
@@ -152,6 +155,11 @@ enum NeuralReaderStore {
 
     static func isReady(_ name: String, in folder: URL = folder) -> Bool {
         isInstalled(name, in: folder) && FileManager.default.fileExists(atPath: readyMarker(name, in: folder).path)
+    }
+
+    /// Whether `folder` holds any reader, ready or not. The folder itself stays behind when a reader is removed.
+    static func holdsReader(in folder: URL) -> Bool {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).contains { $0.hasSuffix(".bin") }
     }
 
     /// Deletes a reader's files (ready marker first, so no reading picks up a half-removed reader).

@@ -141,6 +141,16 @@ final class BackupRestoreTransactionTests: XCTestCase {
         XCTAssertEqual(try read(paths.appSupport.appending(path: "Models/model.bin")), "original")
     }
 
+    /// No models on the device and their part not chosen: a legacy backup's model cache isn't put in either.
+    func testAnUnchosenModelCacheStaysOut() throws {
+        try FileManager.default.removeItem(at: paths.appSupport.appending(path: "Models"))
+        try write("legacy", to: paths.staged.appending(path: "AppSupport/Models/model.bin"))
+        try RestorePlan(categories: [.settings]).save(to: paths.staged)
+        try BackupRestoreTransaction.apply(paths)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: paths.appSupport.appending(path: "Models").path))
+        XCTAssertEqual(defaults.string(forKey: "setting"), "new")
+    }
+
     func testRestoringOnlyTheLibraryKeepsSettings() throws {
         try RestorePlan(categories: [.library]).save(to: paths.staged)
         try BackupRestoreTransaction.apply(paths)
