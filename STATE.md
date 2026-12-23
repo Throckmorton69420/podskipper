@@ -30,7 +30,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Finish line:** option A pushed with its IPA built; the show header's "more" link settled with numbers; the whole UI set run on both
   devices with every failure fixed or explained; notes updated; his newest Diagnostics export read if one arrives.
 - **Done, code `3eee3c5` + `8fd1ad2`, both IPAs built:** option A; C6 (15.07 / 12.84 / 15.07, was 3.96 on green); all 113 UI tests' latest result a pass on both simulators but for 12 on-request
-  lab measurements and one iPhone-only test; unit 918, 0 failures; device and Mac builds. **Open:** his devices (PHONE-CHECKLIST) and his next Diagnostics export. **Proposed, not started:** the larger reader (757 MB) goes into every backup.
+  lab measurements and one iPhone-only test; unit 918, 0 failures; device and Mac builds. **Open:** his devices (PHONE-CHECKLIST) and his next Diagnostics export.
+- **23 Dec, merged on his word (`2ff0f7e`):** backups leave the larger reader out and a restore keeps the installed one (X94-08). Unit 926 tests, 0 failures, 6 skipped; device and Mac builds; restore, backup and audit UI tests pass on both simulators. IPA: run 51263064651 (built). Not tried with the real 757 MB file or on a phone.
 - **Reader jobs restarted on his word, 22 Dec 21:44** (stopped since the Mac's restart at 03:44): details under Pass 93.
 - **Evidence:** `build/p94/PLAN.md` (log), `build/p94/{unit,a1,a2,a3}.out`, pictures `build/shots-p94-*`. No Diagnostics export newer than 1797278041 has arrived.
 

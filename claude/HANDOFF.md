@@ -49,7 +49,8 @@ Brief `claude/PASS94-PROMPT.md`; plan and log `build/p94/PLAN.md`.
   installed reader away (reproduced in a test). `BackupService.keptOutOfBackups` is now the one list (MLX models, Core AI models, readers) that a backup leaves out, the
   sizes leave out and a restore keeps. An older backup's reader is set aside when one is installed. When none is, it comes in with "Other app files" but without its `.ready`
   marker, which may speak for another device's Neural Engine: Settings › Ad Skipping › Ad Finder gets it ready again. An older backup's models or reader no longer come in when that part
-  isn't chosen. Rollback needed no change of its own: every rename is journaled (tested at each step). A reader an earlier restore already moved away is not brought back.
+  isn't chosen. Rollback needed no change of its own: every rename is journaled (tested at each step). A reader an earlier restore already moved away is not brought back. Merged on his word as `2ff0f7e` (23 Dec): unit 926 tests, 0 failures,
+  6 skipped; device and Mac builds; the restore, backup and audit UI tests on both simulators. **Install this IPA**, not `8fd1ad2`.
 **The whole UI set, 22 Dec, on the build before the fixes** (four runs: a2, a4's tests before the sound output failed, b1, b2). The last and largest, b2
 (`build/p93/ui-p94-b2/`), had 63 tests on the iPhone: 36 passed, 15 failed, 12 skipped; and 71 on the iPad: 40 passed, 19 failed, 12 skipped (the skipped ones are lab
 measurements that run only when asked). Two failures were the app's: the transcript's height and the larger reader's buttons, both on the iPad. The rest were the tests';
@@ -66,12 +67,15 @@ measurement and Diagnostics were run again last, on the final code (b7), and the
 **Batch 2, from looking at the largest-text pictures:** the larger reader's status was held to one line on an iPhone ("Larger ad r…"); it wraps now (X94-07). The chosen finder's name in the
 system's menu row still shortens there ("PodS…eader"); the paragraph under it names it. Pushed as `8fd1ad2`: device and Mac
 builds rc 0, unit suite 918 tests, 0 failures, 6 skipped; the new test failed before (63 points high, one line) and passes after; the audit passes on both. IPA built, run 51220004714.
-**Install this one.**
+(Superseded by `2ff0f7e`.)
 **A pass that proved less than it said:** in b8 the iPad ran the largest-text walk at the normal size and passed. The same walk was truly large on the iPad in a2 (06:35). `walkAdFinderPages`
 now fails if the size did not take. The same happened to two more tests in c2, each the first test of a run with no copy of the app running before it (which launches lose the size, and
 why, is not known beyond that). Large-text tests now launch twice, and c3 ran all ten again: on the iPad nine pass and the status test skips (no larger reader there); on the iPhone nine
 passed and the sound sheet's was fixed and passed in c4 (the chart's 22-point resize strip had come to rest exactly where the test began each drag; the app is unchanged).
-**Two things not explained:** (1) the unit run at 18:40 (p94e) ran no test: both hosts hung at launch, their main threads silent from the same instant; the same code ran clean at 19:26.
+**Two things not explained:** (1) the unit runs on 22 Dec 18:40 (p94e) and 23 Dec 00:44 (p94m1) ran no test
+("the test runner hung before establishing connection", both simulators). The app itself launched and sat idle; the test code in it never opened its connection to `testmanagerd`, which a
+healthy launch does within the first second. Why is not known. The first run's code ran clean at 19:26. It came a third time on 23 Dec 01:04, sampled live (the app idle, no test code in it), and the next try two minutes later ran. Not the cause: the empty
+`Frameworks` folder of the installed app, which the good launch has too. `build/p94/m2.sh` ends a silent host after two minutes and tries again.
 (2) The audit once reported "potentially inaccessible text" on Home (b4, iPhone), naming nothing; it did not come back in b6. The test now reads the screen's words and names any that
 VoiceOver lacks (`UITests/UnspokenText.swift`); that check has not yet met a real case.
 **His phone, iPad and Mac:** nothing here has run on them yet (PHONE-CHECKLIST). No Diagnostics export newer than `1797278041` had arrived by the evening of 22 Dec, so the "his next export decides"

@@ -1,4 +1,4 @@
-# PodSkipper — one phone pass (Passes 93 and 94, for the IPA of commit `8fd1ad2`)
+# PodSkipper — one phone pass (Passes 93 and 94, for the IPA of commit `2ff0f7e`)
 
 Install the unsigned IPA with your own signing over the app you have. Your library stays.
 This list has only what Passes 93 and 94 changed or what needs the real iPhone and iPad. Mark ✗ with a word or a screenshot where it differs.
@@ -27,6 +27,8 @@ is still open from it is at the end.
    Then, **on the iPad**, play an episode that has a transcript and tap the transcript button. **Expect:** the words run down to the controls, with no empty band under them. *(X94-04)*
    Then, in Ad Finder, tap **Add Larger Ad Reader…** (or **Remove Larger Ad Reader**) a little above or below its words. **Expect:** it answers. *(X94-05)*
    If you use VoiceOver: in **Settings › Playback & Audio** with **Lock Screen Shortcut** on, swipe to the card's picture. **Expect:** one stop that reads “Preview of the card”, then the episode and show. *(X94-06)*
+   Then, with the larger ad reader installed, make a backup in **Settings › Backup & Restore**. **Expect:** the file is about 730 MB smaller than one made before this version. If you
+   ever restore one, **expect** the larger reader to still be on in Ad Finder afterwards. *(X94-08)*
 
 ## 2. iPhone and iPad together (10 min)
 
