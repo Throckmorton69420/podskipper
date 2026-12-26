@@ -2,4 +2,3 @@
 throck/p91-stu2-s4 /Users/shashankpandya
 ionisger/p95-lab9-1 /Users/shashankpandya/.kaggle-b
 ionisger/p95-lab9-2 /Users/shashankpandya/.kaggle-b
-pandscar/p95-lab9-2 /Users/shashankpandya/.kaggle-c
