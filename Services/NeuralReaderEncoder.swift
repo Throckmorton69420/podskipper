@@ -132,18 +132,22 @@ enum NeuralReaderStore {
         return URL.applicationSupportDirectory.appendingPathComponent(folderName, isDirectory: true)
     }
 
+    /// Pass 95: readers that were only measured beside another added reader, and which one. ReaderT400B passed its gate
+    /// with T400 and S3b together; with S3b alone it read worse than the pair (`build/p91/PLAN.md`), so without its
+    /// partner it stays out of the ensemble.
+    static let partners = ["ReaderT400B": "ReaderT400"]
+
     static func weightsURL(_ name: String, in folder: URL = folder) -> URL { folder.appendingPathComponent(name + ".bin") }
     static func modelURL(_ name: String, in folder: URL = folder) -> URL { folder.appendingPathComponent(name + ".mlmodelc") }
     static func readyMarker(_ name: String, in folder: URL = folder) -> URL { folder.appendingPathComponent(name + ".ready") }
 
-    /// Readers whose weights, compiled model and ready marker are all present, in name order.
+    /// Readers whose weights, compiled model and ready marker are all present, and whose partner's are too, in name order.
     static func readyURLs(in folder: URL = folder) -> [URL] {
         let fm = FileManager.default
         guard let names = try? fm.contentsOfDirectory(atPath: folder.path) else { return [] }
         return names.filter { $0.hasSuffix(".bin") }.sorted().compactMap { file in
             let name = String(file.dropLast(4))
-            guard fm.fileExists(atPath: modelURL(name, in: folder).path),
-                  fm.fileExists(atPath: readyMarker(name, in: folder).path) else { return nil }
+            guard isReady(name, in: folder), partners[name].map({ isReady($0, in: folder) }) ?? true else { return nil }
             return weightsURL(name, in: folder)
         }
     }

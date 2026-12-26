@@ -7297,6 +7297,47 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertGreaterThan(status.frame.height, 120, "The larger reader's status is held to one line: \(status.frame)")
     }
 
+    /// Pass 95: once the larger reader is ready, Ad Finder offers the second one; where that is on, it can be removed and the first stays.
+    /// Where this simulator has neither, only the larger one is offered.
+    func testSecondReaderRow() throws { try walkSecondReader(tag: "p95-second") }
+    func testAccessibleSecondReaderRow() throws { try walkSecondReader(tag: "p95-second-large") }
+
+    private func walkSecondReader(tag: String) throws {
+        dismissOnboarding()
+        settle(timeout: 2)
+        expandTabBar(for: "Settings")
+        XCTAssertTrue(tapTab("Settings"))
+        openAdFinder()
+        let larger = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Larger ad reader on'")).firstMatch
+        let add = app.buttons["Add Second Ad Reader…"].firstMatch
+        guard reveal(larger, attempts: 60) else {
+            XCTAssertTrue(reveal(app.buttons["Add Larger Ad Reader…"].firstMatch, up: true, attempts: 60), "Neither the larger reader nor its Add button")
+            capture("\(tag)-none")
+            XCTAssertFalse(add.exists, "The second reader is offered without the first")
+            return
+        }
+        let on = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Second ad reader on'")).firstMatch
+        let remove = app.buttons["Remove Second Ad Reader"].firstMatch
+        // At the largest text a row can be a screen away in either direction.
+        func find(_ element: XCUIElement) -> Bool { reveal(element, attempts: 12) || reveal(element, up: true, attempts: 24) }
+        if !find(add) {
+            XCTAssertTrue(find(on), "The second reader is neither offered nor on")
+            capture("\(tag)-status")
+            XCTAssertTrue(find(remove))
+            capture("\(tag)-on")
+            remove.tap()
+            let confirm = app.buttons["Remove"].firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5), "No confirmation")
+            capture("\(tag)-confirm")
+            confirm.tap()
+            XCTAssertTrue(on.waitForNonExistence(timeout: 10), "The second reader is still on")
+        }
+        XCTAssertTrue(find(add), "The second reader isn't offered")
+        capture("\(tag)-add")
+        XCTAssertGreaterThanOrEqual(add.frame.height, 44)
+        XCTAssertTrue(reveal(larger, up: true, attempts: 24), "The larger reader went with it")
+    }
+
     /// Every identifier and label on the page, top to bottom; a picture of each screen of it.
     private func inventory(_ tag: String) -> Set<String> {
         var seen: Set<String> = []

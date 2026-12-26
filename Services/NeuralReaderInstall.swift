@@ -5,8 +5,9 @@ import Observation
 import System
 
 /// Pass 90: a larger reader the app can add (the T400 encoder on the Neural Engine, beside S3b in the bundle).
+/// Pass 95: and a second one that reads beside the first (`needs`).
 ///
-/// It is 733 MB, too big for the app itself, and model files stay out of the repository, so it arrives as one Apple
+/// Each is 733 MB, too big for the app itself, and model files stay out of the repository, so it arrives as an Apple
 /// Archive the person adds from Files (iCloud Drive). Only an archive whose SHA-256 is pinned here is unpacked: the
 /// file is exactly the one the lab checked (eval v9, Swift–Python parity), whatever folder it came through.
 struct NeuralReaderPackage: Sendable, Equatable, Identifiable {
@@ -15,13 +16,21 @@ struct NeuralReaderPackage: Sendable, Equatable, Identifiable {
     let bytes: Int64
     var id: String { name }
     var fileName: String { name + ".aar" }
+    /// The reader that has to be there first, if any.
+    var needs: NeuralReaderPackage? {
+        NeuralReaderStore.partners[name].flatMap { partner in Self.known.first { $0.name == partner } }
+    }
 
-    /// The readers this build accepts, newest first.
+    /// The readers this build accepts, in the order they are added.
     static let known: [NeuralReaderPackage] = [
         // T400 (Ettin 400M, PREREG Amendment C pair with S3b), Neural-Engine-faithful package ne16v4 (build/p90/p1).
         NeuralReaderPackage(name: "ReaderT400",
                             archiveSHA256: "cd0b28c294e81c3905583fc7a9022cd2ecc4cf350f68817f80fd687ac9f303e9",
                             bytes: 733_547_044),
+        // Round 1's student stu1 (Ettin 400M): T400 + S3b + stu1 passed Amendment C as a tie with the pair (build/p91/PLAN.md).
+        NeuralReaderPackage(name: "ReaderT400B",
+                            archiveSHA256: "161934ee76c443a46cd4da15e486444a26bf321094c235404231a02daf4713a8",
+                            bytes: 733_566_541),
     ]
 
     static func matching(sha256: String, bytes: Int64) -> NeuralReaderPackage? {
@@ -43,37 +52,48 @@ final class NeuralReaderInstaller {
         case failed(String)
     }
 
-    private(set) var state: State
-    @ObservationIgnored private var work: Task<Void, Never>?
+    private var states: [String: State] = [:]
+    private(set) var isWorking = false
+    @ObservationIgnored private var work: Task<Void, Never>? { didSet { isWorking = work != nil } }
 
-    init() { state = Self.installedState() }
-
-    var package: NeuralReaderPackage? { NeuralReaderPackage.known.first }
-
-    static func installedState() -> State {
-        for package in NeuralReaderPackage.known {
-            if NeuralReaderStore.isReady(package.name) {
-                let units = (try? String(contentsOf: NeuralReaderStore.readyMarker(package.name), encoding: .utf8)) ?? ""
-                return .ready(units: units.isEmpty ? "Neural Engine" : units)
-            }
-            if NeuralReaderStore.isInstalled(package.name) { return .preparing }
-        }
-        return .absent
+    init() {
+        for package in NeuralReaderPackage.known { states[package.name] = Self.installedState(package) }
     }
 
-    /// Adds the archive the person picked in Files, then prepares it.
-    func add(from url: URL) {
+    func state(_ package: NeuralReaderPackage) -> State { states[package.name] ?? .absent }
+
+    /// The readers to show: each whose partner is ready, and any that is already here.
+    var offered: [NeuralReaderPackage] {
+        NeuralReaderPackage.known.filter { package in
+            guard let first = package.needs else { return true }
+            if case .ready = state(first) { return true }
+            return state(package) != .absent
+        }
+    }
+
+    static func installedState(_ package: NeuralReaderPackage, in folder: URL = NeuralReaderStore.folder) -> State {
+        if NeuralReaderStore.isReady(package.name, in: folder) {
+            let units = (try? String(contentsOf: NeuralReaderStore.readyMarker(package.name, in: folder), encoding: .utf8)) ?? ""
+            return .ready(units: units.isEmpty ? "Neural Engine" : units)
+        }
+        return NeuralReaderStore.isInstalled(package.name, in: folder) ? .preparing : .absent
+    }
+
+    /// Adds the archive the person picked in Files for `package`'s row, then prepares the reader it holds.
+    func add(_ package: NeuralReaderPackage, from url: URL) {
         guard work == nil else { return }
-        state = .adding
+        states[package.name] = .adding
         work = Task {
             let result = await Task.detached(priority: .userInitiated) { () -> Result<String, Error> in
                 Result { try Self.install(archive: url) }
             }.value
             switch result {
             case .success(let name):
+                // The other reader's file, picked in this row: that one was added.
+                if name != package.name { states[package.name] = Self.installedState(package) }
                 await prepare(name)
             case .failure(let error):
-                state = .failed(Self.message(for: error))
+                states[package.name] = .failed(Self.message(for: error))
             }
             work = nil
         }
@@ -82,36 +102,45 @@ final class NeuralReaderInstaller {
     /// Finishes a reader that is unpacked but not yet ready (the app was closed while it was getting ready). Call
     /// while PodSkipper is on screen: the first load compiles the model for this device's Neural Engine.
     func prepareIfNeeded() {
-        guard work == nil, case .preparing = Self.installedState(), let package else { return }
+        let waiting = NeuralReaderPackage.known.filter { Self.installedState($0) == .preparing }
+        guard work == nil, !waiting.isEmpty else { return }
         work = Task {
-            await prepare(package.name)
+            for package in waiting { await prepare(package.name) }
             work = nil
         }
     }
 
-    func remove() {
+    /// Removes a reader, and any that only reads beside it.
+    func remove(_ package: NeuralReaderPackage) {
         guard work == nil else { return }
-        for package in NeuralReaderPackage.known { NeuralReaderStore.remove(package.name) }
+        for gone in NeuralReaderPackage.known where gone == package || gone.needs == package {
+            NeuralReaderStore.remove(gone.name)
+            states[gone.name] = .absent
+        }
         ReaderCache.shared.releaseNow()
-        state = .absent
     }
 
     private func prepare(_ name: String) async {
-        state = .preparing
+        states[name] = .preparing
         let lease = try? await HeavyWorkCoordinator.shared.acquire(owner: "Reader preparation", priority: .preparation)
         let ready = await Task.detached(priority: .userInitiated) { NeuralReaderStore.prepare(name) }.value
         if let lease { HeavyWorkCoordinator.shared.release(lease) }
-        state = ready ? Self.installedState() : .failed("The larger reader couldn’t start on this \(Diagnostics.deviceName). Remove it and add it again.")
-        if !ready { NeuralReaderStore.remove(name) }
+        if let package = NeuralReaderPackage.known.first(where: { $0.name == name }), ready {
+            states[name] = Self.installedState(package)
+        } else {
+            NeuralReaderStore.remove(name)
+            states[name] = .failed("That reader couldn’t start on this \(Diagnostics.deviceName). Add it again.")
+        }
     }
 
     enum Failure: LocalizedError {
-        case unknownFile, incomplete, space
+        case unknownFile, incomplete, space, needsFirst(String)
         var errorDescription: String? {
             switch self {
             case .unknownFile: "That file isn’t a reader this version of PodSkipper accepts."
             case .incomplete: "The reader file is incomplete. Download it again."
             case .space: "There isn’t enough free space. The reader needs about 1.6 GB while it’s added."
+            case .needsFirst(let file): "This reader works alongside the first one. Add \(file) first."
             }
         }
     }
@@ -148,6 +177,7 @@ final class NeuralReaderInstaller {
         if let thrown { throw thrown }
         if let coordinationError { throw coordinationError }
         guard let package = NeuralReaderPackage.matching(sha256: digest, bytes: size) else { throw Failure.unknownFile }
+        if let first = package.needs, !NeuralReaderStore.isInstalled(first.name, in: folder) { throw Failure.needsFirst(first.fileName) }
 
         let unpacked = staging.appendingPathComponent("unpacked", isDirectory: true)
         try fm.createDirectory(at: unpacked, withIntermediateDirectories: true)

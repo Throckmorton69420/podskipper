@@ -173,17 +173,29 @@ struct SentenceTagger: @unchecked Sendable {
         let readers = ensemble
         guard !readers.isEmpty else { return nil }
         let learned = LearnedReaderHeads.current
-        // The readers are independent: each on its own core.
+        // The readers are independent: each on its own core, but Neural Engine readers one after another.
         let results = Results(count: readers.count)
-        DispatchQueue.concurrentPerform(iterations: readers.count) { r in
-            let head = learned.flatMap { $0.head(base: readers[r].identity) }
-            results.set(r, readers[r].readings(sentences, head: head) ?? [])
+        let lanes = lanes(neural: readers.map { $0.neural != nil })
+        DispatchQueue.concurrentPerform(iterations: lanes.count) { lane in
+            for r in lanes[lane] {
+                let head = learned.flatMap { $0.head(base: readers[r].identity) }
+                results.set(r, readers[r].readings(sentences, head: head) ?? [])
+                // Pass 95: with two large encoders, one is let go before the next loads (~750 MB of weights each).
+                if lanes[lane].count > 1 { readers[r].neural?.release() }
+            }
         }
         // Pass 90: a reader that couldn't read this episode (Neural Engine model failed) is left out.
         let read = zip(results.values, readers).filter { !$0.0.isEmpty || sentences.isEmpty }
         guard !read.isEmpty else { return nil }
         return combine(read.map(\.0), modern: read.map(\.1.isModern), configs: read.map(\.1.config),
                        showBias: operatingPoint(for: read.map(\.1)))
+    }
+
+    /// Pass 95: which readers run side by side: every CPU reader in a lane of its own, all Neural Engine readers in one
+    /// (the Neural Engine runs one model at a time, so side by side they would only hold more memory).
+    static func lanes(neural: [Bool]) -> [[Int]] {
+        let shared = neural.indices.filter { neural[$0] }
+        return neural.indices.filter { !neural[$0] }.map { [$0] } + (shared.isEmpty ? [] : [shared])
     }
 
     /// Pass 83: the operating point the app reads at, in place of the `show_bias` written into the reader's file
