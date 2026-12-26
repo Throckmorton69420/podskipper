@@ -231,3 +231,22 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   combined ensembles ("several pass → highest PR-AUC"). A trio with T400 needs a second 733 MB encoder on the phone.
 - **26 Dec 00:30 — Kaggle sign-in gap.** kagglesdk 2.2.5 renews its 12 h token only 30 min after expiry, so all accounts look signed out for 30 min twice a day
   (00:23–00:53). `saturday.sh` took that for "finished" and failed; the kernel was unaffected. Replaced by `q4think/collect-full.sh` on `kwait.sh`.
+- **26 Dec 00:52 — leak sensitivity (reported, not gating), stu1.** The 68 eval channels whose podcast name also occurs in the training text removed
+  (486 episodes, 171 channels, NBOOT 2000, `build/p91/diag-stu1-noleak.json`; the name match includes chance hits): vs t400+s3b PR 99.470, Sens@99.8 97.92 —
+  stu1 ΔPR −0.097 [−0.206, −0.016]; stu1+s3b −0.031 [−0.089, +0.019]; stu1+t400+s3b **−0.003 [−0.027, +0.022]**, Sens@99.8 97.92. The trio's
+  point gain (+0.007) is not there on clean channels: read its G3 pass as a tie, not an improvement.
+- **26 Dec 01:15 — stu3 (session 4 done 00:20, collected 00:57).** Point values (`diag-quick-stu3.json`; intervals follow from the driver's diag), pair PR 99.463 / Sens@99.8 97.90:
+  stu3 99.359 / 97.73; stu3+s3b 99.441 / 97.91; **stu3+t400+s3b 99.467 / 98.01**; stu1+stu3+s3b 99.454 / 97.91; **stu1+stu3+t400+s3b 99.468 / 97.96**.
+  No 400M student beats T400 alone; the two combinations that pass G3a's points do so by ≤ 0.005 PR. Grids for both: `logs/g3-stu3.log`.
+- **26 Dec 01:30 — new-label idea tested and dropped for eval v9: ad copy repeated across shows** (`build/p95/ng.c`, `addinfo.py`; every 8-word phrase of eval v9 against 507,491
+  corpus episodes, 154,763 shows, 9 min). Phrases said by ≥ 3 shows: 4.0 % of ad sentences the pair finds, 3.7 % of those it misses, 3.8 % of show sentences, 4.0 % of false
+  alarms: no separation. Show-held-out model pair + repetition ΔPR −0.030 vs pair raw (pair refit alone −0.028): adds nothing. Podcast-feed check running (`podq.py`).
+- **26 Dec 01:30 — stu3's G3a from the driver's diag (NBOOT 2000, `diag-stu1-stu3.json`).** vs t400+s3b: stu3 ΔPR −0.104 [−0.206, −0.026] fail; stu3+s3b −0.022 [−0.066, +0.016] fail;
+  **stu3+t400+s3b +0.004 [−0.017, +0.026], Sens@99.8 98.01 (+0.11), pass**; stu1+stu3+s3b −0.009 fail; **stu1+stu3+t400+s3b +0.005 [−0.021, +0.033], +0.06, pass**; stu1+t400+s3b
+  +0.008 [−0.013, +0.027], pass. stu3 trio's 12 new regions judged blind (`adj/out24.json`: 8 show, 2 ad, 1 plug, 1 mixed).
+- **26 Dec 01:36 — repetition on podcast feeds** (`build/p95/podcheck.py`, the 60 blind-judged disputed runs). OTHER shows saying a phrase of the run: no separation (generic phrases). **Other
+  episodes of the SAME show: ≥ 1 in 4 of 9 ad runs, 3 of 4 plug runs, 3 of 46 show runs.** Specific but only half sensitive (the corpus holds ~3 episodes a show). Free evidence for a round-2
+  label model over disputed runs; not enough alone.
+- **26 Dec 01:45 — window-choice bias in round 1's targets** (`build/p95/selbias.py`, 31,491 lab8 episodes, 3.50 M sentences). The window was S3b's most ad-heavy 120 sentences and S3b is half of
+  its target, so S3b's false alarms are over-sampled and taught (blind check: S3b-only runs 1 ad in 26). Size: 14.1 % of sentences with target ad ≥ .5 are ones T400 calls show; 8.5 % of
+  episodes hold an S3b-only run ≥ 4 sentences. Moderate, not the whole story. **Round 2 targets: on windows S3b chose, the S3b-only runs take T400's verdict** (independent of the choice).
