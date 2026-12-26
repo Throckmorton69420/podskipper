@@ -13,7 +13,7 @@ TAG = "v83b@LAB_TAILFLOOR=0.3,LAB_SPAN=10,LAB_SPANMIN=5"; BIAS = {"s3b": 0.0}; B
 os.makedirs(f"{HERE}/tx", exist_ok=True); os.makedirs(f"{HERE}/cuts", exist_ok=True)
 EPS = json.load(open(f"{S}/data/rss-episodes.json"))
 def logits(c):
-    Z = [np.load(sorted(glob.glob(f"{S}/out/*/{n}-rss-logp.npz"))[0]) for n in c.split("+")]
+    Z = [dict(np.load(sorted(glob.glob(f"{S}/out/*/{n}-rss-logp.npz"))[0])) for n in c.split("+")]   # eager: npz reads aren't thread-safe
     return lambda k: sum(z[k].astype(np.float64) for z in Z) / len(Z)
 def cuts(c):
     from concurrent.futures import ThreadPoolExecutor

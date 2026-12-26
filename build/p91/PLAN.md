@@ -250,3 +250,17 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
 - **26 Dec 01:45 — window-choice bias in round 1's targets** (`build/p95/selbias.py`, 31,491 lab8 episodes, 3.50 M sentences). The window was S3b's most ad-heavy 120 sentences and S3b is half of
   its target, so S3b's false alarms are over-sampled and taught (blind check: S3b-only runs 1 ad in 26). Size: 14.1 % of sentences with target ad ≥ .5 are ones T400 calls show; 8.5 % of
   episodes hold an S3b-only run ≥ 4 sentences. Moderate, not the whole story. **Round 2 targets: on windows S3b chose, the S3b-only runs take T400's verdict** (independent of the choice).
+- **26 Dec 02:05 — stu3+t400+s3b passes G3b, so G3 as written** (`logs/cost-stu3trio.log`): v9 cost 8.46 vs 8.47, **Δ −0.01 [−0.58, +0.57]**, ΔSens +0.21, cut +0.16 s/h. Again a tie.
+- **26 Dec 02:20 — podcast-feed set read (reported, never gating): the readers' real weakness.** 148 held-out SPoRC feed episodes, 118 h, 142 regions any reader cuts judged blind
+  (`build/p91/rss/out-1.json`; `rss.py report`), app decoder at b +0.25 (S3b 0). Show seconds wrongly cut per hour / ads missed (among those any reader found) / precision / cost:
+  t400+s3b **61.4** / 1.3 / 58.7 % / 124.1 · s3b 69.8 / 2.2 / 55.3 % / 141.7 · **t400 56.6 / 0.8 / 60.8 % / 113.9** (Δ −10.2 [−21.3, +0.1]) · stu1 58.2 / 1.6 / 59.9 % / 117.9 (Δ −6.2
+  [−17.8, +4.1]) · stu1+t400+s3b 60.5 / 1.3 / 59.0 % / 122.4. Eval v9's wrong-cut figure is 1.29 s/h. Judging caveat: long regions read at the edges + every 5th line.
+  **Cause candidate (`rssdiag.py`): SPoRC lines are broken mid-sentence at diarised turn boundaries** ("he / 's about / to go"). Wrong cuts by share of unpunctuated lines: 0–10 % 32 s/h,
+  10–30 % 40, 30–50 % 66, > 50 % 90. Unpunctuated lines: eval v9 1 %, podcast set 31 %, **training shard 7 27 %**. The app's own transcripts look like eval v9's, so the phone is
+  probably not this bad, but round 1's teacher read and labelled this broken text. Test next: re-join the lines, re-score the same episodes (labels carried over by time).
+- **26 Dec 02:30 — cause confirmed: broken lines, not the podcast domain.** `build/p95/rejoin.py` joins lines split at speaker-label flips (175,715 → 110,634 lines; unpunctuated 31 % → 11 %).
+  S3b, same 148 episodes, scored by time (`build/p91/rss2.py report s3b J:s3b`): wrong cuts **69.6 → 19.4 s/h**, missed 2.3 → 6.6, precision 55 → 81 %, cost **141.4 → 45.3, Δ −96.1
+  [−126.5, −68.3]** (3.5 s/h of new cuts not judged yet). T400, stu1 and the pair on the same text are running (`pandscar/p91-rssj-pred`).
+  **Consequence.** All 508,647 stage-1/1b episodes were built by the same splitter (`sporc_sb_distill_pipeline.turn_sentences`), so round 1's teacher read damaged text and its students were
+  trained on that text with those labels. Re-joined text + fresh teacher labels is new label information, not more of the same: the leading round 2 candidate. (S3b's and T400's own gold SPoRC
+  episodes came through the same builder too.)
