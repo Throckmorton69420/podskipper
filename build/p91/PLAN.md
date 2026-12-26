@@ -292,3 +292,5 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   Alone vs pair: cost 9.72 vs 12.04, Δ −2.32 [−5.97, +0.71]; sens 93.34 vs 93.85, **Δ −0.50** [−2.41, +1.75] → (a) needs Δsens ≥ 0: fails. Fused vs pair: **Δcost −0.14** [−2.36, +2.64],
   Δsens +0.80 [+0.11, +1.84] → (b) needs ≤ −1.54: fails. The 240 are not run; their quota (~8.4 h on B + C) goes to stu4. (`build/p90/p7/report-q4think.json`.)
   Observed, not acted on: thinking on, it cuts far less show than the pair (0.41 vs 1.91 s/h) and misses more. Both CIs include 0 on 160 episodes, and the rule was fixed first.
+- **26 Dec 04:09 — a trained student converts for the Neural Engine unchanged** (`build/p91/ne-student.sh`, the shipped `ne16v4` recipe): stu1 2,048 tokens, 0 below 0.99, min cos 0.9921 (T400
+  0.9942), sentence min 0.999985 (`logs/ne-stu1-tok.log`). Same architecture as T400, so a trio adds T400's cost again: 0.68 s per window on the Mac, ~7.9 s per audio hour, and ~733 MB.
