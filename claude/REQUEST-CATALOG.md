@@ -20,8 +20,9 @@ Evidence references summarize actual source and dated reports in [Evidence Audit
 | X94-06 | **VoiceOver reads the Lock Screen card's preview as one picture** (Settings › Playback); it was loose pieces, the cover unnamed | C1 | **S:** the audit with the card switched on, both simulators, 0 issues (2 before, on the iPhone). **P: OPEN** |
 | X94-07 | **At the largest text the larger reader's status shows in full** (Settings › Ad Finder); on an iPhone it stopped at "Larger ad r…" | C1 | **S:** `testAccessibleLargerReaderStatusWraps` on the iPhone, failed before. **P: OPEN** |
 | X94-08 | **Backups leave the larger ad reader out and a restore keeps the installed one;** it was 757 MB of every backup, and restoring a backup without it took it away | X93-02 | **T:** `BackupServiceTests` (seven new; the five for the backup, restore and rollback failed before), `BackupRestoreTransactionTests` (one new). **P: OPEN** |
-| X95-01 | **Finish Reader round 1** (his 25 Dec request, `claude/READER-ROUND-PROMPT.md`) | X85-04 | **L (partial):** stu1 and stu3 trios pass G3 as ties; stu2 training; Qwen4 thinking-on test judged and closed (rule c). HANDOFF §1z33 |
+| X95-01 | **Finish Reader round 1** (his 25 Dec request, `claude/READER-ROUND-PROMPT.md`) | X85-04 | **L (done, 26 Dec):** a stu1 trio passes G3 as a tie, stu2 blends fail; Qwen4 thinking-on test judged and closed (rule c). HANDOFF §1z33 |
 | X95-02 | **Round 2 chosen and running unattended** | X95-01 | **L (running):** broken SPoRC lines repaired, stu4 chain `build/p95/r2drive.py`; pair's podcast cost on repaired text 108.6 → 34.9 |
+| X95-03 | **Second larger reader in the app** (the passing trio: packages, Swift runner, tests, IPA, one phone check) | X95-01 | **L (26 Dec): pushed `d5412ba`; tests pass, 941 episodes on the Neural Engine match the reference; not yet tried on the phone (PHONE-CHECKLIST item 2, optional).** HANDOFF §1z33 |
 
 ## Pass 93 overlay (21 December 2026): his whole-app pass — reliability, speed, battery, 27.3 look, completeness
 

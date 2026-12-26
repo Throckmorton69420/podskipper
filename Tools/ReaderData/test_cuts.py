@@ -84,7 +84,7 @@ def main():
     def run(job):
         g, name, weights, delta = job
         return g, name, swift_cuts(keys[g], weights, delta)
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(int(os.environ.get("WORKERS", "8"))) as ex:
         for g, name, cuts in ex.map(run, jobs):
             result.setdefault(g, {})[name] = cuts
     json.dump(result, open(out, "w"))

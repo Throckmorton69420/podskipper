@@ -7,19 +7,19 @@ Python's log-probabilities get the reader's show_bias on class 0 (show) and are 
 import json, os, subprocess, sys, time
 import numpy as np
 sys.path.insert(0, "Tools/ReaderData"); import multigenre_bench as MB
-SSD = "/Volumes/Samsung PSSD T9 Media/PodSkipper"; OUT = "build/p90/p1/parity"; PY = os.path.expanduser("~/Developer/pk-ml/bin/python")
+SSD = "/Volumes/Samsung PSSD T9 Media/PodSkipper"; NAME = os.environ.get("PARITY_MODEL", "t400"); OUT = "build/p90/p1/parity" + ("" if NAME == "t400" else f"-{NAME}"); PY = os.path.expanduser("~/Developer/pk-ml/bin/python")
 W, BIN = sys.argv[1], sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 eps = MB.load("build/p68/multigenre-clean-episodes.json")[:N]
 txs = {MB.h(e["guid"])[:16]: f"build/p75/mgrows/clean-{MB.h(e['guid'])[:16]}.tx.json" for e in eps}
 bench = [{"k": k, "sents": [{"text": s["text"], "start": s["start"], "end": s["end"]} for s in json.load(open(t))]} for k, t in txs.items()]
 os.makedirs(OUT, exist_ok=True); json.dump(bench, open(f"{OUT}/bench.json", "w"))
 t = time.time()
-r = subprocess.run([PY, "-I", "build/p88/stage1/label_cm.py", f"{OUT}/py", "t400", f"{OUT}/bench.json", "--cu", "CPU_ONLY", "--gen", "par", "--flush", "1"],
+r = subprocess.run([PY, "-I", "build/p88/stage1/label_cm.py", f"{OUT}/py", NAME, f"{OUT}/bench.json", "--cu", "CPU_ONLY", "--gen", "par", "--flush", "1"],
                    env=dict(os.environ, PKG="ne16v4.mlpackage"), capture_output=True, text=True)
 print(r.stdout[-400:], r.stderr[-800:] if r.returncode else "", f"python {time.time() - t:.0f} s", flush=True)
 import glob
 py = {}
-for f in sorted(glob.glob(f"{OUT}/py/tpar-t400-mac-*.npz")):
+for f in sorted(glob.glob(f"{OUT}/py/tpar-{NAME}-mac-*.npz")):
     d = np.load(f, allow_pickle=True); py.update({k: d[k] for k in d.files})
 worst = {}
 for b in (0.0, 0.25):

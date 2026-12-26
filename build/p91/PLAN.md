@@ -294,3 +294,19 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   Observed, not acted on: thinking on, it cuts far less show than the pair (0.41 vs 1.91 s/h) and misses more. Both CIs include 0 on 160 episodes, and the rule was fixed first.
 - **26 Dec 04:09 — a trained student converts for the Neural Engine unchanged** (`build/p91/ne-student.sh`, the shipped `ne16v4` recipe): stu1 2,048 tokens, 0 below 0.99, min cos 0.9921 (T400
   0.9942), sentence min 0.999985 (`logs/ne-stu1-tok.log`). Same architecture as T400, so a trio adds T400's cost again: 0.68 s per window on the Mac, ~7.9 s per audio hour, and ~733 MB.
+- **26 Dec 06:01 — Round 1 decided (`diag-stu1-stu2-stu3.json`, NBOOT 2000; reference t400+s3b PR 99.462, Sens@99.8 97.89).**
+  stu2: alone ΔPR −0.131 [−0.247, −0.047], Sens 97.41; +s3b −0.039 [−0.087, +0.001], 97.72; +t400+s3b −0.010 [−0.034, +0.013], 97.85 → **all fail G3a**.
+  All three: +s3b −0.017 [−0.059, +0.026], 97.89; +t400+s3b −0.005 [−0.036, +0.028], 97.95 → **both fail G3a** (ΔPR ≤ 0). No grid, pool or judging needed for them.
+  Passers: stu1+t400+s3b (PR 99.470, +0.007 [−0.013, +0.027]; Δcost −0.04 [−0.40, +0.31]) and stu3+t400+s3b (99.466, +0.003; Δcost −0.01 [−0.58, +0.57]).
+  **Rule (highest PR-AUC ships): R2 = stu1+t400+s3b.** It is a tie, not a measured gain: every interval includes 0. It costs a second ~733 MB reader and T400's reading time again.
+  Averaging more students did not help (three + pair is below stu1 + pair): they share one teacher and its mistakes. More of the same labels is closed, as RETHINK §5 says (no ΔPR CI lower > 0).
+  Ship path: app support for a second large reader (stu4 would use the same path), added from Files like T400, so the phone keeps the pair until the user adds it.
+- **26 Dec 06:04 — the same tie at one fixed operating point** (`fixedb.py`, `fixedb-stu1+t400+s3b-stu3+t400+s3b.json`; the app ships one b, the gate's cross-fit picks one per fold). At +0.25 (the pair's
+  shipped point and R2's 1-SE plateau centre) R2 costs 8.38 vs 8.28 s/h: **+0.11 [−0.14, +0.40]**, inside G3b; mean over b −1…+1: +0.03. Plug-scored at +0.25: +0.40 [+0.01, +0.86] (reported only).
+  stu3's trio: −0.05 [−0.35, +0.22], mean −0.23. The order between the two is noise; the rule's pick (PR-AUC) stands. **R2 ships at b +0.25 as an optional second file and is described as no measured gain.**
+- **26 Dec 07:10 — R2's ship path (Pass 95).** `ReaderT400B` = stu1 as ne16v4 + head, `SSD p91/readers/ReaderT400B.aar`, 733,566,541 bytes, SHA-256 `161934ee…4713a8`, b +0.25. Swift vs Python, encoder on the
+  CPU: max |Δp| 6.9e-5 over 3 episodes (`logs/ne-g1-stu1.log`). App: a second slot after the larger reader; it reads only beside ReaderT400 (`NeuralReaderStore.partners`: with S3b alone stu1 failed G3a);
+  the two large encoders load one after the other (`SentenceTagger.lanes`). Unit 931 / 0 failures (`p95-1`); both real archives install and blend; UI test on → removed → offered, both text sizes; device and Mac builds pass.
+  PodSkipper Test (lab-bench-v95, one sample each, never gating): Basic 98 / 98 / 98 %, Hard 93 / 93 / **98** % for S3b / pair / R2 (show lines cut 7 / 7 / 0).
+  **G1 passes, 26 Dec 09:19** (`ne-g1.sh stu1`, `diag-g1-stu1.json`, `g1-agreement-stu1.json`): 941 episodes on the Mac's Neural Engine, 0 non-finite windows, trio PR-AUC 99.470 on the Neural Engine and on the T4s, Sens@99.8 97.95 both;
+  37 of 1,188,465 sentences change class, largest |Δp| 0.085. Code pushed as `d5412ba`; the file is in iCloud Drive › PodSkipper.

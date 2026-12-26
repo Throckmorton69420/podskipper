@@ -1,7 +1,7 @@
-# PodSkipper — one phone pass (Passes 93 and 94, for the IPA of commit `2ff0f7e`)
+# PodSkipper — one phone pass (Passes 93 to 95, for the IPA of commit `d5412ba`)
 
 Install the unsigned IPA with your own signing over the app you have. Your library stays.
-This list has only what Passes 93 and 94 changed or what needs the real iPhone and iPad. Mark ✗ with a word or a screenshot where it differs.
+This list has only what Passes 93 to 95 changed or what needs the real iPhone and iPad. Mark ✗ with a word or a screenshot where it differs.
 The older list (Passes 70–90: speakers, calls, CarPlay, the T9, the model labs) is in git at `claude/PHONE-CHECKLIST.md` before this commit; what
 is still open from it is at the end.
 
@@ -9,6 +9,8 @@ is still open from it is at the end.
 
 1. Turn **Background App Refresh** off for PodSkipper, open it. **Expect:** Home says it is off, with Open Settings and a close button. Turn it back on: the notice goes. *(X93, A6)*
 2. **Larger ad reader** (the old B16): Settings › Ad Skipping › **Ad Finder** › **Add Larger Ad Reader…** › iCloud Drive › PodSkipper › `ReaderT400.aar` (733 MB). Keep the app open while it gets ready (a few minutes the first time). **Expect:** "Larger ad reader on · Neural Engine". *(X93-02)*
+   **Optional, a second reader:** once the larger reader is on, the same page offers **Add Second Ad Reader…** › iCloud Drive › PodSkipper › `ReaderT400B.aar` (734 MB). In tests it found ads about as well as without it, and it roughly
+   doubles the larger reader's time per episode, so skipping this is fine. If you add it, **expect** "Second ad reader on · Neural Engine", and an episode that still finishes Find Ads with the app in the background. **Remove Second Ad Reader** puts things back. *(X95-03)*
 3. **Update Learned Reader.** **Expect:** it says how each reader did and decides; it no longer says it has nothing to check against. *(A2)*
 4. Look through Home, Library, a show, Up Next, the player and Settings. **Expect:** nothing cut off, no jumping, titles level on the iPad. *(C1)*
    Then play a **video episode** and switch Video off and on, and play an episode that isn't downloaded. **Expect:** picture and sound in step, as before. *(X93-30: the video players now start only when needed)*

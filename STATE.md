@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-25 23:50; now: the Reader round, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md); before that Pass 94, 93)
+# STATE — PodSkipper (updated 2026-12-26 07:15; now: the Reader round, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md); before that Pass 94, 93)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -8,7 +8,9 @@ Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§
 - **Finish line:** (1) stu1/2/3 trained, compared with t400+s3b, their disputed regions judged blind, G3 decided; (2) the Qwen4
   thinking-on test judged, rule (a/b/c) applied; (3) round 2 chosen by the written plan and running unattended. A student that passes G3
   also needs NE packages, Swift runner, tests, IPA and one phone check. Rules and every result: `build/p91/PLAN.md`.
-- **Round 1 so far:** stu1 and stu3 alone fail G3; each with t400+s3b passes as a tie (v9 Δcost −0.04 and −0.01). stu2 is in its last session.
+- **Round 1 decided 26 Dec 06:01:** all stu2 and all-student blends fail G3a. stu1+t400+s3b passes with the highest PR-AUC, a tie with the pair (+0.007 [−0.013, +0.027]; Δcost −0.04). Shipped as an optional second reader (Pass 95).
+- **Pass 95 pushed (`d5412ba`), 26 Dec 09:25:** the optional second larger reader. stu1 on the Neural Engine matches over 941 episodes (PR-AUC 99.470 both ways). `ReaderT400B.aar` is in iCloud Drive/PodSkipper. IPA run 51960210441: `build/p91/logs/ipa-watch.log`.
+  `build/p91/logs/t11.log` = the 11 test episodes with the pair and the trio (reported only).
 - **Qwen4 thinking on:** judged 26 Dec, rule (c), closed as a labeller.
 - **Found 26 Dec: SPoRC lines are broken at speaker-label flips**, in the training text and the podcast test set (not in the app or eval v9). Repaired
   (`build/p95/rejoin.py`), the pair's podcast cost falls 108.6 → 34.9 (144 episodes); 48 % of the ad seconds taught to round 1 vanish.

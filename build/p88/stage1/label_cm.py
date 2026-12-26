@@ -17,7 +17,8 @@ from transformers import AutoTokenizer
 NONFINITE = [0]
 MODELS = {"e150": ("jhu-clsp/ettin-encoder-150m", "e150.pt"), "s3b": ("jhu-clsp/ettin-encoder-68m", "s3b.pt"),
           # Pass 89e: S5's teacher with S3b (build/p89/RESULT-t400.md); band-aware package (build/p89/t400-coreml.sh).
-          "t400": ("jhu-clsp/ettin-encoder-400m", f"{SSD}/p85/t400out/throck/t400.pt")}
+          "t400": ("jhu-clsp/ettin-encoder-400m", f"{SSD}/p85/t400out/throck/t400.pt"),
+          "stu1": ("jhu-clsp/ettin-encoder-400m", f"{SSD}/p91/runs/p91-stu1-s4/stu1.pt")}   # 26 Dec: round 1's R2 candidate (build/p91/PLAN.md)
 PACKAGE = {"t400": "fp16band.mlpackage"}
 
 
