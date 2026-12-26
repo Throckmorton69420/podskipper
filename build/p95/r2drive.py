@@ -2,7 +2,7 @@
 """Round 2 chain, unattended and restartable (rule: build/p91/PLAN.md "Round 2 rule"). State build/p95/r2-state.json; milestones start "== ".
   1 labels   ionisger/p95-lab9-1, -2 → SSD p95/lab/<slug>; a shard counts when r2-screen-<g>.json says done == episodes; shards missing after both go to a third session.
   2 windows  prep2.py (re-joined lines, pair targets, S3b-only runs → T400) + ettin_items.py → SSD p95/items/items-2048-t6-<g>.npz
-  3 student  stu4 = stu1's recipe exactly (seed 1, gold, T400 start, EPOCHS as the driver computes them). Each session goes to C or A, whichever has more GPU hours (≥ 4);
+  3 student  stu4 = stu1's recipe exactly (seed 1, gold, T400 start, EPOCHS as the driver computes them). Each session goes to the account with most GPU hours (≥ 4);
              when the account changes, the checkpoint moves as a private dataset. A file build/p91/hold-<acct> keeps an account out.
   4 scoring  eval-v9 predictions → SSD p85/stu4out, diag.py for the three candidates + stu1 → build/p95/diag-stu4.json
     python3 -I Tools/ReaderData/detach.py build/p95/r2drive.log ~/Developer/pk-ml/bin/python -u build/p95/r2drive.py"""
@@ -20,21 +20,28 @@ def done_shards():
 
 
 def labels(st):
-    L = st.setdefault("labs", {"p95-lab9-1": "running", "p95-lab9-2": "running"})
-    for slug, s in list(L.items()):
-        if s != "running": continue
-        t = status("B", f"ionisger/{slug}")
-        if t not in ("COMPLETE", "ERROR", "CANCEL"): continue
-        d = f"{LABDIR}/{slug}"; os.makedirs(d, exist_ok=True); kg("B", "kernels", "output", f"ionisger/{slug}", "-p", d, timeout=7200)
+    """labs: "<acct>/<slug>" → running | dropped | COMPLETE …. The same slug on two accounts is one job queued twice: the first to start wins, the queued copy is deleted."""
+    L = st.setdefault("labs", {}); L.update({k if "/" in k else f"B/{k}": L.pop(k) for k in list(L)}); now = {}
+    for key, s in L.items():
+        if s == "running": now[key] = status(key[0], f"{ACCT[key[0]][0]}/{key[2:]}")
+    for key, t in list(now.items()):
+        twin = [k for k in now if k != key and k[2:] == key[2:]]
+        if t in ("RUNNING", "COMPLETE"):
+            for k in twin:
+                if now[k] == "QUEUED" and L[key] == "running" and L[k] == "running":
+                    kg(k[0], "kernels", "delete", f"{ACCT[k[0]][0]}/{k[2:]}", "-y"); L[k] = "dropped"; say(f"== labels {key} started; queued copy {k} dropped"); save(st)
+    for key, t in now.items():
+        if L[key] != "running" or t not in ("COMPLETE", "ERROR", "CANCEL"): continue
+        a, slug = key[0], key[2:]; d = f"{LABDIR}/{a}-{slug}"; os.makedirs(d, exist_ok=True); kg(a, "kernels", "output", f"{ACCT[a][0]}/{slug}", "-p", d, timeout=7200)
         n = len(glob.glob(f"{d}/**/r2-screen-*.json", recursive=True))
-        if n or t != "COMPLETE": L[slug] = t; say(f"== labels {slug} {t}: {n} shards"); save(st)
+        if n or t != "COMPLETE": L[key] = t; say(f"== labels {key} {t}: {n} shards"); save(st)
     if any(s == "running" for s in L.values()): return False
     miss = [g for g in WANT if g not in done_shards()]
     if not miss: return True
-    if len(L) >= 5: say("== labels FAILED: shards missing", miss); raise SystemExit(1)
-    slug = f"p95-lab9-{len(L) + 1}"; sh = ",".join(map(str, miss)); own = ACCT["B"][0]
-    if quota("B") > 1.5 and push_kernel("B", slug, "lab9.py", header(SHARDS=sh, STOP_H="11.2") + open(f"{ROOT}/build/p95/kaggle/lab9/lab9.py").read(), [f"{own}/p91-teachers", STAGE1["B"], STAGE1B["B"]]):
-        L[slug] = "running"; say(f"== labels: {slug} takes missing shards {sh}"); save(st)
+    if len(L) >= 7: say("== labels FAILED: shards missing", miss); raise SystemExit(1)
+    a = max("BC", key=quota); slug = f"p95-lab9-{len(L) + 1}"; sh = ",".join(map(str, miss)); own = ACCT[a][0]
+    if push_kernel(a, slug, "lab9.py", header(SHARDS=sh, STOP_H="11.2") + open(f"{ROOT}/build/p95/kaggle/lab9/lab9.py").read(), [f"{own}/p91-teachers", STAGE1[a], STAGE1B[a]]):
+        L[f"{a}/{slug}"] = "running"; say(f"== labels: {a}/{slug} takes missing shards {sh}"); save(st)
     return False
 
 
@@ -86,7 +93,7 @@ def student(st):
     if "epochs" not in s:
         n = sum(int(len(np.load(f"{IT}/items-2048-t6-{g}.npz")["ids_off"]) - 1) for g in WANT)
         s.update(windows=n, epochs=round(min(1.0, CAP_WIN / (GOLD + n)), 4)); say(f"== {NAME}: {n} repaired windows + {GOLD} gold → EPOCHS {s['epochs']} (stu1: 195864)"); save(st)
-    q = {a: quota(a) for a in "CA" if not os.path.exists(f"{ROOT}/build/p91/hold-{a}")}
+    q = {a: quota(a) for a in "CAB" if not os.path.exists(f"{ROOT}/build/p91/hold-{a}")}
     if s.get("src_acct") in q and q[s["src_acct"]] >= 4: a = s["src_acct"]      # no checkpoint move while the same account has hours
     else: a = max(q, key=q.get) if q else None
     if not a or q[a] < 4: return False
