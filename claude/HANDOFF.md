@@ -14,6 +14,7 @@ Full record with every number and rule: `build/p91/PLAN.md` (from "Amendment 16 
   and eval v9 are clean. Re-joined (`build/p95/rejoin.py`), the pair's podcast cost falls 108.6 → 34.9 [Δ −101.5, −49.1] and 48 % of the ad seconds S3b taught round 1 vanish.
 - **Round 2 (rule fixed before its numbers):** stu4 = stu1 on repaired text with fresh labels; `build/p95/r2drive.py` runs it unattended. If it wins, the other two thirds and the gold corpus
   (`build/p95/goldshard.py`) are repaired next.
+- **Qwen4 thinking on: closed as a labeller** by the rule fixed on 20 Dec (alone Δcost −2.32 but Δsens −0.50; fused −0.14, needed −1.54).
 - **Eval-show filter fixed by name** (`build/p88/stage1/audit.py`) for shards built from now on; in three sampled shards 9 of 17,799 episodes would have been removed.
 
 ## 1z32. Pass 94 (22 Dec): Settings › Ad Skipping is three pages; the show header's links; the whole UI set

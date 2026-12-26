@@ -12,7 +12,7 @@ Where things stand today, honestly:
 
 | Phase | State |
 |---|---|
-| Pass 95 (from 25 Dec) | **running:** Reader round 1 (stu1, stu3 tie the shipped pair; stu2 and the Qwen4 test still running) and round 2 (training text repaired, stu4 unattended). HANDOFF §1z33, `build/p91/PLAN.md` |
+| Pass 95 (from 25 Dec) | **running:** Reader round 1 (stu1, stu3 tie the shipped pair; stu2 still running; Qwen4 closed as a labeller) and round 2 (training text repaired, stu4 unattended). HANDOFF §1z33, `build/p91/PLAN.md` |
 | Pass 94 (22 Dec) | **pushed, waiting on his phone pass:** Ad Skipping in three pages, readable show headers, the iPad transcript's height, and the whole UI set run on both simulators with every failure settled. HANDOFF §1z32, `build/p94/PLAN.md` |
 | Pass 93 (21 Dec) | **pushed, waiting on his phone pass:** the whole app: background work, stalls, crashes, disk, sync, 27.3 look, backup, Diagnostics. Findings and evidence `build/p93/AUDIT.md`; HANDOFF §1z31. Batches 1–7 pushed; left: his phone pass ([PHONE-CHECKLIST](PHONE-CHECKLIST.md)) . His answer on the Settings proposal became Pass 94 |
 | Passes 90–92 (15–20 Dec) | **Reader: T400 + S3b pair shipped** (519dc8c, 8c98fdb), added from Files, on the Neural Engine; the phone half is checklist B16. Corpus labels and three students run on Kaggle from 26 Dec; Bonsai and the boundary stage dropped, Qwen4 fusion unresolved (§1z26–§1z30) |

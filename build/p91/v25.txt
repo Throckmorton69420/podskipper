@@ -1,0 +1,9 @@
+0 AD
+1 PLUG
+2 AD
+3 PLUG
+4 AD
+5 AD
+6 PLUG
+7 AD
+8 AD

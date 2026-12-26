@@ -285,5 +285,10 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
 - stu3+t400+s3b secondary (`extras.py`): plug-scored Δ +0.13 [−0.30, +0.61], English −0.01, no leaked channel −0.51 [−1.27, +0.12], share ≤10/≤5 83.2 % vs 83.3 %. A tie throughout.
 - **The gold corpus has the same damage (26 Dec 03:05).** Its three SPoRC sources (patterns 707, mid 1,743, teacher-train 8,426 = 10,876 of 13,959 entries, 10,630 unique episodes, 9,657 h) have 30–32 % unpunctuated lines;
   the three SponsorBlock sources 1 %. So T400 and S3b themselves learned partly from broken text. Repair is prepared, not started (`build/p95/goldshard.py` → shard 900): it runs if stu4 wins.
-- **stu1 on repaired podcast lines, 26 Dec 03:18 (all cuts judged; `rss2.py report`).** Against the pair (34.9): stu1 alone 42.2, Δ +7.3 [−0.7, +18.1], stu1+t400+s3b 34.8, Δ −0.1 [−2.4, +1.9] (a tie, as on eval v9).
-  **stu1 alone's cost here is the bar stu4 must beat** (Round 2 rule).
+- **Round 1 students on repaired podcast lines, 26 Dec 03:42 (all cuts judged blind, outJ-1…3; `rss2.py report`).** Cost (Δ vs the pair's 35.2): stu1 42.5 (+7.3 [−0.7, +18.1]); stu3 37.4 (+2.2
+  [−6.6, +11.5]); stu1+t400+s3b 35.1 (−0.1 [−2.4, +1.9]); stu3+t400+s3b 35.3 (+0.1 [−2.6, +3.5]); stu1+stu3+t400+s3b 33.9 (−1.3 [−4.5, +1.5]). Ties, as on eval v9.
+  **stu1 alone (42.5) is the bar stu4 must beat** (Round 2 rule).
+- **Qwen4 thinking-on rematch decided, 26 Dec 03:55: (c), closed as a labeller.** 160 episodes, all 535 windows answered, 9 new regions judged blind (`adj/out25.json`), 0 unjudged.
+  Alone vs pair: cost 9.72 vs 12.04, Δ −2.32 [−5.97, +0.71]; sens 93.34 vs 93.85, **Δ −0.50** [−2.41, +1.75] → (a) needs Δsens ≥ 0: fails. Fused vs pair: **Δcost −0.14** [−2.36, +2.64],
+  Δsens +0.80 [+0.11, +1.84] → (b) needs ≤ −1.54: fails. The 240 are not run; their quota (~8.4 h on B + C) goes to stu4. (`build/p90/p7/report-q4think.json`.)
+  Observed, not acted on: thinking on, it cuts far less show than the pair (0.41 vs 1.91 s/h) and misses more. Both CIs include 0 on 160 episodes, and the rule was fixed first.
