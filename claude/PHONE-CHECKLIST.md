@@ -9,8 +9,8 @@ is still open from it is at the end.
 
 1. Turn **Background App Refresh** off for PodSkipper, open it. **Expect:** Home says it is off, with Open Settings and a close button. Turn it back on: the notice goes. *(X93, A6)*
 2. **Larger ad reader** (the old B16): Settings › Ad Skipping › **Ad Finder** › **Add Larger Ad Reader…** › iCloud Drive › PodSkipper › `ReaderT400.aar` (733 MB). Keep the app open while it gets ready (a few minutes the first time). **Expect:** "Larger ad reader on · Neural Engine". *(X93-02)*
-   **Optional, a second reader:** once the larger reader is on, the same page offers **Add Second Ad Reader…** › iCloud Drive › PodSkipper › `ReaderT400B.aar` (734 MB). In tests it found ads about as well as without it, and it roughly
-   doubles the larger reader's time per episode, so skipping this is fine. If you add it, **expect** "Second ad reader on · Neural Engine", and an episode that still finishes Find Ads with the app in the background. **Remove Second Ad Reader** puts things back. *(X95-03)*
+   **Optional, a second reader:** once the larger reader is on, the same page offers **Add Second Ad Reader…** › iCloud Drive › PodSkipper › `ReaderT400B.aar` (734 MB). **Best left out for now:** over 941 test episodes it tied with
+   the larger reader alone, on 11 episodes of your shows it did slightly worse (too few to be sure), and it roughly doubles the larger reader's time per episode. If you try it anyway, **expect** "Second ad reader on · Neural Engine", and an episode that still finishes Find Ads with the app in the background. **Remove Second Ad Reader** puts things back. *(X95-03)*
 3. **Update Learned Reader.** **Expect:** it says how each reader did and decides; it no longer says it has nothing to check against. *(A2)*
 4. Look through Home, Library, a show, Up Next, the player and Settings. **Expect:** nothing cut off, no jumping, titles level on the iPad. *(C1)*
    Then play a **video episode** and switch Video off and on, and play an episode that isn't downloaded. **Expect:** picture and sound in step, as before. *(X93-30: the video players now start only when needed)*

@@ -310,3 +310,6 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   PodSkipper Test (lab-bench-v95, one sample each, never gating): Basic 98 / 98 / 98 %, Hard 93 / 93 / **98** % for S3b / pair / R2 (show lines cut 7 / 7 / 0).
   **G1 passes, 26 Dec 09:19** (`ne-g1.sh stu1`, `diag-g1-stu1.json`, `g1-agreement-stu1.json`): 941 episodes on the Mac's Neural Engine, 0 non-finite windows, trio PR-AUC 99.470 on the Neural Engine and on the T4s, Sens@99.8 97.95 both;
   37 of 1,188,465 sentences change class, largest |Δp| 0.085. Code pushed as `d5412ba`; the file is in iCloud Drive › PodSkipper.
+- **26 Dec 09:38 — the user's 11 test episodes (reported, never gating; `test11/compare.txt`, app's Swift reader on the Neural Engine, detector HEAD):** heard / show cut s/h: S3b 16.3 / 1.4, pair 11.9 / 0.9, R2 13.9 / 1.8.
+  R2 − pair: heard +1.9 [−1.2, +7.1], cut +1.0 [−0.2, +2.9]. With b +0.25 fixed (+0.11 [−0.14, +0.40]) and plug-scored (+0.40 [+0.01, +0.86]), nothing reported favours R2 except Hard (one sample). The rule ships it as an optional file; the advice to
+  the user is to leave it out. Pair − S3b on the same episodes: heard −4.3 [−14.4, +2.5], cut −0.5.

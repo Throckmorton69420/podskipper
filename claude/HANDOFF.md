@@ -9,7 +9,7 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 Full record with every number and rule: `build/p91/PLAN.md` (from "Amendment 16 Dec"). The app gained a slot for an optional second larger reader (below); without its file the phone finds ads exactly as before.
 - **Round 1, decided 26 Dec 06:01:** every blend with stu2, and all three students together, fail G3a. stu1+t400+s3b (PR-AUC +0.007 [−0.013, +0.027], v9 Δcost −0.04 [−0.40, +0.31] s/h) and stu3+t400+s3b
   (Δcost −0.01) pass; the higher PR-AUC ships by the rule: **R2 = stu1+t400+s3b, a tie with the shipped pair, not a measured gain.** At the fixed operating point b +0.25: 8.38 vs 8.28 s/h, +0.11 [−0.14, +0.40];
-  plug-scored +0.40 [+0.01, +0.86], slightly worse.
+  plug-scored +0.40 [+0.01, +0.86], slightly worse. His 11 episodes: heard 13.9 vs 11.9, show cut 1.8 vs 0.9 s/h (unresolved). **Advice to him: leave it out.**
 - **R2 in the app (Pass 95):** `ReaderT400B.aar` (stu1, 733,566,541 bytes, SHA-pinned in `NeuralReaderInstall`), added from Files after the larger reader and read only beside it (`NeuralReaderStore.partners`). The two large encoders
   load one after the other (`SentenceTagger.lanes`). `Tests/Pass95Tests.swift`, `testSecondReaderRow`, `testAccessibleSecondReaderRow`. Its own row says it is optional and found ads about as well without it.
 - **Podcast-feed test set (new, reported, never gating):** 144 held-out episodes of his shows' feeds, judged blind (`build/p91/rss2.py report`).

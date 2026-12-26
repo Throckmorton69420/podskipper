@@ -1,0 +1,8 @@
+scope test: 11 labelled episodes · labels policy 2 (working tree) · wordless gaps inside breaks are EITHER
+| engine | eps | h | heard s/h (95 %) | show cut s/h (95 %) | ad | self | network | intro | outro | missed | kind ✗ | edges s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| pair | 11 | 12.7 | 11.9 (5.1–19.8) | 0.9 (0.3–1.4) | 1.0 | 3.4 | 0.0 | 2.3 | 5.3 | 7/80 | 5 | 0.7 / 0.7 |
+| trio | 11 | 12.7 | 13.9 (5.5–23.1) | 1.8 (0.3–3.9) | 3.1 | 3.7 | 0.0 | 2.3 | 4.7 | 9/80 | 4 | 0.8 / 0.7 |
+
+Paired differences against pair (same episodes, 95 %):
+  trio: 11 eps · heard +1.9 (-1.2…+7.1) · show cut +1.0 (-0.2…+2.9)
