@@ -17,6 +17,7 @@ typeset -A RESTARTS LAST
 JOBS=(
   "p7-q35-4b|build/p90/logs/p7-q35-4b.log|== done|$PY -u build/p90/p7/generalist.py run q35-4b"
   "p91-driver|build/p91/logs/driver.log|== driver: round 1 complete|$PY -u build/p91/driver.py"
+  "p95-round2|build/p95/r2drive.log|== round 2 chain complete|$PY -u build/p95/r2drive.py"
   "p91-label-ne|build/p91/logs/label-ne.log|== label-ne done|zsh build/p91/label-ne.sh"
   "p91-r1-data|build/p91/logs/r1-data.log|== r1-data done|zsh build/p91/r1-data.sh"
   "p91-lab7-c|build/p91/logs/lab7-c.log|== lab7-c done|"

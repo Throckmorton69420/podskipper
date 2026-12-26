@@ -7,12 +7,14 @@ Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§
 ## Reader round (from 25 Dec 23:35 EST) — owner of the Reader now
 - **Finish line:** (1) stu1/2/3 trained, compared with t400+s3b, their disputed regions judged blind, G3 decided; (2) the Qwen4
   thinking-on test judged, rule (a/b/c) applied; (3) round 2 chosen by the written plan and running unattended. A student that passes G3
-  also needs NE packages, Swift runner, tests, IPA and one phone check. Rules: `build/p91/PLAN.md` "Amendment 16 Dec" and "Thinking-on rule".
-- **Restarted 25 Dec 23:34:** supervisor PID 55377 (it restarted the driver, 55410), `saturday.sh` 55391. PIDs live in `<log>.pid`:
-  `build/p90/logs/supervisor.log`, `build/p91/logs/driver.log`, `build/p92/logs/q4think-full.log`. Quit test: `build/p92/logs/quit-test.log.pid`
-  (a `sleep`): if it is gone after the Claude app was quit, detach.py jobs don't survive that.
-- **stu1 finished 25 Dec** (session 4: 3.4 h). Scoring: `build/p91/logs/diag-stu1.log`; cost path `build/p91/g3.sh grid|pool|cost <cand>`.
-- **Check:** `tail -3 build/p91/logs/driver.log build/p92/logs/q4think-full.log build/p90/logs/supervisor.log`
+  also needs NE packages, Swift runner, tests, IPA and one phone check. Rules and every result: `build/p91/PLAN.md`.
+- **Round 1 so far:** stu1 and stu3 alone fail G3; each with t400+s3b passes as a tie (v9 Δcost −0.04 and −0.01). stu2 is in its last session.
+- **Found 26 Dec: SPoRC lines are broken at speaker-label flips**, in the training text and the podcast test set (not in the app or eval v9). Repaired
+  (`build/p95/rejoin.py`), the pair's podcast cost falls 124.0 → 39.0; 48 % of the ad seconds taught to round 1 vanish.
+- **Round 2 running:** stu4 = stu1 on repaired text and fresh labels. `build/p95/r2drive.py` does labels → windows → training on C/A → diag by itself.
+- **Jobs** (PIDs in `<log>.pid`): `build/p90/logs/supervisor.log` (restarts the driver and round 2), `build/p91/logs/driver.log`, `build/p95/r2drive.log`,
+  `build/p92/logs/q4think-full.log` (ends "ready to judge").
+- **Check:** `tail -2 build/p95/r2drive.log build/p91/logs/driver.log build/p92/logs/q4think-full.log build/p90/logs/supervisor.log`
 
 ## North star and open objectives (never drop silently)
 Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, finding and skipping ads on device.

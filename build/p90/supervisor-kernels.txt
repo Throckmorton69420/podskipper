@@ -1,4 +1,5 @@
 # <owner/slug> <HOME for that account's kaggle CLI>
 throck/p91-stu2-s4 /Users/shashankpandya
-ionisger/p91-stu3-s4 /Users/shashankpandya/.kaggle-b
 pandscar/p92-q4-think-full /Users/shashankpandya/.kaggle-c
+ionisger/p95-lab9-1 /Users/shashankpandya/.kaggle-b
+ionisger/p95-lab9-2 /Users/shashankpandya/.kaggle-b

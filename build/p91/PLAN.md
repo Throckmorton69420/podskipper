@@ -264,3 +264,17 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   **Consequence.** All 508,647 stage-1/1b episodes were built by the same splitter (`sporc_sb_distill_pipeline.turn_sentences`), so round 1's teacher read damaged text and its students were
   trained on that text with those labels. Re-joined text + fresh teacher labels is new label information, not more of the same: the leading round 2 candidate. (S3b's and T400's own gold SPoRC
   episodes came through the same builder too.)
+- **Round 2 rule, fixed 26 Dec 02:26 before its numbers exist (go test running: `build/p95/flip.py`, `pandscar/p91-rssj-pred`).**
+  **Go** if both hold: (1) on 200 training episodes at least 15 % of the ad seconds S3b called on broken lines vanish on repaired ones (point); (2) the pair's podcast-set cost falls on
+  repaired lines with the CI below 0, after new cuts are judged blind. Otherwise text repair is dropped as a lever and round 2 is new label information only.
+  **What runs:** `stu4` = stu1 again (same third of the corpus, seed 1, gold corpus, T400 start, one pass, 10 % noise) with one change: lines re-joined (`rejoin.py`), relabelled by the pair on
+  those lines (`build/p95/kaggle/lab9`, repairs in the kernel, no new upload), and S3b-only runs on S3b-chosen windows taking T400's verdict. So stu4 − stu1 measures the repair by itself.
+  **Decide:** G3 unchanged against t400+s3b (stu4, stu4+s3b, stu4+t400+s3b). The other two thirds are repaired if stu4 alone beats stu1 alone on eval v9 PR-AUC at the point **and** on
+  podcast-set cost at the point. If not, stop at one third. The gold corpus's SPoRC half stays as it is in this step, so only one thing changes; it is the next repair if stu4 wins.
+  **Quota:** ~12 h labels + ~36 h training. The Qwen4 240 (rule a/b, ~8.4 h on B + C) goes first if it fires.
+  **Go test (1), 02:30: passes.** 200 training episodes (shards 7, 34, 61, 88; 111 h), S3b: ad seconds per hour 82.7 on broken lines, 57.2 on repaired; 39.8 only on broken, 14.3 only on
+  repaired. **48.2 % [30.2, 66.6] of the broken-text ad seconds vanish**; 22 % of episodes change by ≥ 10 s.
+  **Go test (2), 02:55: passes, so round 2 text repair is GO.** Podcast set, all cuts judged blind (`rss2.py report`, 10 more regions: `outJ-1.json`). Repaired vs broken lines, pair:
+  wrong cuts 61.2 → **16.0 s/h**, missed 1.6 → 7.1, precision 58.6 → 83.5 %, cost **124.0 → 39.0, Δ −85.0 [−114.1, −57.6]**. t400 alone 43.7, s3b alone 50.3, so on clean text the pair is the best teacher.
+  Lost ads are 62 runs, 671 s, 531 s of it in 14 runs: long comedy host-reads and sponsor tags. End-to-end smoke on 6 episodes: lab9 → prep2 → ettin_items, line counts match.
+  **Started:** labels for stu1's 31 shards, `ionisger/p95-lab9-1` (16) and `-2` (15), ~7 h each.
