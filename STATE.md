@@ -16,6 +16,7 @@ Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§
   (`build/p95/rejoin.py`), the pair's podcast cost falls 108.6 → 34.9 (144 episodes); 48 % of the ad seconds taught to round 1 vanish.
 - **Finish line met 26 Dec 09:55** (round 1 decided and shipped as optional, Qwen4 closed, round 2 running unattended). When `build/p95/r2drive.log` says "== round 2 chain complete": stu4's podcast predictions (`build/p91/rss2stu/run.py`), then the
   round 2 rule in `build/p91/PLAN.md`. PIDs 26 Dec: supervisor 63986, r2drive 74295. The Mac has to stay on power for the local steps.
+- **26 Dec 17:28:** all 31 label shards done, 173,547 repaired windows; stu4's first session (`pandscar/p95-stu4-s1`, up to 10.8 h) is training. About 36 GPU hours in all, so a second and third session follow by themselves.
 - **Round 2 running:** stu4 = stu1 on repaired text and fresh labels. `build/p95/r2drive.py` does labels → windows → training on C/A → diag by itself.
 - **Jobs** (PIDs in `<log>.pid`): `build/p90/logs/supervisor.log` (restarts the driver and round 2), `build/p91/logs/driver.log`, `build/p95/r2drive.log`.
 - **Check:** `tail -2 build/p95/r2drive.log build/p91/logs/driver.log build/p90/logs/supervisor.log`
