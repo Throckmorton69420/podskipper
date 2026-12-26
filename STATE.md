@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-22, Pass 94: Ad Skipping in three pages; before that Pass 93, 21 Dec: whole-app pass)
+# STATE — PodSkipper (updated 2026-12-25; next: the Reader, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md); Pass 94: Ad Skipping in three pages; before that Pass 93, 21 Dec: whole-app pass)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
@@ -48,8 +48,8 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Batch 7 pushed: `6250756`** (a log line writes a line, not the whole log: about 100 MB a day less on his phone). Its IPA holds everything: run 50996405243 succeeded.
 - **Left:** one phone pass (his: [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md)). His answer on Ad Skipping came 22 Dec: option A, built in Pass 94.
 - **Tools:** `build/p93/unit.sh <tag> ALL`, `ui.sh <tag> tests`, `same-finds.sh`, `meter.py <iphone|ipad>` (wake-ups, CPU, writes, memory).
-- **Reader jobs running since 22 Dec 21:44:** supervisor PID 28982 (`build/p90/logs/supervisor.log`), driver 29010, restarted by it (`build/p91/logs/driver.log`), `saturday.sh`
-  28994 (`build/p92/logs/q4think-full.log`). All wait for the Kaggle quota, Sat 26 Dec 00:00 UTC. A Mac restart stops them. Check: `ps -axo pid,command | grep -E "p91/driver|p90/supervisor|saturday.sh"`.
+- **Reader jobs STOPPED on the Mac, 25 Dec between 21:34 and 22:01** (supervisor, driver, `saturday.sh`). The students' session 4 runs on Kaggle regardless, until about
+  06:00 EST 26 Dec. A new session restarts them and owns the Reader: **[READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md)**.
 
 ## Pass 92 (20 Dec 23:25) — GPU week spent; Bonsai out; fusion unresolved; boundary stage dropped; rematch staged ([PLAN](build/p91/PLAN.md) "Pass 92")
 - Kaggle: A/B/C at 29/30 GPU h until **Sat 26 Dec 00:00 UTC**; students (≈ 7/11/7 h left, checkpoints saved) resume
