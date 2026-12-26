@@ -1,8 +1,18 @@
-# STATE — PodSkipper (updated 2026-12-25; next: the Reader, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md); Pass 94: Ad Skipping in three pages; before that Pass 93, 21 Dec: whole-app pass)
+# STATE — PodSkipper (updated 2026-12-25 23:50; now: the Reader round, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md); before that Pass 94, 93)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
+
+## Reader round (from 25 Dec 23:35 EST) — owner of the Reader now
+- **Finish line:** (1) stu1/2/3 trained, compared with t400+s3b, their disputed regions judged blind, G3 decided; (2) the Qwen4
+  thinking-on test judged, rule (a/b/c) applied; (3) round 2 chosen by the written plan and running unattended. A student that passes G3
+  also needs NE packages, Swift runner, tests, IPA and one phone check. Rules: `build/p91/PLAN.md` "Amendment 16 Dec" and "Thinking-on rule".
+- **Restarted 25 Dec 23:34:** supervisor PID 55377 (it restarted the driver, 55410), `saturday.sh` 55391. PIDs live in `<log>.pid`:
+  `build/p90/logs/supervisor.log`, `build/p91/logs/driver.log`, `build/p92/logs/q4think-full.log`. Quit test: `build/p92/logs/quit-test.log.pid`
+  (a `sleep`): if it is gone after the Claude app was quit, detach.py jobs don't survive that.
+- **stu1 finished 25 Dec** (session 4: 3.4 h). Scoring: `build/p91/logs/diag-stu1.log`; cost path `build/p91/g3.sh grid|pool|cost <cand>`.
+- **Check:** `tail -3 build/p91/logs/driver.log build/p92/logs/q4think-full.log build/p90/logs/supervisor.log`
 
 ## North star and open objectives (never drop silently)
 Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, finding and skipping ads on device.
@@ -48,7 +58,7 @@ Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, fin
 - **Batch 7 pushed: `6250756`** (a log line writes a line, not the whole log: about 100 MB a day less on his phone). Its IPA holds everything: run 50996405243 succeeded.
 - **Left:** one phone pass (his: [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md)). His answer on Ad Skipping came 22 Dec: option A, built in Pass 94.
 - **Tools:** `build/p93/unit.sh <tag> ALL`, `ui.sh <tag> tests`, `same-finds.sh`, `meter.py <iphone|ipad>` (wake-ups, CPU, writes, memory).
-- **Reader jobs STOPPED on the Mac, 25 Dec between 21:34 and 22:01** (supervisor, driver, `saturday.sh`). The students' session 4 runs on Kaggle regardless, until about
+- *(superseded: restarted 23:34, see the top)* Reader jobs stopped on the Mac, 25 Dec between 21:34 and 22:01 (supervisor, driver, `saturday.sh`). The students' session 4 runs on Kaggle regardless, until about
   06:00 EST 26 Dec. A new session restarts them and owns the Reader: **[READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md)**.
 
 ## Pass 92 (20 Dec 23:25) — GPU week spent; Bonsai out; fusion unresolved; boundary stage dropped; rematch staged ([PLAN](build/p91/PLAN.md) "Pass 92")

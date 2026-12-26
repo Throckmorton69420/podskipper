@@ -202,3 +202,32 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   the non-eval ones trained the pair, so they can't join eval). Deferral stands. (2) For rule (a)/(b): the 240 r2
   episodes thinking on (882 windows ≈ 8.3 account-h) are staged as <owner>/p92-q4-think-r2 on B (slice 0/2) and C
   (1/2), kits uploaded; push both kernels once the 160's regions are judged and the rule says (a) or (b).
+
+## Round 1 results (from 25 Dec 2026 23:57)
+- **stu1** (270,905 windows, 1 epoch, finished in session 4; `diag-stu1.json`, NBOOT 2000, vs t400+s3b PR-AUC 99.463, Sens@99.8 97.90):
+  alone ΔPR −0.063 [−0.127, −0.007], Sens@99.8 97.68 → **fails G3a**; +s3b −0.010 [−0.047, +0.025], 97.87 → **fails G3a**;
+  +t400+s3b **+0.007 [−0.013, +0.027]**, 97.95 → passes G3a at the point (lower bounds ≥ −0.05), so its cost path runs
+  (`build/p91/g3.sh`). Its PR gain's CI includes 0: volume alone has not shown a gain ("ΔPR CI lower > 0" is round 2's volume test).
+- **26 Dec 00:06 — the round-1 labels carry the teacher's false alarms (measured; before any stu2/stu3 or Qwen4 result).** Asked first whether T400's
+  Kaggle fp16 labels were corrupt: no (`labelcheck.py`: 0 non-finite; `align.py`/`align2.py`: cue words peak at offset 0 for both teachers).
+  But S3b and T400 dispute far more on podcasts than on eval v9: S3b-ad/T400-show 6,756 sentences beside 23,483 agreed ads in the
+  sampled lab8 spans, against 298 beside 15,962 on eval v9 (one episode in three). Cause: lab8 gives each episode's span = S3b's most ad-like 120 sentences;
+  where an episode has no ad that is ordinary talk, and the pair rates such talk 0.5–0.8 ad (read by hand: a blood-test question, a Swahili
+  sketch, an audiobook). Those soft targets are in every student's corpus. Eval v9 (YouTube audio of 239 shows) hardly triggers it, so it can
+  neither show the damage nor reward the repair. His own episodes agree in direction (show cut 4.0–4.4 s/h vs 1.0–1.3 on v9, RETHINK §3).
+  Consequence for round 2, whichever rule fires: repair the doubtful spans' labels, and measure on held-out RSS episodes too (reported, never gating G3).
+- **26 Dec 00:10 — held-out podcast set ("RSS set"), fixed before any reader is scored on it.** `rss_select.py`: 148 SPoRC feed episodes (118 h) of 46
+  of his shows, which every training selection excluded; no cue filter, ≤ 6 a show, seed 26. `rss.py`: the app's decoder at each candidate's
+  operating point (pair family b +0.25, S3b 0.00); every region any reader cuts as ad is judged blind (RUBRIC); report false-cut and
+  missed seconds per hour and precision, paired against t400+s3b, episode bootstrap. It is reported with G3 and used to choose round 2's
+  data; it never gates G3 (his shows only; ads no reader finds are invisible).
+- **26 Dec 00:09 — leak audit corrected.** The "not an eval show" filter (plan.py, audit.py) compares "YouTube @<channel id>" with podcast
+  names, so it never matched (412,473 episodes before and after). Up to 68 of eval v9's 239 channels have the same-named podcast in some training
+  selection (`showleak.py`, includes chance matches such as "Breaking News!"). Episodes themselves stay protected by title + 6-gram shingles, and
+  that text only ever carried model labels. G3 is therefore also computed without those channels (sensitivity check, reported).
+- **26 Dec 00:35 — stu1+t400+s3b passes G3b, so it passes G3 as written** (`logs/cost-stu1trio.log`, `build/p84/decision-v9-stu1+t400+s3b.json`; its 18 new
+  regions judged blind → `adj/out23.json`: 11 show, 6 ad, 1 plug): v9 cost 8.44 vs 8.47 s/h, **Δ −0.04 [−0.40, +0.31]**, ΔSens −0.07. Point ≤ +0.25 and
+  upper ≤ +1.0 hold. Both halves pass at the point only: a tie in effect. Which passing candidate ships is decided after stu2/stu3 and the
+  combined ensembles ("several pass → highest PR-AUC"). A trio with T400 needs a second 733 MB encoder on the phone.
+- **26 Dec 00:30 — Kaggle sign-in gap.** kagglesdk 2.2.5 renews its 12 h token only 30 min after expiry, so all accounts look signed out for 30 min twice a day
+  (00:23–00:53). `saturday.sh` took that for "finished" and failed; the kernel was unaffected. Replaced by `q4think/collect-full.sh` on `kwait.sh`.
