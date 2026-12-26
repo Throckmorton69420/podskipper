@@ -10,7 +10,7 @@ Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§
   also needs NE packages, Swift runner, tests, IPA and one phone check. Rules and every result: `build/p91/PLAN.md`.
 - **Round 1 so far:** stu1 and stu3 alone fail G3; each with t400+s3b passes as a tie (v9 Δcost −0.04 and −0.01). stu2 is in its last session.
 - **Found 26 Dec: SPoRC lines are broken at speaker-label flips**, in the training text and the podcast test set (not in the app or eval v9). Repaired
-  (`build/p95/rejoin.py`), the pair's podcast cost falls 124.0 → 39.0; 48 % of the ad seconds taught to round 1 vanish.
+  (`build/p95/rejoin.py`), the pair's podcast cost falls 108.6 → 34.9 (144 episodes); 48 % of the ad seconds taught to round 1 vanish.
 - **Round 2 running:** stu4 = stu1 on repaired text and fresh labels. `build/p95/r2drive.py` does labels → windows → training on C/A → diag by itself.
 - **Jobs** (PIDs in `<log>.pid`): `build/p90/logs/supervisor.log` (restarts the driver and round 2), `build/p91/logs/driver.log`, `build/p95/r2drive.log`,
   `build/p92/logs/q4think-full.log` (ends "ready to judge").

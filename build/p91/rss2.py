@@ -19,7 +19,7 @@ def cuts2(c):
     json.dump(out, open(f"{HERE}/cuts/J:{c}.json", "w")); print("J:" + c, "b", b, "ad cuts", sum(x[2] in ("ad", "crossPromo") for v in out.values() for x in v))
 def judged():
     """k → list of (start, end, label) judged intervals: the first pool on original lines, later pools on joined lines (first verdict wins)"""
-    iv = {e["k"]: [] for e in EPS}
+    iv = {k: [] for k in O}
     def add(files, pool_, src):
         v = {o["id"]: o for f in files for o in json.load(open(f))}
         for r in pool_:
@@ -55,6 +55,8 @@ def pool2(tag, systems):
     json.dump([dict(id=r["id"], lines=[dict(n=i, judge=i in r["only"], text=J[r["k"]]["sents"][i]["text"]) for i in range(max(0, r["a"] - 3), min(len(J[r["k"]]["sents"]), r["b"] + 4))]) for r in new], open(f"{HERE}/batch-J{tag}.json", "w"))
     print(len(new), "new regions", sum(len(r["only"]) for r in new), "lines")
 def report2(systems):
+    global EPS
+    dup=set(json.load(open(f'{HERE}/dups.json'))); EPS=[e for e in EPS if e['k'] not in dup]; print(len(EPS),'episodes (reposts counted once)')
     iv = judged(); hrs = np.array([e["sents"][-1]["end"] / 3600 for e in EPS]); R = {}
     G = {e["k"]: raster(e, iv[e["k"]], lambda x: CODE[x[2]]) for e in EPS}
     for s in systems:

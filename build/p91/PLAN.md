@@ -278,3 +278,8 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   wrong cuts 61.2 → **16.0 s/h**, missed 1.6 → 7.1, precision 58.6 → 83.5 %, cost **124.0 → 39.0, Δ −85.0 [−114.1, −57.6]**. t400 alone 43.7, s3b alone 50.3, so on clean text the pair is the best teacher.
   Lost ads are 62 runs, 671 s, 531 s of it in 14 runs: long comedy host-reads and sponsor tags. End-to-end smoke on 6 episodes: lab9 → prep2 → ettin_items, line counts match.
   **Started:** labels for stu1's 31 shards, `ionisger/p95-lab9-1` (16) and `-2` (15), ~7 h each.
+- **26 Dec 03:01 — checks on the podcast set.** Four pairs of its 148 episodes are reposts (or share over half their text), now counted once (144; `build/p91/rss/dups.json`), so figures above move. **Use these (144 episodes): pair 108.6 → 34.9, Δ −73.7 [−101.5, −49.1]; wrong cuts 53.5 → 14.1 s/h, missed 1.6 → 6.6, precision 59.0 → 83.6 %; on
+  repaired text t400 alone 39.7, s3b alone 45.4.** The go decision is unchanged.
+  Overlapping speaker turns shuffle only 0.1 % of lines (about 3 % of episodes have ≥ 1 %), here and in training: not worth a second repair. What the pair still cuts wrongly on
+  repaired text (`rss2false.py`): 1,881 s, 63 % of it in 11 whole cuts of product talk that isn't an ad (QVC, a ring review, a guest's own practice), the rest around real ads.
+- stu3+t400+s3b secondary (`extras.py`): plug-scored Δ +0.13 [−0.30, +0.61], English −0.01, no leaked channel −0.51 [−1.27, +0.12], share ≤10/≤5 83.2 % vs 83.3 %. A tie throughout.
