@@ -283,5 +283,5 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
   Overlapping speaker turns shuffle only 0.1 % of lines (about 3 % of episodes have ≥ 1 %), here and in training: not worth a second repair. What the pair still cuts wrongly on
   repaired text (`rss2false.py`): 1,881 s, 63 % of it in 11 whole cuts of product talk that isn't an ad (QVC, a ring review, a guest's own practice), the rest around real ads.
 - stu3+t400+s3b secondary (`extras.py`): plug-scored Δ +0.13 [−0.30, +0.61], English −0.01, no leaked channel −0.51 [−1.27, +0.12], share ≤10/≤5 83.2 % vs 83.3 %. A tie throughout.
-- **The gold corpus has the same damage (26 Dec 03:05).** Its three SPoRC sources (patterns 707, mid 1,743, teacher-train 8,426 = 10,876 of 13,959 episodes) have 30–32 % unpunctuated lines;
+- **The gold corpus has the same damage (26 Dec 03:05).** Its three SPoRC sources (patterns 707, mid 1,743, teacher-train 8,426 = 10,876 of 13,959 entries, 10,630 unique episodes, 9,657 h) have 30–32 % unpunctuated lines;
   the three SponsorBlock sources 1 %. So T400 and S3b themselves learned partly from broken text. Repair is prepared, not started (`build/p95/goldshard.py` → shard 900): it runs if stu4 wins.
