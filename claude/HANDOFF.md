@@ -4,6 +4,18 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z33. Pass 95 — Reader round 1 results and round 2 (from 25 December 2026, in progress)
+
+Full record with every number and rule: `build/p91/PLAN.md` (from "Amendment 16 Dec"). No app code changed; the detector and weights on the phone are the same.
+- **Round 1:** students stu1 and stu3 (400M, one third of the corpus each) fail G3 alone and pass as a trio with t400+s3b, a tie on every measure (v9 Δcost −0.04 and −0.01 s/h). stu2 is
+  training. Students taught by the pair tie it; a trio would put a second 733 MB encoder on the phone for no measured gain.
+- **Podcast-feed test set (new, reported, never gating):** 144 held-out episodes of his shows' feeds, judged blind (`build/p91/rss2.py report`).
+- **The finding:** SPoRC text was split at every speaker-label flip, so sentences break mid-way, in all stage-1 training text, 10,630 gold episodes and this test set. The app's transcripts
+  and eval v9 are clean. Re-joined (`build/p95/rejoin.py`), the pair's podcast cost falls 108.6 → 34.9 [Δ −101.5, −49.1] and 48 % of the ad seconds S3b taught round 1 vanish.
+- **Round 2 (rule fixed before its numbers):** stu4 = stu1 on repaired text with fresh labels; `build/p95/r2drive.py` runs it unattended. If it wins, the other two thirds and the gold corpus
+  (`build/p95/goldshard.py`) are repaired next.
+- **Eval-show filter fixed by name** (`build/p88/stage1/audit.py`) for shards built from now on; in three sampled shards 9 of 17,799 episodes would have been removed.
+
 ## 1z32. Pass 94 (22 Dec): Settings › Ad Skipping is three pages; the show header's links; the whole UI set
 Brief `claude/PASS94-PROMPT.md`; plan and log `build/p94/PLAN.md`.
 - **Option A:** `Views/AdFinderViews.swift` holds `AdFinderRow` (the last row of Ad Skipping, naming the finder in use), `AdFinderView` and

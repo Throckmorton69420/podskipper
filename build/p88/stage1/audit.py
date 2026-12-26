@@ -29,6 +29,9 @@ else:                                   # streamed (t2 alone is 1.7 GB of JSON �
                 buf = tail + chunk; used |= {m.decode() for m in GUID.findall(buf)}; tail = buf[-200:]
     os.makedirs(os.path.dirname(CACHE), exist_ok=True); json.dump(sorted(used), open(CACHE, "w"))
     print(f"used guids cached: {len(used):,}", flush=True)
+# eval v9 shows are "YouTube @<channel id>", so the show-key check below never matched a podcast name (found 25 Dec 2026). By NAME instead: podcasts whose name
+# appears in an eval episode's title (build/p91/showleak.py → showleak.json; a lower bound). Applies to shards built from now on; shards 0–92 were built without it.
+nk = lambda x: re.sub(r"[^a-z0-9]", "", (x or "").lower()); leak = {nk(x) for x in json.load(open(f"{ROOT}/build/p91/showleak.json"))}
 his = {rd.show_key(m["show"]) for m in corpus.load_manifest()["episodes"].values()}
 c = collections.Counter(); keep = []
 for e in eps:
@@ -37,6 +40,7 @@ for e in eps:
     if rd.show_key(e["show"]) in his: c["his show"] += 1; continue
     if sbs.HIS_SHOWS.search(e["title"] or ""): c["title names his show"] += 1; continue
     if rd.show_key(e["show"]) in vs: c["P76 val show"] += 1; continue
+    if nk(e["show"]) in leak: c["eval-v9 show by name"] += 1; continue
     keep.append(e)
 print(f"[{G}] after hold-outs {len(eps)}; skipped {dict(c)}; kept {len(keep)}", flush=True)
 W = re.compile(r"[a-z0-9']+")
