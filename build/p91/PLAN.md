@@ -313,3 +313,6 @@ library (pause/loudness/music at the pair's edges vs his corrected edges) before
 - **26 Dec 09:38 — the user's 11 test episodes (reported, never gating; `test11/compare.txt`, app's Swift reader on the Neural Engine, detector HEAD):** heard / show cut s/h: S3b 16.3 / 1.4, pair 11.9 / 0.9, R2 13.9 / 1.8.
   R2 − pair: heard +1.9 [−1.2, +7.1], cut +1.0 [−0.2, +2.9]. With b +0.25 fixed (+0.11 [−0.14, +0.40]) and plug-scored (+0.40 [+0.01, +0.86]), nothing reported favours R2 except Hard (one sample). The rule ships it as an optional file; the advice to
   the user is to leave it out. Pair − S3b on the same episodes: heard −4.3 [−14.4, +2.5], cut −0.5.
+- **28 Dec 06:26 — stu4 trained (4 sessions) and scored; round 2 not decided yet (`build/p95/diag-stu4.json`, NBOOT 2000).** Reference PR 99.462, Sens@99.8 97.89. stu4 alone ΔPR −0.041 [−0.097, +0.007], 97.74 → fails G3a;
+  +s3b −0.005 [−0.034, +0.024], 97.87 → fails; **+t400+s3b +0.009 [−0.008, +0.027], 97.96 → passes G3a.** stu4 alone 99.422 vs stu1 alone 99.402: the first half of the round 2 rule holds at the point.
+  Left: G3b for the trio (own regions judged blind) and the podcast set for stu4 alone (bar 42.5; predictions started 28 Dec 15:23, `logs/rss2-stu4.log`).

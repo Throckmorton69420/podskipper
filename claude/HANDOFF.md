@@ -4,6 +4,13 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z34. Pass 96 (asked 28 December 2026, not started): Apple's pages stay current by themselves; round 2's decision
+Brief `claude/PASS96-PROMPT.md`. The Reader session audited this and changed no app code.
+- **Already live from Apple:** New, Search, categories, rooms and charts (`StoreClient`), 2 h fresh, refetched on return to the app and in the background refresh; unknown shelf types drawn in the nearest style.
+- **Gaps:** no Apple shelves on Home; an open tab isn't told about a refreshed page; a page read as empty replaces a good one; format changes are recorded nowhere; ten shelf types without a drawing of their own; See All wrong on charts and
+  cut short on multi-room pages; two language tiles open New; the fallback is a fixed US list. Evidence: `build/p96/probe.py` and `probe-2026-12-28.txt`.
+- **stu4** trained in 4 sessions (28 Dec 06:10; `build/p95/diag-stu4.json`): the trio passes G3a at the point, +0.009 [−0.008, +0.027]; alone it beats stu1 on PR-AUC (99.422 vs 99.402). G3b and the podcast set (bar 42.5) are still to be judged.
+
 ## 1z33. Pass 95 — Reader round 1 results and round 2 (from 25 December 2026, in progress)
 
 Full record with every number and rule: `build/p91/PLAN.md` (from "Amendment 16 Dec"). The app gained a slot for an optional second larger reader (below); without its file the phone finds ads exactly as before.

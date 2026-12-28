@@ -8,6 +8,12 @@ Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; 
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
 
+## Pass 96 overlay (28 December 2026): Apple's pages stay at parity by themselves
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X96-01 | **Home, New, Search, categories, category pages and subpages stay updated and at parity with Apple Podcasts by themselves, regularly, built into the app** (his words in `PASS96-PROMPT.md`) | L01, X58-05 | **D:** audited in code and against Apple's live pages, 28 Dec; content of New, Search and categories is already live, ten gaps listed in the brief §2. **OPEN** |
+
 ## Pass 94 overlay (22 December 2026): option A for Ad Skipping, and what Pass 93 left open
 
 | ID | Item | Extends | Status (D · I · T · L · S · P) |

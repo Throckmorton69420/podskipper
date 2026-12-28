@@ -1,0 +1,714 @@
+
+## https://podcasts.apple.com/us/new
+   final=https://podcasts.apple.com/us/new 200 bytes=3480040 title='New' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   showcase | None | {'Showcase': 16} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802810999
+   brick | '2026 in Review' | {'Brick': 4} | seeAll=None
+   largeChartLockup | 'Top Video Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   largeLockup | 'What We’re Watching' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6848315523
+   largeChartLockup | 'Top Series' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   episodeHero | 'The Moment' | {'LegacyEpisodeLockup': 9} | seeAll=https://podcasts.apple.com/us/room/6802811007
+   showHero | 'Best Shows of 2026' | {'ShowHero': 10} | seeAll=https://podcasts.apple.com/us/room/6832369318
+   episodeHero | 'Best Episodes of 2026' | {'LegacyEpisodeLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6832369320
+   episodeHero | 'Worth the Watch' | {'LegacyEpisodeLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802811191
+   largeLockup | 'New Seasons' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802811193
+   largeChartLockup | 'Top Society & Culture Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1324
+   largeChartLockup | 'Top Comedy Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1303
+   largeChartLockup | 'Top True Crime Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1488
+   showHero | 'New Trailers' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6802811201
+   showHero | 'Essentials' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6802811203
+   brick | 'More to Discover' | {'Brick': 13} | seeAll=None
+
+## https://podcasts.apple.com/us/search
+   final=https://podcasts.apple.com/us/search 200 bytes=277609 title=None keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'url']
+   searchLanding | None | {'Link': 37} | seeAll=None
+   labelWithoutTopSeparator | None | {'Label': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+
+## https://podcasts.apple.com/us/charts
+   final=https://podcasts.apple.com/us/charts 200 bytes=1386339 title='Top Charts' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Video Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-video&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Subscriber Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-subscriber&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Series' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-series&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcast-episodes&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   channelOrdinal | 'Top Subscriber Channels' | {'LegacyChannelLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-subscriber&genre=26&l=en-US&limit=24&types=podcast-channels&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+
+## https://podcasts.apple.com/us/home
+   final=https://podcasts.apple.com/us/home 200 bytes=1585411 title='Home' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   largeLockup | 'Popular Shows' | {'LegacyLockup': 12} | seeAll=None
+   largeLockup | 'Now with Video' | {'LegacyLockup': 12} | seeAll=None
+   showHero | 'New Shows for You' | {'ShowHero': 12} | seeAll=None
+   largeLockup | 'Essential Listens' | {'LegacyLockup': 12} | seeAll=None
+
+SEARCH LINKS
+   ('searchLanding', 'Top Charts', 'https://podcasts.apple.com/us/charts')
+   ('searchLanding', "Replay '26", None)
+   ('searchLanding', 'Society & Culture', 'https://podcasts.apple.com/us/genre/1324')
+   ('searchLanding', 'True Crime', 'https://podcasts.apple.com/us/genre/1488')
+   ('searchLanding', 'Comedy', 'https://podcasts.apple.com/us/genre/1303')
+   ('searchLanding', 'News', 'https://podcasts.apple.com/us/genre/1489')
+   ('searchLanding', 'Education', 'https://podcasts.apple.com/us/genre/1304')
+   ('searchLanding', 'Health & Fitness', 'https://podcasts.apple.com/us/genre/1512')
+   ('searchLanding', '2026 in Review', 'https://podcasts.apple.com/us/grouping/193394')
+   ('searchLanding', 'Video', 'https://podcasts.apple.com/us/grouping/199603')
+   ('searchLanding', 'Series', 'https://podcasts.apple.com/us/grouping/195672')
+   ('searchLanding', 'Podcasts in Spanish', 'https://podcasts.apple.com/us/new')
+   ('searchLanding', 'Sleep', 'https://podcasts.apple.com/us/grouping/195523')
+   ('searchLanding', 'Climate', 'https://podcasts.apple.com/us/grouping/196122')
+   ('searchLanding', 'Podcasts by Language', 'https://podcasts.apple.com/us/new')
+   ('searchLanding', 'Business', 'https://podcasts.apple.com/us/genre/1321')
+   ('searchLanding', 'Sports', 'https://podcasts.apple.com/us/genre/1545')
+   ('searchLanding', 'Mental Health', 'https://podcasts.apple.com/us/genre/1517')
+   ('searchLanding', 'Self-Improvement', 'https://podcasts.apple.com/us/genre/1500')
+   ('searchLanding', 'History', 'https://podcasts.apple.com/us/genre/1487')
+   ('searchLanding', 'Religion & Spirituality', 'https://podcasts.apple.com/us/genre/1314')
+   ('searchLanding', 'Entrepreneurship', 'https://podcasts.apple.com/us/genre/1493')
+   ('searchLanding', 'TV & Film', 'https://podcasts.apple.com/us/genre/1309')
+   ('searchLanding', 'Arts', 'https://podcasts.apple.com/us/genre/1301')
+   ('searchLanding', 'Kids & Family', 'https://podcasts.apple.com/us/genre/1305')
+   ('searchLanding', 'Science', 'https://podcasts.apple.com/us/genre/1533')
+   ('searchLanding', 'Documentary', 'https://podcasts.apple.com/us/genre/1543')
+   ('searchLanding', 'Relationships', 'https://podcasts.apple.com/us/genre/1544')
+   ('searchLanding', 'Technology', 'https://podcasts.apple.com/us/genre/1318')
+   ('searchLanding', 'Fiction', 'https://podcasts.apple.com/us/genre/1483')
+   ('searchLanding', 'Leisure', 'https://podcasts.apple.com/us/genre/1502')
+   ('searchLanding', 'Music', 'https://podcasts.apple.com/us/genre/1310')
+   ('searchLanding', 'Books', 'https://podcasts.apple.com/us/genre/1482')
+   ('searchLanding', 'Personal Journals', 'https://podcasts.apple.com/us/genre/1302')
+   ('searchLanding', 'Language Learning', 'https://podcasts.apple.com/us/genre/1498')
+   ('searchLanding', 'Parenting', 'https://podcasts.apple.com/us/genre/1521')
+   ('searchLanding', 'Government', 'https://podcasts.apple.com/us/genre/1511')
+   ('labelWithoutTopSeparator', '', None)
+
+==== CATEGORY PAGES 36
+
+## https://podcasts.apple.com/us/charts
+   final=https://podcasts.apple.com/us/charts 200 bytes=1386339 title='Top Charts' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Video Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-video&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Subscriber Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-subscriber&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Series' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-series&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcast-episodes&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   channelOrdinal | 'Top Subscriber Channels' | {'LegacyChannelLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-subscriber&genre=26&l=en-US&limit=24&types=podcast-channels&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+
+## https://podcasts.apple.com/us/genre/1324
+   final=https://podcasts.apple.com/us/genre/1324 200 bytes=1875396 title='Society & Culture' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   showcase | None | {'Showcase': 4} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1324
+   brick | 'More in Society & Culture' | {'Brick': 5} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6785903657
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1324
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833727331
+   powerswoosh | 'Featured Channels' | {'Link': 8} | seeAll=None
+   largeLockup | 'Documentary' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833727335
+   largeLockup | 'Personal Journals' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833727337
+   largeLockup | 'Philosophy' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833727339
+   largeLockup | 'Places & Travel' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833727341
+   largeLockup | 'Relationships' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833727343
+
+## https://podcasts.apple.com/us/genre/1488
+   final=https://podcasts.apple.com/us/genre/1488 200 bytes=1126730 title='True Crime' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   showcase | None | {'Showcase': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1488
+   brick | 'More in True Crime' | {'Brick': 12} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783825466
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1488
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832856197
+   largeLockup | 'True Crime Series' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832856199
+   powerswoosh | 'Featured Channels' | {'Link': 9} | seeAll=None
+
+## https://podcasts.apple.com/us/genre/1303
+   final=https://podcasts.apple.com/us/genre/1303 200 bytes=1842955 title='Comedy' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   showcase | None | {'Showcase': 3} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1303
+   brick | 'More in Comedy' | {'Brick': 3} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6785799746
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1303
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832572359
+   largeLockup | 'Comedy Series' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832572361
+   powerswoosh | 'Featured Channels' | {'Link': 4} | seeAll=None
+   largeLockup | 'Comedy Interviews' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832572363
+   largeLockup | 'Improv' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832572365
+   largeLockup | 'Stand-Up' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832572367
+   largeLockup | 'Comedy Fiction' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832572369
+
+## https://podcasts.apple.com/us/genre/1489
+   final=https://podcasts.apple.com/us/genre/1489 200 bytes=1406157 title='News' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   episodeHero | 'The Moment' | {'LegacyEpisodeLockup': 9} | seeAll=https://podcasts.apple.com/us/room/6785964671
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1489
+   largeLockup | 'Round-Ups' | {'LegacyLockup': 9} | seeAll=https://podcasts.apple.com/us/room/6785964683
+   largeLockup | 'Deeper Dives' | {'LegacyLockup': 15} | seeAll=https://podcasts.apple.com/us/room/6785964690
+   largeLockup | 'Investigative Reporting' | {'LegacyLockup': 17} | seeAll=https://podcasts.apple.com/us/room/6785964697
+   largeLockup | 'Business & Tech' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/room/6785964703
+   largeLockup | 'Political Analysis' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/room/6785964721
+   largeLockup | 'Political Commentary' | {'LegacyLockup': 11} | seeAll=https://podcasts.apple.com/us/room/6785964727
+   largeLockup | 'Climate' | {'LegacyLockup': 14} | seeAll=https://podcasts.apple.com/us/room/6785964734
+   channel | 'Channels' | {'LegacyChannelLockup': 11} | seeAll=https://podcasts.apple.com/us/room/6785964746 **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/genre/1304
+   final=https://podcasts.apple.com/us/genre/1304 200 bytes=1627726 title='Education' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   showcase | None | {'Showcase': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1304
+   brick | 'More in Education' | {'Brick': 4} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783785180
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1304
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832577826
+   largeLockup | 'Courses' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832577828
+   largeLockup | 'How To' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832577830
+   largeLockup | 'Language Learning' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832577832
+   largeLockup | 'Self-Improvement' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832578014
+
+## https://podcasts.apple.com/us/genre/1512
+   final=https://podcasts.apple.com/us/genre/1512 200 bytes=2034670 title='Health & Fitness' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1512
+   brick | 'More in Health & Fitness' | {'Brick': 7} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 19} | seeAll=https://podcasts.apple.com/us/room/6799556918
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1512
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832597744
+   powerswoosh | 'Featured Channels' | {'Link': 7} | seeAll=None
+   largeLockup | 'Alternative Health' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832597746
+   largeLockup | 'Fitness' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832597748
+   largeLockup | 'Medicine' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832597750
+   largeLockup | 'Mental Health' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832597752
+   largeLockup | 'Nutrition' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832597754
+   largeLockup | 'Sexuality' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832597756
+
+## https://podcasts.apple.com/us/grouping/193394
+   final=https://podcasts.apple.com/us/grouping/193394 200 bytes=2147147 title='2026 in Review' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   showcase | None | {'Showcase': 4} | seeAll=None
+   showHero | 'Best Shows of 2026' | {'ShowHero': 10} | seeAll=https://podcasts.apple.com/us/room/6835683232
+   episodeHero | 'Best Episodes of 2026' | {'LegacyEpisodeLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6832132074
+   showHero | 'Global Best of 2026' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6835847244
+   brick | 'Top Charts of 2026' | {'Brick': 10} | seeAll=None
+   largeLockup | 'Top Shows' | {'LegacyLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235801
+   largeLockup | 'Top Video Shows' | {'LegacyLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235805
+   largeLockup | 'Top New Shows' | {'LegacyLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235803
+   episodeWithArtwork | 'Top Episodes' | {'LegacyEpisodeLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235807 **UNKNOWN SHELF**
+   largeLockup | 'Top Series' | {'LegacyLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6832132325
+   largeLockup | 'Top Subscriber Shows' | {'LegacyLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235809
+   largeLockup | 'Most Followed Shows' | {'LegacyLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235811
+   largeLockup | 'Most Shared Shows' | {'LegacyLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235813
+   episodeWithArtwork | 'Most Shared Episodes' | {'LegacyEpisodeLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235815 **UNKNOWN SHELF**
+   channel | 'Top Channels' | {'LegacyChannelLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6835235817 **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/grouping/199603
+   final=https://podcasts.apple.com/us/grouping/199603 200 bytes=975333 title='Video' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   showcase | None | {'Showcase': 16} | seeAll=None
+   largeChartLockup | 'Top Video Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   showHero | 'What We’re Watching' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6848320616
+   episodeHero | 'Worth the Watch' | {'LegacyEpisodeLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6785571728
+
+## https://podcasts.apple.com/us/grouping/195672
+   final=https://podcasts.apple.com/us/grouping/195672 200 bytes=1155176 title='Series' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   showcase | None | {'Showcase': 2} | seeAll=None
+   largeChartLockup | 'Top Series' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   brick | 'Series by Category' | {'Brick': 5} | seeAll=None
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783809050
+   showHero | 'New to Series?' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6783809052
+   showHero | 'Series Essentials' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6783809056
+
+## https://podcasts.apple.com/us/new
+   final=https://podcasts.apple.com/us/new 200 bytes=3480040 title='New' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   showcase | None | {'Showcase': 16} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802810999
+   brick | '2026 in Review' | {'Brick': 4} | seeAll=None
+   largeChartLockup | 'Top Video Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   largeLockup | 'What We’re Watching' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6848315523
+   largeChartLockup | 'Top Series' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   episodeHero | 'The Moment' | {'LegacyEpisodeLockup': 9} | seeAll=https://podcasts.apple.com/us/room/6802811007
+   showHero | 'Best Shows of 2026' | {'ShowHero': 10} | seeAll=https://podcasts.apple.com/us/room/6832369318
+   episodeHero | 'Best Episodes of 2026' | {'LegacyEpisodeLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6832369320
+   episodeHero | 'Worth the Watch' | {'LegacyEpisodeLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802811191
+   largeLockup | 'New Seasons' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802811193
+   largeChartLockup | 'Top Society & Culture Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1324
+   largeChartLockup | 'Top Comedy Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1303
+   largeChartLockup | 'Top True Crime Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1488
+   showHero | 'New Trailers' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6802811201
+   showHero | 'Essentials' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6802811203
+   brick | 'More to Discover' | {'Brick': 13} | seeAll=None
+
+## https://podcasts.apple.com/us/grouping/195523
+   final=https://podcasts.apple.com/us/grouping/195523 200 bytes=996541 title='Sleep' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783812183
+   episodeHero | 'Natural Sounds' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/room/6783812187
+   episodeHero | 'Meditation Starter Pack' | {'LegacyEpisodeLockup': 11} | seeAll=https://podcasts.apple.com/us/room/6783812189
+   largeLockup | 'Sleep Sounds for Kids' | {'LegacyLockup': 8} | seeAll=https://podcasts.apple.com/us/room/6783812191
+   channel | 'Trusted Channels' | {'LegacyChannelLockup': 9} | seeAll=https://podcasts.apple.com/us/room/6783812193 **UNKNOWN SHELF**
+   largeLockup | 'Relaxing Listens' | {'LegacyLockup': 18} | seeAll=https://podcasts.apple.com/us/room/6783812195
+
+## https://podcasts.apple.com/us/grouping/196122
+   final=https://podcasts.apple.com/us/grouping/196122 200 bytes=1184617 title='Climate' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783896033
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783896035
+   largeLockup | 'Climate Series' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783896037
+   largeLockup | 'Nature' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6502308413
+   largeLockup | 'Natural Sciences' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6502308414
+   largeLockup | 'Earth Sciences' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6502308415
+
+## https://podcasts.apple.com/us/new
+   final=https://podcasts.apple.com/us/new 200 bytes=3480040 title='New' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   showcase | None | {'Showcase': 16} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802810999
+   brick | '2026 in Review' | {'Brick': 4} | seeAll=None
+   largeChartLockup | 'Top Video Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   largeLockup | 'What We’re Watching' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6848315523
+   largeChartLockup | 'Top Series' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   episodeHero | 'The Moment' | {'LegacyEpisodeLockup': 9} | seeAll=https://podcasts.apple.com/us/room/6802811007
+   showHero | 'Best Shows of 2026' | {'ShowHero': 10} | seeAll=https://podcasts.apple.com/us/room/6832369318
+   episodeHero | 'Best Episodes of 2026' | {'LegacyEpisodeLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6832369320
+   episodeHero | 'Worth the Watch' | {'LegacyEpisodeLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802811191
+   largeLockup | 'New Seasons' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6802811193
+   largeChartLockup | 'Top Society & Culture Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1324
+   largeChartLockup | 'Top Comedy Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1303
+   largeChartLockup | 'Top True Crime Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1488
+   showHero | 'New Trailers' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6802811201
+   showHero | 'Essentials' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6802811203
+   brick | 'More to Discover' | {'Brick': 13} | seeAll=None
+
+## https://podcasts.apple.com/us/genre/1321
+   final=https://podcasts.apple.com/us/genre/1321 200 bytes=2055768 title='Business' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1321
+   brick | 'More in Business' | {'Brick': 6} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6799547431
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1321
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832543675
+   powerswoosh | 'Featured Channels' | {'Link': 9} | seeAll=None
+   largeLockup | 'Careers' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832543677
+   largeLockup | 'Entrepreneurship' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832543679
+   largeLockup | 'Investing' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832543681
+   largeLockup | 'Management' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832543683
+   largeLockup | 'Marketing' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832543685
+   largeLockup | 'Non-Profit' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832543687
+
+## https://podcasts.apple.com/us/genre/1545
+   final=https://podcasts.apple.com/us/genre/1545 200 bytes=2166369 title='Sports' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1545
+   brick | 'More in Sports' | {'Brick': 15} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6785676076
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1545
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832893247
+   largeLockup | 'Gripping Sports Series' | {'LegacyLockup': 8} | seeAll=https://podcasts.apple.com/us/room/6785682801
+   powerswoosh | 'Featured Channels' | {'Link': 10} | seeAll=None
+   largeLockup | 'Baseball' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832893315
+   largeLockup | 'Basketball' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832893317
+   largeLockup | 'Fantasy Sports' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832893321
+   largeLockup | 'Football' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832893323
+   largeLockup | 'Hockey' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832893329
+   largeLockup | 'Soccer' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832893335
+
+## https://podcasts.apple.com/us/genre/1517
+   final=https://podcasts.apple.com/us/genre/1517 200 bytes=576667 title='Mental Health' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1517
+   largeLockup | 'Essentials' | {'LegacyLockup': 18} | seeAll=https://podcasts.apple.com/us/room/6785457485
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832599085
+
+## https://podcasts.apple.com/us/genre/1500
+   final=https://podcasts.apple.com/us/genre/1500 200 bytes=823179 title='Self-Improvement' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1500
+   largeLockup | 'Essentials' | {'LegacyLockup': 17} | seeAll=https://podcasts.apple.com/us/room/6783684387
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1500
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832579391
+
+## https://podcasts.apple.com/us/genre/1487
+   final=https://podcasts.apple.com/us/genre/1487 200 bytes=1047023 title='History' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1487
+   brick | 'More in History' | {'Brick': 7} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783797414
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1487
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832603101
+   largeLockup | 'History Series' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832603103
+
+## https://podcasts.apple.com/us/genre/1314
+   final=https://podcasts.apple.com/us/genre/1314 200 bytes=1948267 title='Religion & Spirituality' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1314
+   brick | 'More in Religion & Spirituality' | {'Brick': 7} | seeAll=None
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1314
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6834535940
+   largeLockup | 'Buddhism' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6834535942
+   largeLockup | 'Christianity' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6834536064
+   largeLockup | 'Hinduism' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6834536066
+   largeLockup | 'Islam' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6834536068
+   largeLockup | 'Judaism' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6834536070
+   largeLockup | 'Religion' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6834536072
+   largeLockup | 'Spirituality' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6834536074
+
+## https://podcasts.apple.com/us/genre/1493
+   final=https://podcasts.apple.com/us/genre/1493 200 bytes=785076 title='Entrepreneurship' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1493
+   largeLockup | 'Essentials' | {'LegacyLockup': 13} | seeAll=https://podcasts.apple.com/us/room/6784033280
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1493
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832559489
+
+## https://podcasts.apple.com/us/genre/1309
+   final=https://podcasts.apple.com/us/genre/1309 200 bytes=1972439 title='TV & Film' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1309
+   brick | 'More in TV & Film' | {'Brick': 5} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 19} | seeAll=https://podcasts.apple.com/us/room/6798858912
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1309
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6830000982
+   largeLockup | 'TV Adaptations' | {'LegacyLockup': 18} | seeAll=https://podcasts.apple.com/us/room/6798858927
+   powerswoosh | 'Featured Channels' | {'Link': 3} | seeAll=None
+   largeLockup | 'After Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6830000984
+   largeLockup | 'Film History' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6830000986
+   largeLockup | 'Film Interviews' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6830001168
+   largeLockup | 'Film Reviews' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6830001170
+   largeLockup | 'TV Reviews' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6830001172
+
+## https://podcasts.apple.com/us/genre/1301
+   final=https://podcasts.apple.com/us/genre/1301 200 bytes=2013766 title='Arts' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   showcase | None | {'Showcase': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1301
+   brick | 'More in Arts' | {'Brick': 6} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6795084314
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1301
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6831825524
+   powerswoosh | 'Featured Channels' | {'Link': 6} | seeAll=None
+   largeLockup | 'Books' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6831825526
+   largeLockup | 'Design' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6831825528
+   largeLockup | 'Fashion & Beauty' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6831825530
+   largeLockup | 'Food' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6831825532
+   largeLockup | 'Performing Arts' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6831825534
+   largeLockup | 'Visual Arts' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6831825536
+
+## https://podcasts.apple.com/us/genre/1305
+   final=https://podcasts.apple.com/us/genre/1305 200 bytes=1188196 title='Kids & Family' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   showcase | None | {'Showcase': 4} | seeAll=None
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6785674652
+   episodeWithArtwork | 'Winter Wonders' | {'LegacyEpisodeLockup': 9} | seeAll=https://podcasts.apple.com/us/room/6841677260 **UNKNOWN SHELF**
+   brick | 'Explore by Age' | {'Brick': 5} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6785674657
+   largeLockup | 'Familiar Friends' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/room/6785674665
+   brick | 'Life Toolkit' | {'Brick': 5} | seeAll=None
+   powerswoosh | 'Trusted Providers' | {'Link': 12} | seeAll=None
+   largeLockup | 'Series for Kids' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6785674671
+   largeLockup | 'Sleep Sounds for Kids' | {'LegacyLockup': 8} | seeAll=https://podcasts.apple.com/us/room/6785674677
+   brick | 'Common Sense Media' | {'Brick': 4} | seeAll=None
+
+## https://podcasts.apple.com/us/genre/1533
+   final=https://podcasts.apple.com/us/genre/1533 200 bytes=2536352 title='Science' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1533
+   brick | 'More in Science' | {'Brick': 9} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6800127357
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1533
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829982221
+   largeLockup | 'Astronomy' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829988890
+   largeLockup | 'Chemistry' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829989315
+   largeLockup | 'Earth Sciences' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829991036
+   largeLockup | 'Life Sciences' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829991456
+   largeLockup | 'Mathematics' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829991850
+   largeLockup | 'Natural Sciences' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829992384
+   largeLockup | 'Nature' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829992841
+   largeLockup | 'Physics' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829993515
+   largeLockup | 'Social Sciences' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829993517
+
+## https://podcasts.apple.com/us/genre/1543
+   final=https://podcasts.apple.com/us/genre/1543 200 bytes=1025143 title='Documentary' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1543
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783724984
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1543
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833727898
+   largeLockup | 'Documentary Series' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833727900
+
+## https://podcasts.apple.com/us/genre/1544
+   final=https://podcasts.apple.com/us/genre/1544 200 bytes=826562 title='Relationships' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1544
+   largeLockup | 'Essentials' | {'LegacyLockup': 18} | seeAll=https://podcasts.apple.com/us/room/6783750713
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1544
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833729867
+
+## https://podcasts.apple.com/us/genre/1318
+   final=https://podcasts.apple.com/us/genre/1318 200 bytes=1037501 title='Technology' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1318
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6783820349
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1318
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832535454
+   largeLockup | 'Tech News' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832535456
+
+## https://podcasts.apple.com/us/genre/1483
+   final=https://podcasts.apple.com/us/genre/1483 200 bytes=1590061 title='Fiction' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1483
+   brick | 'More in Fiction' | {'Brick': 3} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6800112793
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1483
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832588821
+   largeLockup | 'Fiction Series' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832588823
+   largeLockup | 'Comedy Fiction' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832588825
+   largeLockup | 'Drama' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832588827
+   largeLockup | 'Science Fiction' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832588829
+
+## https://podcasts.apple.com/us/genre/1502
+   final=https://podcasts.apple.com/us/genre/1502 200 bytes=2317149 title='Leisure' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1502
+   brick | 'More in Leisure' | {'Brick': 8} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 17} | seeAll=https://podcasts.apple.com/us/room/6800122601
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1502
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411333
+   largeLockup | 'Animation & Manga' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411335
+   largeLockup | 'Automotive' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411337
+   largeLockup | 'Aviation' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411339
+   largeLockup | 'Crafts' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411341
+   largeLockup | 'Games' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411343
+   largeLockup | 'Hobbies' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411345
+   largeLockup | 'Home & Garden' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411347
+   largeLockup | 'Video Games' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833411349
+
+## https://podcasts.apple.com/us/genre/1310
+   final=https://podcasts.apple.com/us/genre/1310 200 bytes=1562465 title='Music' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1310
+   brick | 'More in Music' | {'Brick': 3} | seeAll=None
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6800128399
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1310
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832527747
+   largeLockup | 'Apple Music Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/room/6800128428
+   powerswoosh | 'Featured Channels' | {'Link': 3} | seeAll=None
+   largeLockup | 'Music Commentary' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832527749
+   largeLockup | 'Music History' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832527751
+   largeLockup | 'Music Interviews' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832527753
+
+## https://podcasts.apple.com/us/genre/1482
+   final=https://podcasts.apple.com/us/genre/1482 200 bytes=585636 title='Books' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1482
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6795270831
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6831826245
+
+## https://podcasts.apple.com/us/genre/1302
+   final=https://podcasts.apple.com/us/genre/1302 200 bytes=830252 title='Personal Journals' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1302
+   largeLockup | 'Essentials' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6784031865
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1302
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833728136
+
+## https://podcasts.apple.com/us/genre/1498
+   final=https://podcasts.apple.com/us/genre/1498 200 bytes=740435 title='Language Learning' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1498
+   largeLockup | 'Essentials' | {'LegacyLockup': 10} | seeAll=https://podcasts.apple.com/us/room/6783682795
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1498
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6832579048
+
+## https://podcasts.apple.com/us/genre/1521
+   final=https://podcasts.apple.com/us/genre/1521 200 bytes=811204 title='Parenting' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1521
+   largeLockup | 'Essentials' | {'LegacyLockup': 17} | seeAll=https://podcasts.apple.com/us/room/6783693039
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1521
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6833381833
+
+## https://podcasts.apple.com/us/genre/1511
+   final=https://podcasts.apple.com/us/genre/1511 200 bytes=619028 title='Government' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   categoryHeader | None | {'CategoryHeader': 1} | seeAll=None
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1511
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 12} | seeAll=https://podcasts.apple.com/us/charts/1511
+   largeLockup | 'New Shows' | {'LegacyLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6829986129
+
+==== NEW subpages
+
+## https://podcasts.apple.com/us/multi-room/6818658667
+   final=https://podcasts.apple.com/us/multi-room/6818658667 200 bytes=359162 title='Best of 2026' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'uber', 'url']
+   paragraph | 'Best of 2026' | {'Paragraph': 1} | seeAll=None
+   largeLockup | 'Best Shows of 2026' | {'LegacyLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6818658665?l=en-US&with=entitlements%2ChlsVideo
+   episodeWithArtwork | 'Best Episodes of 2026' | {'LegacyEpisodeLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6818658666?l=en-US&with=entitlements%2ChlsVideo **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/grouping/193032
+   final=https://podcasts.apple.com/us/grouping/193032 200 bytes=502543 title='Show of the Year' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   showcase | None | {'Showcase': 6} | seeAll=None
+   episodeHero | 'Best of Baby, this is Keke Palmer' | {'LegacyEpisodeLockup': 5} | seeAll=https://podcasts.apple.com/us/room/6836051432
+   episodeHero | "Baby, Y'all Loved These!" | {'LegacyEpisodeLockup': 5} | seeAll=https://podcasts.apple.com/us/room/6836051614
+   episodeHero | 'Baby, She Was NOT Ready!' | {'LegacyEpisodeLockup': 5} | seeAll=https://podcasts.apple.com/us/room/6836051616
+
+## https://podcasts.apple.com/replay
+   final=https://podcasts.apple.com/replay 200 bytes=79377 title=None keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'shelves', 'title']
+
+## https://podcasts.apple.com/us/multi-room/6818667070
+   final=https://podcasts.apple.com/us/multi-room/6818667070 200 bytes=1160651 title='Top Charts of 2026' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'uber', 'url']
+   paragraph | 'Top Charts of 2026' | {'Paragraph': 1} | seeAll=None
+   largeLockup | 'Top Shows' | {'LegacyLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485088?l=en-US&with=entitlements%2ChlsVideo
+   largeLockup | 'Top Video Shows' | {'LegacyLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485091?l=en-US&with=entitlements%2ChlsVideo
+   largeLockup | 'Top New Shows' | {'LegacyLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485089?l=en-US&with=entitlements%2ChlsVideo
+   episodeWithArtwork | 'Top Episodes' | {'LegacyEpisodeLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485090?l=en-US&with=entitlements%2ChlsVideo **UNKNOWN SHELF**
+   largeLockup | 'Top Series' | {'LegacyLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485092?l=en-US&with=entitlements%2ChlsVideo
+   largeLockup | 'Top Subscriber Shows' | {'LegacyLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485093?l=en-US&with=entitlements%2ChlsVideo
+   largeLockup | 'Most Followed Shows' | {'LegacyLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485094?l=en-US&with=entitlements%2ChlsVideo
+   largeLockup | 'Most Shared Shows' | {'LegacyLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485095?l=en-US&with=entitlements%2ChlsVideo
+   episodeWithArtwork | 'Most Shared Episodes' | {'LegacyEpisodeLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485096?l=en-US&with=entitlements%2ChlsVideo **UNKNOWN SHELF**
+   channel | 'Top Channels' | {'LegacyChannelLockup': 10} | seeAll=https://amp-api.podcasts.apple.com/v1/editorial/us/rooms/6819485097?l=en-US&with=entitlements%2ChlsVideo **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/grouping/199603
+   final=https://podcasts.apple.com/us/grouping/199603 200 bytes=975333 title='Video' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   showcase | None | {'Showcase': 16} | seeAll=None
+   largeChartLockup | 'Top Video Shows' | {'LegacyLockup': 12} | seeAll=https://podcasts.apple.com/us/charts
+   showHero | 'What We’re Watching' | {'ShowHero': 20} | seeAll=https://podcasts.apple.com/us/room/6848320616
+   episodeHero | 'Worth the Watch' | {'LegacyEpisodeLockup': 20} | seeAll=https://podcasts.apple.com/us/room/6785571728
+
+## https://podcasts.apple.com/us/charts
+   final=https://podcasts.apple.com/us/charts 200 bytes=1386339 title='Top Charts' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   largeChartLockup | 'Top Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Video Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-video&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Subscriber Shows' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-subscriber&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   largeChartLockup | 'Top Series' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-series&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   episodeChartLockup | 'Trending Episodes' | {'LegacyEpisodeLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcast-episodes&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   channelOrdinal | 'Top Subscriber Channels' | {'LegacyChannelLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-subscriber&genre=26&l=en-US&limit=24&types=podcast-channels&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+
+## https://podcasts.apple.com/us/room/6802810999
+   final=https://podcasts.apple.com/us/room/6802810999 200 bytes=302565 title='New Shows' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   verticalLargeLockup | None | {'LegacyLockup': 20} | seeAll=None **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/room/6848315523
+   final=https://podcasts.apple.com/us/room/6848315523 200 bytes=453753 title='What We’re Watching' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   verticalLargeLockup | None | {'LegacyLockup': 32} | seeAll=None **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/room/6802811007
+   final=https://podcasts.apple.com/us/room/6802811007 200 bytes=245730 title='The Moment' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   episodeWithArtwork | None | {'LegacyEpisodeLockup': 9} | seeAll=None **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/room/6832369318
+   final=https://podcasts.apple.com/us/room/6832369318 200 bytes=195618 title='Best Shows of 2026' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   verticalLargeLockup | None | {'LegacyLockup': 10} | seeAll=None **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/room/6832369320
+   final=https://podcasts.apple.com/us/room/6832369320 200 bytes=270880 title='Best Episodes of 2026' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   episodeWithArtwork | None | {'LegacyEpisodeLockup': 10} | seeAll=None **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/room/6802811191
+   final=https://podcasts.apple.com/us/room/6802811191 200 bytes=740150 title='Worth the Watch' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   episodeWithArtwork | None | {'LegacyEpisodeLockup': 32} | seeAll=None **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/room/6802811193
+   final=https://podcasts.apple.com/us/room/6802811193 200 bytes=303270 title='New Seasons' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   verticalLargeLockup | None | {'LegacyLockup': 20} | seeAll=None **UNKNOWN SHELF**
+
+## https://podcasts.apple.com/us/charts/1324
+   final=https://podcasts.apple.com/us/charts/1324 200 bytes=672175 title='Top Charts' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   largeChartLockup | 'Top Shows: Society & Culture' | {'LegacyLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=1324&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+   episodeChartLockup | 'Trending Episodes: Society & Culture' | {'LegacyEpisodeLockup': 24} | seeAll=https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=1324&l=en-US&limit=24&types=podcast-episodes&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo
+
+==== CATEGORY See All / subpages
+574 links; [('https://podcasts.apple.com/us/room/#', 224), ('https://podcasts.apple.com/us/genre/#', 100), ('https://podcasts.apple.com/us/charts/#', 57), ('https://podcasts.apple.com/us/multi-room/#', 33), ('https://podcasts.apple.com/us/grouping/#', 14), ('https://podcasts.apple.com/us/charts', 10), ('https://amp-api.podcasts.apple.com/v#/catalog/us/charts#', 6), ('https://podcasts.apple.com/rep
+NOJSON https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcas
+NOJSON https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-video&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-video&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&incl
+NOJSON https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-subscriber&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-subscriber&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2Cfe
+NOJSON https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-series&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top-series&genre=26&l=en-US&limit=24&types=podcasts&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&in
+NOJSON https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcast-episodes&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&include%5Bpodcast-episodes%5D=podcast&with=entitlements%2ChlsVideo https://amp-api.podcasts.apple.com/v1/catalog/us/charts?chart=top&genre=26&l=en-US&limit=24&types=podcast-episodes&extend%5Bpodcasts%5D=editorialArtwork%2CfeedUrl&
+
+## https://podcasts.apple.com/us/channel/siriusxm-podcasts/id6442465405
+   final=https://podcasts.apple.com/us/channel/siriusxm-podcasts/id6442465405 200 bytes=7072312 title='SiriusXM Podcasts' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageAdamId', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   channelHeader | None | {'ChannelHeader': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   largeLockup | 'Top Shows' | {'LegacyLockup': 20} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Shows%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442465405%2Fview%2Ftop-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442465405%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F644246540
+   episodeSwoosh | 'Top Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442465405%2Fview%2Ftop-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442465405%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-ch
+   showHero | 'SiriusXM Podcasts+' | {'ShowHero': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22SiriusXM%20Podcasts%2B%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442465405%2Fview%2Ftop-paid-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442465405%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-ch
+   upsellBanner | None | {'UpsellBanner': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   subscriptionLink | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   episodeSwoosh | 'Top SiriusXM Podcasts+ Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20SiriusXM%20Podcasts%2B%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442465405%2Fview%2Ftop-paid-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442465405%22%2C%22type%22%3A%22podcast-channels%22%2C
+   paragraph | 'About' | {'Paragraph': 1} | seeAll=None
+   externalLinkListInline | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   label | None | {'Label': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+
+## https://podcasts.apple.com/us/channel/npr-podcasts/id6769050772
+   final=https://podcasts.apple.com/us/channel/npr-podcasts/id6769050772 200 bytes=5987875 title='NPR Podcasts' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageAdamId', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   channelHeader | None | {'ChannelHeader': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   largeLockup | 'Top Shows' | {'LegacyLockup': 20} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Shows%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6769050772%2Fview%2Ftop-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226769050772%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F676905077
+   episodeSwoosh | 'Top Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6769050772%2Fview%2Ftop-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226769050772%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-ch
+   showHero | 'NPR Podcasts+' | {'ShowHero': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22NPR%20Podcasts%2B%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6769050772%2Fview%2Ftop-paid-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226769050772%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6
+   upsellBanner | None | {'UpsellBanner': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   subscriptionLink | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   episodeSwoosh | 'Top NPR Podcasts+ Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20NPR%20Podcasts%2B%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6769050772%2Fview%2Ftop-paid-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226769050772%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22
+   paragraph | 'About' | {'Paragraph': 1} | seeAll=None
+   externalLinkListInline | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   label | None | {'Label': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+
+## https://podcasts.apple.com/us/channel/the-new-york-times/id6442505455
+   final=https://podcasts.apple.com/us/channel/the-new-york-times/id6442505455 200 bytes=6498066 title='The New York Times' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageAdamId', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   channelHeader | None | {'ChannelHeader': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   largeLockup | 'Top Shows' | {'LegacyLockup': 20} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Shows%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442505455%2Fview%2Ftop-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442505455%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F644250545
+   episodeSwoosh | 'Top Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442505455%2Fview%2Ftop-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442505455%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-ch
+   showHero | 'New York Times Podcasts' | {'ShowHero': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22New%20York%20Times%20Podcasts%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442505455%2Fview%2Ftop-paid-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442505455%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%
+   upsellBanner | None | {'UpsellBanner': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   subscriptionLink | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   episodeSwoosh | 'Top Premium Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Premium%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442505455%2Fview%2Ftop-paid-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442505455%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fca
+   paragraph | 'About' | {'Paragraph': 1} | seeAll=None
+   externalLinkListInline | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   label | None | {'Label': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+
+## https://podcasts.apple.com/us/channel/dateline-nbc/id6442484494
+   final=https://podcasts.apple.com/us/channel/dateline-nbc/id6442484494 200 bytes=6195946 title='Dateline NBC' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageAdamId', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   channelHeader | None | {'ChannelHeader': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   largeLockup | 'Top Shows' | {'LegacyLockup': 20} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Shows%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442484494%2Fview%2Ftop-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442484494%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F644248449
+   episodeSwoosh | 'Top Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442484494%2Fview%2Ftop-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442484494%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-ch
+   showHero | 'Dateline Premium' | {'ShowHero': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Dateline%20Premium%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442484494%2Fview%2Ftop-paid-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442484494%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels
+   upsellBanner | None | {'UpsellBanner': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   subscriptionLink | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   episodeSwoosh | 'Top Dateline Premium Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Dateline%20Premium%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442484494%2Fview%2Ftop-paid-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442484494%22%2C%22type%22%3A%22podcast-channels%22%2C%22hre
+   paragraph | 'About' | {'Paragraph': 1} | seeAll=None
+   externalLinkListInline | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   label | None | {'Label': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+
+## https://podcasts.apple.com/us/channel/the-rest-is-history/id6445385314
+   final=https://podcasts.apple.com/us/channel/the-rest-is-history/id6445385314 200 bytes=3786135 title='The Rest Is History' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageAdamId', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   channelHeader | None | {'ChannelHeader': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   largeLockup | 'Top Shows' | {'LegacyLockup': 17} | seeAll=None
+   episodeSwoosh | 'Top Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6445385314%2Fview%2Ftop-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226445385314%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-ch
+   showHero | 'The Rest is History Club' | {'ShowHero': 15} | seeAll=None
+   upsellBanner | None | {'UpsellBanner': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   subscriptionLink | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   episodeSwoosh | 'Top The Rest is History Club Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20The%20Rest%20is%20History%20Club%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6445385314%2Fview%2Ftop-paid-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226445385314%22%2C%22type%22%3A%22podcas
+   paragraph | 'About' | {'Paragraph': 1} | seeAll=None
+   externalLinkListInline | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   label | None | {'Label': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+
+## https://podcasts.apple.com/us/channel/audible/id6443589612
+   final=https://podcasts.apple.com/us/channel/audible/id6443589612 200 bytes=7175256 title='Audible' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageAdamId', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   channelHeader | None | {'ChannelHeader': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   largeLockup | 'New Shows' | {'LegacyLockup': 9} | seeAll=None
+   largeLockup | 'Top Shows' | {'LegacyLockup': 20} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Shows%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6443589612%2Fview%2Ftop-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226443589612%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F644358961
+   episodeSwoosh | 'Top Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6443589612%2Fview%2Ftop-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226443589612%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-ch
+   showHero | 'Audible Podcasts' | {'ShowHero': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Audible%20Podcasts%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6443589612%2Fview%2Ftop-paid-shows%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226443589612%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels
+   upsellBanner | None | {'UpsellBanner': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   subscriptionLink | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   episodeSwoosh | 'Top Premium Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Premium%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6443589612%2Fview%2Ftop-paid-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226443589612%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fca
+   paragraph | 'About' | {'Paragraph': 1} | seeAll=None
+   externalLinkListInline | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   label | None | {'Label': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+
+## https://podcasts.apple.com/us/channel/sword-and-scale-ad-free/id6442483769
+   final=https://podcasts.apple.com/us/channel/sword-and-scale-ad-free/id6442483769 200 bytes=3177554 title='Sword and Scale (Ad Free)' keys=['$kind', 'headerButtonItems', 'isExplicit', 'isIncomplete', 'pageAdamId', 'pageContext', 'pageMetrics', 'presentationOptions', 'seoData', 'shelves', 'title', 'url']
+   channelHeader | None | {'ChannelHeader': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   largeLockup | 'Top Shows' | {'LegacyLockup': 7} | seeAll=None
+   episodeSwoosh | 'Top Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442483769%2Fview%2Ftop-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442483769%22%2C%22type%22%3A%22podcast-channels%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-ch
+   showHero | 'Sword and Scale (Ad Free)' | {'ShowHero': 7} | seeAll=None
+   upsellBanner | None | {'UpsellBanner': 1} | seeAll=None **UNKNOWN SHELF** **UNKNOWN ITEM**
+   subscriptionLink | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   episodeSwoosh | 'Top Sword and Scale (Ad Free) Episodes' | {'LegacyEpisodeLockup': 15} | seeAll=x-as3-internal:/channel/viewRoom/%7B%22title%22%3A%22Top%20Sword%20and%20Scale%20(Ad%20Free)%20Episodes%22%2C%22href%22%3A%22%2Fv1%2Fcatalog%2Fus%2Fpodcast-channels%2F6442483769%2Fview%2Ftop-paid-episodes%3Fl%3Den-US%22%2C%22channelOffersData%22%3A%7B%22id%22%3A%226442483769%22%2C%22type%22%3A%22podc
+   paragraph | 'About' | {'Paragraph': 1} | seeAll=None
+   externalLinkListInline | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
+   externalLinkListInline | None | {'Link': 1} | seeAll=None **UNKNOWN SHELF**
