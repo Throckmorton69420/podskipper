@@ -1,14 +1,19 @@
-# STATE — PodSkipper (updated 2026-12-28 15:40; next: Pass 96, [PASS96-PROMPT](claude/PASS96-PROMPT.md); before that the Reader round, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md), Pass 94, 93)
+# STATE — PodSkipper (updated 2026-12-28 17:00; next: Pass 96, [PASS96-PROMPT](claude/PASS96-PROMPT.md); before that the Reader round, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md), Pass 94, 93)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
-## Pass 96 (asked 28 Dec, not started) — Apple's pages stay current by themselves; close Reader round 2
+## Pass 96, Part 0 (28 Dec, top priority) — the lost listening history
+- **Finish line:** the user's phone shows the played episodes again. Code pushed (`6d5cb1f`), IPA run 52391069871; **waiting on the phone.** Brief §0 has cause, fix, limits and what to look for in new diagnostics.
+- **Cause:** the library was `default.store` in the App Group folder every app signed with the same certificate shares; EMSSuitController opened it and SwiftData dropped PodSkipper's tables. Now in PodSkipper's own folder.
+- **Verified:** 944 unit tests, 0 failures; the move replayed in the iPad simulator with a real App Group (1,449 played marks kept); Mac build. No UI tests run.
+
+## Pass 96, Parts A and B (asked 28 Dec, not started) — Apple's pages stay current by themselves; close Reader round 2
 - **Finish line:** the ten gaps in [PASS96-PROMPT](claude/PASS96-PROMPT.md) §2 fixed or explained, tested on both simulators and pushed with an IPA; stu4 judged and round 2 decided by its fixed rule.
 - **Audited 28 Dec, no app code changed:** New, Search, categories and rooms already come live from Apple; Home has none of Apple's shelves, and nothing notices when Apple's page format changes. Live check: `build/p96/probe-2026-12-28.txt`.
 - **stu4 trained (28 Dec 06:10), not decided:** the trio with t400+s3b passes G3a at the point (PR-AUC +0.009 [−0.008, +0.027]); stu4 alone 99.422 vs stu1 99.402. Left: G3b with judging, and the podcast set (bar 42.5).
-- **Running:** stu4's podcast predictions on the Mac's GPU, started 15:23, PID in `build/p91/logs/rss2-stu4.log.pid`. Check: `tail -2 build/p91/logs/rss2-stu4.log` (ends "== rss2stu done").
+- **Done:** stu4's podcast predictions, 28 Dec 15:45 (`build/p91/rss2stu/out/stu4-rss-logp.npz`), not judged yet. Nothing of round 2 is running.
 
 ## Reader round (from 25 Dec 23:35 EST) — round 1 closed; round 2's decision is in Pass 96
 - **Finish line:** (1) stu1/2/3 trained, compared with t400+s3b, their disputed regions judged blind, G3 decided; (2) the Qwen4

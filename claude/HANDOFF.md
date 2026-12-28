@@ -4,8 +4,18 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
-## 1z34. Pass 96 (asked 28 December 2026, not started): Apple's pages stay current by themselves; round 2's decision
-Brief `claude/PASS96-PROMPT.md`. The Reader session audited this and changed no app code.
+## 1z34. Pass 96 (28 December 2026): the lost listening history (code pushed); Apple's pages and round 2's decision (not started)
+**Part 0, code `6d5cb1f`, waiting on the phone.** Played marks and history vanished on the iPhone. The library was SwiftData's `default.store` in the App Group folder that all apps signed with one certificate share; EMSSuitController opened
+it and SwiftData removed PodSkipper's tables; sync then recorded the empty library as marks cleared by the user.
+- `LibraryHome`: the library lives in Application Support, copied once from the shared folder, which is left as it was. `BackupService`'s store folder follows `LibraryStore.defaultStoreURL`; a restore stopped half-way by an older build is
+  finished first, with the old folder. Marker: `Library/PodSkipperLibraryHome.json`. A stale library in the way goes to `Library/PodSkipperOlderLibrary`.
+- `LostLibrary`: empty library + synced before = start sync as a new device. Once (`cloud.repairedLostLibrary.v1`): marks cleared in one batch of 5 or more since 28 Dec 00:00Z, at position 0 with a last-played time, are played again; the other
+  devices' files supply the rest, with show settings, bookmarks and stations.
+- Also found by the tests: a pulled "played" noted before it was applied looked taken back at the next push; marks with no time never reached a new device. Both fixed in `CloudSync`.
+- 944 unit tests, 0 failures; the move replayed in the iPad simulator with a real App Group. No UI tests, nothing on a phone. Full account: brief §0.
+
+**Parts A and B, not started:**
+Brief `claude/PASS96-PROMPT.md`. Audited for Part A without changing app code.
 - **Already live from Apple:** New, Search, categories, rooms and charts (`StoreClient`), 2 h fresh, refetched on return to the app and in the background refresh; unknown shelf types drawn in the nearest style.
 - **Gaps:** no Apple shelves on Home; an open tab isn't told about a refreshed page; a page read as empty replaces a good one; format changes are recorded nowhere; ten shelf types without a drawing of their own; See All wrong on charts and
   cut short on multi-room pages; two language tiles open New; the fallback is a fixed US list. Evidence: `build/p96/probe.py` and `probe-2026-12-28.txt`.

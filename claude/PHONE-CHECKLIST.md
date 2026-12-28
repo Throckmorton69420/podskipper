@@ -1,9 +1,17 @@
-# PodSkipper — one phone pass (Passes 93 to 95, for the IPA of commit `d5412ba`)
+# PodSkipper — one phone pass (Passes 93 to 96, for the IPA of commit `6d5cb1f`)
 
 Install the unsigned IPA with your own signing over the app you have. Your library stays.
 This list has only what Passes 93 to 95 changed or what needs the real iPhone and iPad. Mark ✗ with a word or a screenshot where it differs.
 The older list (Passes 70–90: speakers, calls, CarPlay, the T9, the model labs) is in git at `claude/PHONE-CHECKLIST.md` before this commit; what
 is still open from it is at the end.
+
+## 0. First: your played episodes (Pass 96)
+
+Until both devices have this version: don't open EMSSuitController, don't delete PodSkipper, and leave PodSkipper closed on the iPad.
+1. Install on the **iPhone** over the app you have, open it, and leave it open for a few minutes on Wi-Fi. **Expect:** your shows, then "Played" on the episodes you finished. *(X96-02)*
+2. If older episodes are still not marked: import your Apple Podcasts history again in Settings (iCloud Drive › PodSkipper › `Apple Podcasts History.json`). It only adds. **Expect:** everything played up to mid-September is marked.
+3. Then install on the **iPad** and open it.
+4. Export diagnostics and send them, whether it worked or not: they say how many marks came back and from where.
 
 ## 1. Right after installing (10 min)
 
