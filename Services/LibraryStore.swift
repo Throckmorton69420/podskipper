@@ -21,8 +21,7 @@ final class LibraryStore {
     nonisolated static let schema = Schema([Podcast.self, Episode.self, AdSegment.self,
                                 Bookmark.self, Chapter.self, ListeningSession.self, SmartFilter.self])
 
-    /// The app's library, at SwiftData's default location (unchanged since
-    /// the first release: Application Support/default.store).
+    /// The app's library, in the app's own folder (`LibraryHome`).
     static let shared = LibraryStore(url: nil)
 
     private let url: URL?
@@ -43,10 +42,18 @@ final class LibraryStore {
         let url = self.url
         let delays = retryDelays
         let task = Task.detached(priority: .userInitiated) { () throws -> Opened in
-            if url == nil { try LibraryStore.applyPendingRestore() }
             var passing: [OpenFailure] = []
+            var prepared = url != nil
             while true {
-                switch LibraryStore.openContainer(at: url) {
+                var step: Result<ModelContainer, OpenFailure>?
+                if !prepared {
+                    do {
+                        try LibraryStore.settleHome()
+                        try LibraryStore.applyPendingRestore()
+                        prepared = true
+                    } catch let failure as OpenFailure { step = .failure(failure) }
+                }
+                switch step ?? LibraryStore.openContainer(at: url) {
                 case .success(let container): return Opened(container: container, passing: passing)
                 case .failure(let failure):
                     guard passing.count < delays.count, LibraryStore.isPassing(failure.detail) else { throw failure }
@@ -112,6 +119,8 @@ final class LibraryStore {
     enum Stage: String, Sendable {
         /// Swapping in a backup the person chose to restore.
         case restore = "Restoring a backup"
+        /// Pass 96: copying it out of the folder other apps can open.
+        case move = "Moving the library to its own folder"
         /// Opening the SwiftData store itself.
         case container = "Opening the library"
     }
@@ -126,8 +135,36 @@ final class LibraryStore {
         var errorDescription: String? { "\(stage.rawValue) failed. \(detail)" }
     }
 
-    nonisolated static var defaultStoreURL: URL {
-        ModelConfiguration(schema: schema).url
+    /// Pass 96: PodSkipper's own folder, whatever it is signed with (see `LibraryHome`).
+    nonisolated static var defaultStoreURL: URL { URL.applicationSupportDirectory.appending(path: "default.store") }
+
+    /// Where SwiftData puts the library unasked: an App Group's folder on an install signed with one.
+    nonisolated static var sharedStoreURL: URL { ModelConfiguration(schema: schema).url }
+
+    nonisolated static var home: LibraryHome.Places {
+        .init(own: defaultStoreURL, shared: sharedStoreURL,
+              marker: URL.libraryDirectory.appending(path: "PodSkipperLibraryHome.json"),
+              setAside: URL.libraryDirectory.appending(path: "PodSkipperOlderLibrary", directoryHint: .isDirectory))
+    }
+
+    /// Before anything opens the library, a restore included: out of the shared folder, once.
+    nonisolated static func settleHome() throws {
+        guard !DemoData.isEnabled else { return }
+        do {
+            // A restore an earlier build was stopped in the middle of had moved files in the shared folder: put right first.
+            var earlier = BackupService.Locations.live
+            earlier.storeDirectory = sharedStoreURL.deletingLastPathComponent()
+            try BackupRestoreTransaction.recover(earlier.transaction)
+            guard let done = try LibraryHome.settle(home) else { return }
+            let said = switch done.result {
+            case .moved: "Library moved to PodSkipper's own folder: \(done.shows) shows, \(done.episodes) episodes"
+            case .notOurs: "Library: another app had replaced it in the folder they shared; PodSkipper now keeps its own"
+            case .nothingThere: "Library: kept in PodSkipper's own folder"
+            }
+            Task { @MainActor in BackgroundLog.shared.note(said) }
+        } catch {
+            throw OpenFailure(stage: .move, storePath: sharedStoreURL.path, detail: describe(error), report: describe(error))
+        }
     }
 
     nonisolated static func applyPendingRestore() throws {
@@ -144,7 +181,8 @@ final class LibraryStore {
         if let url {
             config = ModelConfiguration(schema: schema, url: url)
         } else {
-            config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: DemoData.isEnabled)
+            config = DemoData.isEnabled ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+                : ModelConfiguration(schema: schema, url: defaultStoreURL)
         }
         do {
             return .success(try ModelContainer(for: schema, configurations: [config]))

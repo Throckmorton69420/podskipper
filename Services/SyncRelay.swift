@@ -281,6 +281,18 @@ final class RelayStore: SyncStore, @unchecked Sendable {
         return changed
     }
 
+    /// Pass 96: every other device's file as it last sent it, read without taking anything in.
+    func otherDevices() async throws -> [Document] {
+        var found: [Document] = []
+        for name in try await transport.names() where name.hasSuffix(".sealed") && name != deviceID + ".sealed" {
+            guard let sealed = try await transport.get(name: name), let box = try? AES.GCM.SealedBox(combined: sealed),
+                  let plain = try? AES.GCM.open(box, using: key),
+                  let document = try? JSONDecoder().decode(Document.self, from: plain) else { continue }
+            found.append(document)
+        }
+        return found
+    }
+
     private func persist() {
         guard let file else { return }
         let snapshot = lock.withLock { entries }

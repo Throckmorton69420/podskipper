@@ -10,6 +10,7 @@ enum AppServices {
         let context = container.mainContext
         // Before anything can bring other devices' changes in.
         CloudSync.shared.settings = settings
+        LostLibrary.check(context)
         // One directory listing, before anything can ask an
         // episode whether it is downloaded.
         FileIndex.loadIfNeeded()

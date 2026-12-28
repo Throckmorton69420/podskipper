@@ -104,6 +104,9 @@ final class CloudSync {
         UserDefaults.standard.object(forKey: "iCloudSync") as? Bool ?? true
     }
 
+    /// Tests give it a store of their own.
+    init(store: (any SyncStore)? = nil) { if let store { self.store = store } }
+
     /// Call once the library's context exists.
     func start() {
         guard !DemoData.isEnabled else { return }
@@ -326,7 +329,8 @@ final class CloudSync {
             BackgroundLog.shared.note("Sync skipped: the library couldn't be read")
             return
         }
-        store.set(shows.map { ["feed": $0.feedURL, "title": $0.title] }, forKey: Key.shows)
+        store.set(Self.followed(shows.map { ["feed": $0.feedURL, "title": $0.title] },
+                                listed: (store.array(forKey: Key.shows) as? [[String: String]]) ?? []), forKey: Key.shows)
 
         notePresence()
         // Pass 37: no `synchronize()` here — iCloud sends what was set when
@@ -391,6 +395,28 @@ final class CloudSync {
         }.sorted { $0.at > $1.at }
     }
 
+    /// The shows to list: this device's, and those listed but not here. Unfollowing takes a show off the list itself
+    /// (`noteUnfollowed`), so one that is only missing was never unfollowed: a library being filled again (Pass 96) used
+    /// to replace the whole list with the few shows it had so far.
+    nonisolated static func followed(_ here: [[String: String]], listed: [[String: String]]) -> [[String: String]] {
+        let have = Set(here.compactMap { $0["feed"] })
+        return here + listed.filter { $0["feed"].map { !have.contains($0) } ?? false }
+    }
+
+    /// Pass 96: once, what a lost library had made sync overwrite (`LostLibrary`).
+    private func repairAfterLostLibrary() async {
+        let defaults = UserDefaults.standard
+        guard let relay, !defaults.bool(forKey: LostLibrary.repairedKey) else { return }
+        // Not reached: tried again at the next sync.
+        guard let others = try? await relay.otherDevices() else { return }
+        let done = LostLibrary.repair(relay, others: others, defaults: defaults)
+        defaults.set(true, forKey: LostLibrary.repairedKey)
+        if done.any {
+            BackgroundLog.shared.note("Sync: put back what a replaced library had cleared: \(done.played) played, \(done.saved) saved, "
+                + "\(done.records) show settings, bookmarks and stations")
+        }
+    }
+
     // MARK: Receiving
 
     /// Brings in what other devices wrote: follows shows you added elsewhere
@@ -398,7 +424,10 @@ final class CloudSync {
     func pull() async {
         guard isAvailable, enabled, AppLibrary.context != nil else { return }
         // Pass 54: what the other devices sent, before it is merged here.
-        if relay != nil { _ = await receiveThroughRelay() }
+        if relay != nil {
+            _ = await receiveThroughRelay()
+            await repairAfterLostLibrary()
+        }
         await merge()
     }
 
@@ -490,12 +519,15 @@ extension CloudSync {
         var out = local
         if remote.pa > local.pa { out.p = remote.p; out.pa = remote.pa }
         if remote.fa > local.fa { out.pl = remote.pl; out.st = remote.st; out.fa = remote.fa }
+        // Pass 96: marks older than sync itself carry no time (an imported history). Neither side ever changed them, so
+        // neither says "not played": the mark counts. They used never to reach a new device, or a library filled again.
+        else if remote.fa == 0, local.fa == 0 { out.pl = local.pl || remote.pl; out.st = local.st || remote.st }
         out.lp = [local.lp, remote.lp].compactMap { $0 }.max()
         return out
     }
 
-    private func flagsLedger() -> [String: [Double]] {
-        (UserDefaults.standard.dictionary(forKey: Self.flagsLedgerKey) as? [String: [Double]]) ?? [:]
+    private func flagsLedger(_ defaults: UserDefaults) -> [String: [Double]] {
+        (defaults.dictionary(forKey: Self.flagsLedgerKey) as? [String: [Double]]) ?? [:]
     }
 
     private func remoteListening() -> [String: Listening] {
@@ -535,7 +567,11 @@ extension CloudSync {
             let known = ledger[episode.guid].flatMap { $0.count == 3 ? (pl: $0[0] != 0, st: $0[1] != 0, fa: $0[2]) : nil }
             let local = record(episode, flags: known, now: now)
             let next = merged(local: local, remote: remote[episode.guid])
-            ledger[episode.guid] = [next.pl ? 1 : 0, next.st ? 1 : 0, next.fa]
+            // Only what this episode really has: noted before it is applied here, another device's "played" looked like one
+            // taken back on this device at the next sync (Pass 96).
+            if next.pl == episode.isPlayed, next.st == episode.isStarred {
+                ledger[episode.guid] = [next.pl ? 1 : 0, next.st ? 1 : 0, next.fa]
+            }
             if remote[episode.guid] != next { remote[episode.guid] = next; changed = true }
         }
         defaults.set(ledger, forKey: flagsLedgerKey)
@@ -558,7 +594,7 @@ extension CloudSync {
 
     /// Applies newer records from other devices; the episode in the player
     /// moves too when it is paused.
-    func pullListening(context: ModelContext) {
+    func pullListening(context: ModelContext, defaults: UserDefaults = .standard) {
         var remote = remoteListening()
         // Builds before Pass 47 wrote "episodes.v1" (position by start time).
         if let old = store.dictionary(forKey: Key.episodes) as? [String: [String: Any]] {
@@ -569,7 +605,7 @@ extension CloudSync {
             }
         }
         guard !remote.isEmpty else { return }
-        var ledger = flagsLedger()
+        var ledger = flagsLedger(defaults)
         let player = PlayerEngine.shared
         let now = Date.now
         for (guid, theirs) in remote {
@@ -586,17 +622,18 @@ extension CloudSync {
                     if loaded { player.adoptRemotePosition(theirs.p) }
                 }
             }
-            if theirs.fa > local.fa {
-                episode.isPlayed = theirs.pl
-                if theirs.pl { episode.isNew = false }
-                episode.isStarred = theirs.st
-                ledger[guid] = [theirs.pl ? 1 : 0, theirs.st ? 1 : 0, theirs.fa]
+            let flags = Self.merged(local: local, remote: theirs)
+            if theirs.fa > local.fa || flags.pl != local.pl || flags.st != local.st {
+                if episode.isPlayed != flags.pl { episode.isPlayed = flags.pl }
+                if flags.pl, episode.isNew { episode.isNew = false }
+                if episode.isStarred != flags.st { episode.isStarred = flags.st }
+                ledger[guid] = [flags.pl ? 1 : 0, flags.st ? 1 : 0, flags.fa]
             }
             if let started = theirs.lp, started > (episode.lastPlayedAt?.timeIntervalSince1970 ?? 0) {
                 episode.lastPlayedAt = Date(timeIntervalSince1970: started)
             }
         }
-        UserDefaults.standard.set(ledger, forKey: Self.flagsLedgerKey)
+        defaults.set(ledger, forKey: Self.flagsLedgerKey)
     }
 
     /// Records an unfollow here so other devices don't add the show back.

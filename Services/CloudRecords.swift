@@ -741,6 +741,14 @@ enum CloudRecords {
         func entry(_ kind: Kind, _ id: String) -> Entry? { all[kind.rawValue]?[id] }
         func set(_ kind: Kind, _ id: String, digest: String?, at: Date) { all[kind.rawValue, default: [:]][id] = Entry(digest: digest, at: at) }
         func remove(_ kind: Kind, _ id: String) { all[kind.rawValue]?[id] = nil }
+        /// Pass 96: nothing synced yet, as on a new device (`LostLibrary`).
+        static func forget(_ defaults: UserDefaults) {
+            if defaults === UserDefaults.standard {
+                savedLock.withLock { saved = nil }
+                PreferenceWriter.flush()
+            }
+            defaults.removeObject(forKey: key)
+        }
         func save() {
             let data = try? JSONEncoder().encode(all)
             if defaults === UserDefaults.standard {
