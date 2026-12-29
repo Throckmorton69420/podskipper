@@ -1040,7 +1040,7 @@ final class ProcessingPipeline {
                     (lines.map(\.text).joined(separator: " "), try? JSONEncoder().encode(lines))
                 }.value
                 episode.transcriptText = text
-                episode.storeTranscript(lines, encoded: data)
+                episode.storeTranscript(lines, encoded: data)   // drops the text again once the file is written
                 context.saveOrReport()
             }
 
@@ -2884,9 +2884,11 @@ final class ProcessingPipeline {
 
     /// Re-labels, from their stored transcripts, the episodes whose cuts an
     /// older ad finder made (D22): newest first, one at a time, and only
-    /// while nothing else is running. Never downloads or transcribes; cuts
+    /// while nothing else is running. Never transcribes, and asks hosts only for
+    /// the pieces `LaterComparison` compares, once nothing is left to re-label; cuts
     /// the listener touched are kept by `detectAndSave`.
     func maintain(limit: Int = 100) {
+        _ = LaterComparison.since()
         guard maintenanceTask == nil, modelCatchUpTask == nil, !isRunning, !pausedLine.isPaused, backgroundJob == nil, mayMaintain(),
               let context = modelContext, let settings else { return }
         rebuildReaderLearningIfNeeded(context: context)
@@ -2901,7 +2903,10 @@ final class ProcessingPipeline {
                     predicate: #Predicate { $0.lastProcessedAt != nil && $0.detectorVersion < current },
                     sortBy: [SortDescriptor(\.lastProcessedAt, order: .reverse)])
                 descriptor.fetchLimit = 1
-                guard let episode = try? context.fetch(descriptor).first else { return }
+                guard let episode = try? context.fetch(descriptor).first else {
+                    await self.compareOlderDownloads(limit: limit, context: context, settings: settings)
+                    return
+                }
                 do {
                     let lease = try await HeavyWorkCoordinator.shared.acquire(owner: "maintenance:" + episode.guid, priority: .maintenance)
                     defer { HeavyWorkCoordinator.shared.release(lease) }
@@ -2966,6 +2971,40 @@ final class ProcessingPipeline {
                 try? await Task.sleep(for: .seconds(5))
             }
         }
+    }
+
+    /// Pass 98: exact breaks for downloads that were processed before they could be found (`LaterComparison`).
+    private func compareOlderDownloads(limit: Int, context: ModelContext, settings: AppSettings) async {
+        guard settings.useAdFreeCopy else { return }
+        let step = LaterComparison(context: context) { episode, url in
+            let (enclosure, feed) = (episode.audioURL, episode.podcast?.feedURL ?? "")
+            let (show, title, stated) = (episode.podcast?.title ?? "", episode.title, episode.duration)
+            let job = Task.detached(priority: .utility) {
+                await AdFreeCopy.compare(fileURL: url, enclosure: enclosure, feedURL: feed, showTitle: show,
+                                         episodeTitle: title, statedDuration: stated)
+            }
+            return await withTaskCancellationHandler { await job.value } onCancel: { job.cancel() }
+        } relabel: { [weak self] episode, found in
+            guard let self else { throw CancellationError() }
+            let lease = try await HeavyWorkCoordinator.shared.acquire(owner: "maintenance:" + episode.guid, priority: .maintenance)
+            defer { HeavyWorkCoordinator.shared.release(lease) }
+            let lines = await episode.loadTranscript()
+            try Task.checkCancellation()
+            guard lines.count >= 10 else { return }
+            JobHeartbeat.shared.startJob()
+            _ = try await self.detectAndSave(episode, segments: lines.map {
+                TranscriptSegment(text: $0.text, start: $0.start, end: $0.end, words: $0.words ?? [])
+            }, silences: episode.silenceRanges, inserted: found, produced: episode.producedSpans, context: context,
+               settings: settings, quiet: true, finder: .readerOnly)
+            self.tally.relabelled += 1
+            if PlayerEngine.shared.currentEpisode?.guid == episode.guid { PlayerEngine.shared.refreshSkipRanges() }
+            self.classifyMissingStyles([episode])
+        } mayGoOn: { [weak self] in
+            guard let self else { return false }
+            return !self.isRunning && self.mayMaintain() && !NetworkStatus.shared.isOffline && !NetworkStatus.shared.isExpensive
+        }
+        await step.run(limit: limit)
+        context.saveOrReport()
     }
 
     /// The same, waited for: the overnight processing task must not report

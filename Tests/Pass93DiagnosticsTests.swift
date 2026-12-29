@@ -106,6 +106,27 @@ final class Pass93HangLogTests: XCTestCase {
         XCTAssertTrue(hangs.contains { $0.seconds >= 0.8 && $0.place != "over before it was read" }, "\(hangs)")
     }
 
+    /// Pass 98: his 28 Dec export had a freeze of 13,000 s, the time iOS had the app suspended.
+    @MainActor
+    func testTimeAwayIsNotAFreeze() async throws {
+        try XCTSkipUnless(UIApplication.shared.applicationState == .active, "needs the test app in front")
+        let (log, _) = log()
+        log.start()
+        try await Task.sleep(for: .seconds(0.5))
+        func hold(_ seconds: Double, _ first: @escaping () -> Void = {}) async {
+            await withCheckedContinuation { done in
+                RunLoop.main.perform { first(); Thread.sleep(forTimeInterval: seconds); done.resume() }
+            }
+            try? await Task.sleep(for: .seconds(0.2))
+        }
+        func longest() -> Double { log.kept.map(\.longest).max() ?? 0 }
+        await hold(1.2) { log.came(false) }
+        await hold(1.2)
+        XCTAssertLessThan(longest(), 1.1, "\(log.kept)")
+        await hold(1.2) { log.came(true) }
+        XCTAssertGreaterThan(longest(), 1.1)
+    }
+
     func testHangsAtOnePlaceAreCountedTogetherAndKept() throws {
         let (log, url) = log()
         log.note(0.4, place: "SwiftData+1", screen: "Home", build: "a")

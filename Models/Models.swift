@@ -394,6 +394,8 @@ final class Episode {
 
     // Processing
     var processingState: ProcessingState = ProcessingState.notStarted
+    /// The words alone, only while the transcript isn't in a file (Pass 98): SQLite writes a whole row again for any change
+    /// to it, and with some 80 KB of text in the row each saved position wrote 123 KB, and 4 KB without it.
     var transcriptText: String?
     /// Timed transcript, JSON-encoded. Before pass 20 it lived here, in the
     /// episode's own row — several megabytes with word times — so every list
@@ -643,6 +645,7 @@ final class Episode {
         if let data = encoded ?? (try? JSONEncoder().encode(lines)), TranscriptStore.write(data, guid: guid) {
             transcriptOnDisk = true
             transcriptData = nil
+            transcriptText = nil
         } else {
             transcriptData = encoded ?? KeptData.encode(lines, else: transcriptData, what: "A transcript")
         }

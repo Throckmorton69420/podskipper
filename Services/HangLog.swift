@@ -35,6 +35,9 @@ final class HangLog: @unchecked Sendable {
     private let turn = Atomic<UInt64>(0)
     private var sampler: MainThreadSample?
     private var timer: DispatchSourceTimer?
+    /// Pass 98: only turns seen by someone count. iOS can suspend the app part way through a turn, and his 28 Dec export
+    /// had the whole time away as one freeze (13,000 s); a long turn in the background isn't one either.
+    private let inFront = Atomic<Bool>(false)
     /// Whether the timer has stopped because the main thread was waiting; its next turn starts it again.
     private let resting = Atomic<Bool>(false)
     var isResting: Bool { resting.load(ordering: .sequentiallyConsistent) }
@@ -56,7 +59,7 @@ final class HangLog: @unchecked Sendable {
         sampler = MainThreadSample()
         // First in a turn and last in it: drawing is done by observers of `beforeWaiting`, so it counts.
         let began = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, .min) { [weak self] _, _ in
-            guard let self else { return }
+            guard let self, inFront.load(ordering: .sequentiallyConsistent) else { return }
             turn.store(DispatchTime.now().uptimeNanoseconds, ordering: .sequentiallyConsistent)
             if resting.exchange(false, ordering: .sequentiallyConsistent) {
                 if let timer { Self.lookSoon(timer) }
@@ -69,12 +72,24 @@ final class HangLog: @unchecked Sendable {
         CFRunLoopAddObserver(CFRunLoopGetMain(), began, .commonModes)
         CFRunLoopAddObserver(CFRunLoopGetMain(), ended, .commonModes)
         let center = NotificationCenter.default
-        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.look(true) }
+        inFront.store(UIApplication.shared.applicationState != .background, ordering: .sequentiallyConsistent)
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.came(true) }
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.came(true)
+            self?.look(true)
+        }
         center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.came(false)
             self?.look(false)
             self?.save()
         }
         if UIApplication.shared.applicationState == .active { look(true) }
+    }
+
+    /// The app came to the front or left it: the turn this happens in is counted from here, or not at all.
+    func came(_ front: Bool) {
+        guard inFront.exchange(front, ordering: .sequentiallyConsistent) != front else { return }
+        turn.store(front ? DispatchTime.now().uptimeNanoseconds : 0, ordering: .sequentiallyConsistent)
     }
 
     private func look(_ on: Bool) {

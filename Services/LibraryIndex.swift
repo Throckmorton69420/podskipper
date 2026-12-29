@@ -32,6 +32,8 @@ import SwiftData
 actor LibraryIndex {
     nonisolated let modelContainer: ModelContainer
     let modelContext: ModelContext
+    /// Rows `dropTextKeptInFiles` passed over since the app opened: their transcript's file can't be read.
+    private var textWithoutFile = 0
 
     init(modelContainer: ModelContainer) {
         self.modelContainer = modelContainer
@@ -362,6 +364,25 @@ actor LibraryIndex {
         let at: Double
     }
 
+    /// Whether a stored transcript can hold `needle`, without decoding it: only a plain-letter needle and a file of plain
+    /// letters are ruled out, since "cafe" also finds "café" and quotes are written differently in the file.
+    static func mayContain(_ needle: String, _ data: Data) -> Bool {
+        func lower(_ b: UInt8) -> UInt8 { b >= 65 && b <= 90 ? b + 32 : b }
+        let wanted = needle.utf8.map(lower)
+        guard let first = wanted.first, wanted.allSatisfy({ $0 >= 32 && $0 < 127 && $0 != 34 && $0 != 47 && $0 != 92 }) else { return true }
+        return data.withUnsafeBytes { bytes in
+            for i in 0..<bytes.count {
+                let b = bytes[i]
+                if b >= 128 || b == 92 { return true }   // a letter outside ASCII, or an escaped one
+                guard lower(b) == first, i + wanted.count <= bytes.count else { continue }
+                var n = 1
+                while n < wanted.count, lower(bytes[i + n]) == wanted[n] { n += 1 }
+                if n == wanted.count { return true }
+            }
+            return false
+        }
+    }
+
     /// Episodes whose transcript contains the words, with where they were
     /// said. Only processed episodes have transcripts; this reads them in a
     /// throwaway context so none of that text stays in memory afterwards.
@@ -379,7 +400,7 @@ actor LibraryIndex {
             if Task.isCancelled { break }
             if let text = episode.transcriptText,
                text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) == nil { continue }
-            guard let data = episode.transcriptBlob(),
+            guard let data = episode.transcriptBlob(), Self.mayContain(needle, data),
                   let lines = try? JSONDecoder().decode([TimedLine].self, from: data),
                   let index = lines.firstIndex(where: {
                       $0.text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
@@ -401,6 +422,28 @@ actor LibraryIndex {
     /// Moves transcripts kept inside episodes' rows out to files, a few at
     /// a time (pass 20; see `Episode.transcriptData`). Returns how many moved.
     func moveTranscriptsToFiles(batch: Int = 6) -> Int {
+        dropTextKeptInFiles(batch: batch * 4) + moveInlineTranscripts(batch: batch)
+    }
+
+    /// Pass 98: rows written before kept the words beside the file that holds them (`Episode.transcriptText`).
+    private func dropTextKeptInFiles(batch: Int) -> Int {
+        var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.transcriptOnDisk && $0.transcriptText != nil },
+                                                  sortBy: [SortDescriptor(\.guid)])
+        descriptor.fetchLimit = batch
+        descriptor.fetchOffset = textWithoutFile
+        guard let list = try? modelContext.fetch(descriptor), !list.isEmpty else { return 0 }
+        for episode in list {
+            // Without its file the text is all that is left of the transcript: it stays, and is passed over from now on.
+            if (TranscriptStore.read(episode.guid)?.count ?? 0) > 2 { episode.transcriptText = nil } else { textWithoutFile += 1 }
+        }
+        do { try modelContext.save() } catch {
+            modelContext.rollback()
+            return 0
+        }
+        return list.count
+    }
+
+    private func moveInlineTranscripts(batch: Int) -> Int {
         var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.transcriptData != nil })
         descriptor.fetchLimit = batch
         guard let list = try? modelContext.fetch(descriptor), !list.isEmpty else { return 0 }
@@ -408,6 +451,7 @@ actor LibraryIndex {
             guard let data = episode.transcriptData, TranscriptStore.write(data, guid: episode.guid) else { continue }
             episode.transcriptOnDisk = true
             episode.transcriptData = nil
+            episode.transcriptText = nil
         }
         // Pass 58 (L21): on a failed save the rows keep their transcripts
         // (rolled back; the files written are only copies) and the caller's

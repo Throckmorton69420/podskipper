@@ -32,6 +32,114 @@ final class Pass98Tests: XCTestCase {
         return e
     }
 
+    // MARK: Older downloads get exact breaks too
+
+    func testOlderDownloadsAreComparedOnceAndRelabelledOnlyForNewBreaks() async throws {
+        let old = Date.now.addingTimeInterval(-86_400), c = container.mainContext
+        func add(_ guid: String, _ change: (Episode) -> Void = { _ in }) -> Episode {
+            let e = episode(guid)
+            (e.duration, e.lastProcessedAt, e.localFilename) = (3_000, old, guid + ".mp3")
+            e.detectorVersion = AdDetector.version
+            change(e)
+            return e
+        }
+        let known = InsertedSpan(start: 100, end: 160), extra = InsertedSpan(start: 900, end: 960)
+        _ = LaterComparison.since(defaults)
+        let gains = add("gains")
+        let same = add("same") { $0.insertedSpansData = try? JSONEncoder().encode([known]); $0.insertedSpansPolicyVersion = 2 }
+        let nothing = add("nothing"), silent = add("silent"), stopped = add("stopped") { $0.lastProcessedAt = old.addingTimeInterval(-9) }
+        _ = add("heard") { $0.isPlayed = true }
+        _ = add("streamed") { $0.localFilename = nil }
+        _ = add("newer") { $0.lastProcessedAt = .now.addingTimeInterval(60) }
+        XCTAssertTrue(c.saveOrReport())
+
+        var asked: [String] = [], relabelled: [String] = []
+        func step(online: Bool = true) -> LaterComparison {
+            LaterComparison(context: c, defaults: defaults) { episode, _ in
+                asked.append(episode.guid)
+                var o = AdFreeCopy.Outcome()
+                (o.requests, o.bytes, o.policyVersion) = (100, episode.guid == "silent" ? 0 : 500_000, 3)
+                if ["gains", "stopped"].contains(episode.guid) { o.inserted = [known, extra] }
+                if episode.guid == "same" { o.inserted = [known] }
+                return o
+            } relabel: { episode, found in
+                XCTAssertEqual(found, [known, extra])
+                if episode.guid == "stopped" { throw CancellationError() }
+                relabelled.append(episode.guid)
+            } mayGoOn: { online } file: { URL(filePath: "/" + ($0.localFilename ?? "")) }
+        }
+        let offline = await step(online: false).run(limit: 9)
+        XCTAssertEqual(offline.compared, 0)
+        XCTAssertTrue(asked.isEmpty)
+
+        let first = await step().run(limit: 9)
+        XCTAssertEqual(Set(asked), ["gains", "same", "nothing", "silent", "stopped"])
+        XCTAssertEqual(asked.last, "stopped", "newest first")
+        XCTAssertEqual([first.compared, first.changed], [4, 1])
+        XCTAssertEqual(relabelled, ["gains"])
+        XCTAssertEqual(gains.insertedSpans, [known, extra])
+        XCTAssertEqual(same.insertedSpansPolicyVersion, 2)
+        XCTAssertNil(nothing.insertedSpansData)
+        XCTAssertEqual(stopped.insertedSpans, [known, extra], "what was found is kept")
+        XCTAssertEqual(stopped.detectorVersion, AdDetector.version - 1, "the ordinary upkeep finds its ads again")
+        XCTAssertEqual(gains.detectorVersion, AdDetector.version)
+
+        // Only the one that had no answer is asked again.
+        asked = []
+        let second = await step().run(limit: 9)
+        XCTAssertEqual(asked, ["silent"])
+        XCTAssertEqual(second.changed, 0)
+        XCTAssertNil(silent.insertedSpansData)
+        XCTAssertEqual(silent.detectorVersion, AdDetector.version)
+    }
+
+    // MARK: A transcript's words are kept once
+
+    func testTheTranscriptsTextLeavesTheRowOnceItsFileHoldsIt() async throws {
+        let c = container.mainContext, run = UUID().uuidString
+        let said = [TimedLine(text: "Welcome back to the Lighthouse", start: 0, end: 4, words: nil),
+                    TimedLine(text: "we met at a café", start: 4, end: 8, words: nil)]
+        let old = episode("old-" + run), new = episode("new-" + run), lost = episode("a-lost-" + run), inline = episode("inline-" + run)
+        addTeardownBlock { for g in ["old-", "new-", "a-lost-", "inline-"] { try? FileManager.default.removeItem(at: TranscriptStore.url(g + run)) } }
+        for e in [old, new, lost, inline] { e.transcriptText = said.map(\.text).joined(separator: " ") }
+        new.storeTranscript(said)
+        XCTAssertNil(new.transcriptText)
+        let data = try JSONEncoder().encode(said)
+        XCTAssertTrue(TranscriptStore.write(data, guid: old.guid))
+        (old.transcriptOnDisk, lost.transcriptOnDisk, inline.transcriptData) = (true, true, data)
+        XCTAssertTrue(c.saveOrReport())
+
+        let index = LibraryIndex(modelContainer: container)
+        var rounds = 0
+        while await index.moveTranscriptsToFiles(batch: 1) > 0, rounds < 20 { rounds += 1 }
+        XCTAssertLessThan(rounds, 20, "ends, though one row can't be moved")
+        let after = ModelContext(container)
+        let kept = Dictionary(uniqueKeysWithValues: try after.fetch(FetchDescriptor<Episode>()).map { ($0.guid, $0) })
+        for g in [old.guid, new.guid, inline.guid] {
+            XCTAssertNil(kept[g]?.transcriptText, g)
+            XCTAssertEqual(kept[g]?.transcriptBlob(), g == new.guid ? kept[g]?.transcriptBlob() : data, g)
+            XCTAssertNotNil(kept[g]?.transcriptBlob(), g)
+        }
+        XCTAssertNotNil(kept[lost.guid]?.transcriptText, "its file is gone, so the words stay")
+
+        // Searching finds the same words without the text, whatever the case and accents.
+        for term in ["lighthouse", "LIGHTHOUSE", "cafe", "café"] {
+            let found = await index.searchTranscripts(term)
+            XCTAssertEqual(found.count, 3, term)
+        }
+        let none = await index.searchTranscripts("submarine")
+        XCTAssertTrue(none.isEmpty)
+    }
+
+    func testATranscriptIsRuledOutOnlyWhenItCannotHoldTheWords() {
+        let plain = Data(#"[{"text":"Welcome to the Show"}]"#.utf8)
+        XCTAssertTrue(LibraryIndex.mayContain("the show", plain))
+        XCTAssertFalse(LibraryIndex.mayContain("the shop", plain))
+        XCTAssertTrue(LibraryIndex.mayContain("café", plain), "not plain letters: read it")
+        XCTAssertTrue(LibraryIndex.mayContain("cafe", Data(#"[{"text":"a café"}]"#.utf8)))
+        XCTAssertTrue(LibraryIndex.mayContain("a/b", Data(#"[{"text":"a\/b"}]"#.utf8)))
+    }
+
     // MARK: A slow save says what it held
 
     func testASlowSaveNamesItsRecords() throws {

@@ -225,7 +225,7 @@ struct EpisodeDetailView: View {
         if episode.hasTranscript, transcriptPreview.isEmpty {
             let text = episode.transcriptText ?? ""
             transcriptPreview = text.isEmpty
-                ? episode.timedTranscript.prefix(8).map(\.text).joined(separator: " ")
+                ? String(await episode.loadTranscript().prefix(8).map(\.text).joined(separator: " ").prefix(240))
                 : String(text.prefix(240))
         }
         if let show = episode.podcast {
