@@ -7,6 +7,8 @@ Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§
 ## Now: Pass 98 (29 Dec) — [PASS98-PROMPT](claude/PASS98-PROMPT.md) is the brief
 - **Finish line:** the Reader's round 2 judged and closed, and the next diagnostics export confirming the full history (about 3,450 to 3,550 played, back to 30 Jun 2017).
 - **Done:** code `10264b5` pushed (HANDOFF §1z36). 980 unit tests, 0 failures; the whole test record run on both simulators; device and Mac builds. IPA ✓ run 52489094393, release `latest`, 29 Dec 04:47 EST.
+- **Second batch pushed:** `9ef6710`, exact cuts for ads added on download, pacing over three minutes, slow saves in the log (HANDOFF §1z36). IPA run: see HANDOFF.
+- **Also running:** `build/p98/probe.sh` (log `build/p98/probe.log`, ends "== probe done"): how much of 171 min of exactly known added ads the shipped pair misses. Rule in `build/p91/PLAN.md`, 29 Dec 07:00: go at ≥ 5%.
 - **Running:** `build/p95/r3drive.py` (labels, windows, stu5, scoring) with A/p95-lab9-8, B/p95-lab9-10 and C/p95-lab9-9, and `build/p95/mac_label.py` on the Mac's GPU. PIDs in `<log>.pid`. GPU hours come back 1 Jan 19:00 EST.
 - **Check:** `tail -3 build/p95/r3drive.log build/p95/mac_label.log; ~/Developer/pk-ml/bin/python build/p97/left.py`. After a reboot start both with the line in their headers. `touch build/p91/hold-mac` pauses the Mac's part during tests.
 - **Next:** on "== round 2, second step complete" judge stu5 by the rule in `build/p91/PLAN.md` (28 Dec 17:50). stu4's trio failed G3b (Δ +0.34 [−0.48, +1.67]) and doesn't ship.

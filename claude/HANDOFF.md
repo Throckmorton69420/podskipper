@@ -15,6 +15,16 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - **Evidence:** 980 unit tests ran, 0 failures (8 skipped), no crash report. 19 interface tests, the whole checklist, on both 27.3 simulators: all pass, one after its own fault was fixed (it tapped a row's Play button under the mini player). Device and Mac builds pass. Not seen on the phone: a real reader failing and being tried again.
 - **IPA ✓** run 52489094393 (release `latest`, 29 Dec 04:47 EST), its reader files checked. The 0.51 s launch freeze on `50915a3` is `context.saveOrReport()` in `CloudSync.syncRecords`, saving the marks sync had just put back: once only, nothing to change.
 
+### Second batch, 29 Dec, code `9ef6710`
+- **Added ads, exactly (X98-06).** Hosts add ads only for podcast apps they know; without a client name the same address often returns the file as uploaded. `AdFreeCopy.references` asks that first, then Simplecast's stitcher path; the Spreaker mirror (another edit is possible there) only when those settle nothing.
+  `policyVersion` 3 = the host's own file, within 6 s of the feed's stated length, so spans may touch the ends. Version 2 is as strict as before. Refused as before: anything out of order, over 6 min, or over a quarter of the episode.
+- **Why it had missed so many:** hosts leave up to 160 silent frames around a break (the search gave up after 24 KB), rewrite the frame at the join, and Simplecast's `Last-Modified` changes between servers. `insertion(_:_:)` compares every frame between the two nearest matches.
+- **Live, 14 shows of the library (`testLiveOriginals`, Mac):** exact cuts on Stavvy's World (5), 99% Invisible (3), Invisibilia (4), Legion of Skanks (1), This American Life (2), The HoneyDew (1) and, ends only and left to the reader, This Past Weekend. About 0.4 to 0.8 MB and 8 to 14 s each. Nothing: Megaphone shows whose two copies are both filled,
+  Acast (still fills some), Tim Dillon (two different fills), Libsyn (HTTP 400 without a name).
+- **Survey (`build/p98/scale.py`):** 1,033 of Apple's US chart shows answered both ways, 395 (38%) with a smaller file. This is also the new label source for the Reader: `build/p91/PLAN.md`, 29 Dec 07:00.
+- **Pacing (X98-07), slow saves (X98-08):** see the catalog. A rest now ends at once when the app is opened or the read is stopped.
+- **Evidence:** the whole unit suite ran on this code apart from two wording changes and one corrected test case: 990 tests, 1 failure (that case, impossible as written), 9 skipped; the corrected class then passed. Four screen tests on both simulators, device and Mac builds pass. Not seen on the phone.
+
 ## 1z35. Pass 97 (29 December 2026): the listening history comes back, and is kept in copies
 **Code `a4abed7`, waiting on the phone.** Brief and phone steps: [PASS97-PROMPT](PASS97-PROMPT.md). Pass 96's repair ran on the iPhone and restored 1,034 marks, but History stayed empty: it lists `ListeningSession` rows, which nothing synced or
 backed up; the synced copy held about 1,500 episodes; and the repair skipped cleared marks with no last-played time (all from the September import).
