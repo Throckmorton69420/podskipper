@@ -22,9 +22,14 @@ struct StatsView: View {
     var body: some View {
         Group {
             if sessions.isEmpty {
-                ContentUnavailableView("No Listening Yet",
-                    systemImage: "chart.bar",
-                    description: Text("Play something and this fills in."))
+                // Pass 97: History has more than sessions in it, so it is reached from here too.
+                ContentUnavailableView {
+                    Label("No Listening Yet", systemImage: "chart.bar")
+                } description: {
+                    Text("Play something and this fills in.")
+                } actions: {
+                    NavigationLink("Listening History") { HistoryView() }
+                }
             } else {
                 content
             }
@@ -97,7 +102,7 @@ struct StatsView: View {
                 HStack {
                     Text("Longest streak")
                     Spacer()
-                    Text("\(summary.longestStreak) days").foregroundStyle(.quiet)
+                    Text("\(summary.longestStreak) day\(summary.longestStreak == 1 ? "" : "s")").foregroundStyle(.quiet)
                 }
                 .contentRow()
                 HStack {
@@ -115,7 +120,7 @@ struct StatsView: View {
             }
 
             Section {
-                NavigationLink("Listening history") { HistoryView() }
+                NavigationLink("Listening History") { HistoryView() }
                     .contentRow()
             }
         }
@@ -131,34 +136,112 @@ struct StatsView: View {
     }
 }
 
-struct HistoryView: View {
-    @Query(sort: \ListeningSession.startedAt, order: .reverse) private var sessions: [ListeningSession]
-    @Environment(\.modelContext) private var context
-
-    private struct DayGroup: Identifiable {
-        let day: Date
-        let items: [ListeningSession]
+/// What the History page lists, read off the main thread: every session, and each episode played on a day no session
+/// covers. Pass 97: it listed sessions only, so marks brought back by an import or by sync showed nowhere by date.
+struct HistoryLog: Sendable, Equatable {
+    struct Row: Identifiable, Sendable, Equatable {
+        var id: String
+        var at: Date
+        var title: String
+        var show: String
+        /// Nil for an episode known only by when it was played.
+        var seconds: Double?
+        var adSeconds: Double = 0
+        var finished = false
+    }
+    struct Day: Identifiable, Sendable, Equatable {
+        var day: Date
+        var rows: [Row]
         var id: Date { day }
     }
+    var days: [Day] = []
+    var sessions = 0
+    /// Played, but nothing says when.
+    var undated = 0
 
-    private var grouped: [DayGroup] {
-        let buckets = Dictionary(grouping: sessions) { $0.day }
-        return buckets.keys.sorted(by: >).map { DayGroup(day: $0, items: buckets[$0] ?? []) }
+    static func read(_ context: ModelContext, clearedAt: Date? = nil, calendar: Calendar = .current) throws -> HistoryLog {
+        var log = HistoryLog()
+        var rows: [Row] = []
+        var covered = Set<String>()
+        func key(_ title: String, _ day: Date) -> String { "\(day.timeIntervalSince1970)|\(title)" }
+        for (n, s) in try context.fetch(FetchDescriptor<ListeningSession>()).enumerated() {
+            rows.append(Row(id: "s\(n)", at: s.startedAt, title: s.episodeTitle, show: s.showTitle, seconds: s.seconds, adSeconds: s.adSecondsSkipped))
+            // A session that began before midnight ends the next day.
+            covered.insert(key(s.episodeTitle, calendar.startOfDay(for: s.startedAt)))
+            covered.insert(key(s.episodeTitle, calendar.startOfDay(for: s.startedAt.addingTimeInterval(max(0, s.seconds)))))
+        }
+        log.sessions = rows.count
+        var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.isPlayed || $0.lastPlayedAt != nil })
+        descriptor.propertiesToFetch = [\.guid, \.title, \.isPlayed, \.lastPlayedAt]
+        descriptor.relationshipKeyPathsForPrefetching = [\.podcast]
+        for e in try context.fetch(descriptor) {
+            guard let at = e.lastPlayedAt else { log.undated += 1; continue }
+            if let clearedAt, at <= clearedAt { continue }
+            guard !covered.contains(key(e.title, calendar.startOfDay(for: at))) else { continue }
+            rows.append(Row(id: "e" + e.guid, at: at, title: e.title, show: e.podcast?.title ?? "", finished: e.isPlayed))
+        }
+        let byDay = Dictionary(grouping: rows) { calendar.startOfDay(for: $0.at) }
+        log.days = byDay.keys.sorted(by: >).map { day in Day(day: day, rows: (byDay[day] ?? []).sorted { $0.at > $1.at }) }
+        return log
     }
+}
+
+struct HistoryView: View {
+    @Environment(\.modelContext) private var context
+    @State private var log: HistoryLog?
+    @State private var confirm: Confirmation?
+    @State private var showsCopies = false
 
     var body: some View {
+        Group {
+            if let log, log.days.isEmpty {
+                ContentUnavailableView {
+                    Label("No History Yet", systemImage: "clock")
+                } description: {
+                    Text("What you listen to is listed here by day.")
+                } actions: {
+                    Button("Restore History") { showsCopies = true }
+                }
+            } else if let log {
+                list(log)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .navigationTitle("History")
+        .watchName("History")
+        .navigationBarTitleDisplayMode(.inline)
+        .amoledScreen()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("Restore History", systemImage: "clock.arrow.circlepath") { showsCopies = true }
+                    Button("Clear History", systemImage: "trash", role: .destructive) { askToClear() }
+                        .disabled(log?.days.isEmpty ?? true)
+                } label: { PageMenuLabel(title: "History Options") }
+                .accessibilityIdentifier("history.menu")
+            }
+        }
+        .confirmation($confirm)
+        .navigationDestination(isPresented: $showsCopies) { HistoryCopiesView() }
+        // Again each time the page shows, so what was restored a page further in is here on the way back.
+        .onAppear { Task { await reload() } }
+        .refreshable { await reload() }
+    }
+
+    private func list(_ log: HistoryLog) -> some View {
         List {
-            ForEach(grouped) { group in
+            ForEach(log.days) { group in
                 Section {
-                    ForEach(group.items) { session in
+                    ForEach(group.rows) { row in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(session.episodeTitle).font(.subheadline).lineLimit(2)
+                            Text(row.title).font(.subheadline).lineLimit(2)
                             HStack(spacing: 6) {
-                                Text(session.showTitle).lineLimit(1)
+                                Text(row.show).lineLimit(1)
                                 Text("·").accessibilityHidden(true)
-                                Text(formatMinutes(session.seconds))
-                                if session.adSecondsSkipped > 30 {
-                                    Text("· \(Int(session.adSecondsSkipped / 60))m ads cut")
+                                Text(row.seconds.map(formatMinutes) ?? (row.finished ? "Played" : "Started"))
+                                if row.adSeconds > 30 {
+                                    Text("· \(Int(row.adSeconds / 60))m ads cut")
                                         .foregroundStyle(.green)
                                 }
                             }
@@ -168,25 +251,145 @@ struct HistoryView: View {
                         .contentRow()
                     }
                 } header: {
-                    Text(group.day, format: .dateTime.weekday(.wide).month().day())
+                    Text(group.day, format: Calendar.current.isDate(group.day, equalTo: .now, toGranularity: .year)
+                         ? .dateTime.weekday(.wide).month().day() : .dateTime.weekday(.wide).month().day().year())
                         .font(.subheadline.weight(.semibold))
                         .textCase(nil)
                         .foregroundStyle(.quiet)
                 }
             }
+            if log.undated > 0 {
+                Text("\(log.undated) more episode\(log.undated == 1 ? " is" : "s are") marked played with no date.")
+                    .font(.footnote).foregroundStyle(.quiet)
+                    .contentRow()
+            }
         }
         .listStyle(.plain)
-        .navigationTitle("History")
-        .watchName("History")
+    }
+
+    private func reload() async {
+        let container = context.container
+        context.saveOrReport()
+        let at = UserDefaults.standard.double(forKey: HistoryCare.clearedKey)
+        let read = await Task.detached(priority: .userInitiated) {
+            try? HistoryLog.read(ModelContext(container), clearedAt: at > 0 ? Date(timeIntervalSince1970: at) : nil)
+        }.value
+        if let read, read != log { log = read }
+    }
+
+    private func askToClear() {
+        confirm = Confirmation(title: "Clear your listening history?",
+                               message: "Empties this page and your listening totals. Episodes stay marked played. A copy is kept under Restore History.",
+                               actionTitle: "Clear History") {
+            await HistoryCare.shared.keepNow(context)
+            guard let sessions = try? context.fetch(FetchDescriptor<ListeningSession>()) else { return }
+            for session in sessions { context.delete(session) }
+            context.saveOrReport()
+            UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: HistoryCare.clearedKey)
+            HistoryCare.shared.changedByHand(context)
+            await reload()
+        }
+    }
+}
+
+/// Pass 97: the copies of the history (`HistoryKeeper`), and putting one back.
+struct HistoryCopiesView: View {
+    @Environment(\.modelContext) private var context
+    @State private var here: [HistoryKeeper.Copy]?
+    @State private var away: [HistoryCare.AwayCopy]?
+    @State private var awayProblem: String?
+    @State private var confirm: Confirmation?
+    @State private var note: ResultNote?
+    @State private var step: String?
+
+    private var busy: Bool { step != nil }
+
+    var body: some View {
+        List {
+            Section {
+                Text("PodSkipper copies what you've played, your listening sessions, bookmarks and stations every day you use it. Restoring adds what's missing and never removes anything.")
+                    .font(.footnote).foregroundStyle(.quiet)
+                    .contentRow()
+                if let step {
+                    HStack(spacing: 10) { ProgressView(); Text(step).font(.footnote) }.contentRow()
+                }
+                if let note { ResultNoteRow(note: note).contentRow() }
+            }
+            Section {
+                Button {
+                    DocumentPicker.present(types: [.json, .data]) { urls in
+                        guard let url = urls.first else { return }
+                        Task { await run { try HistoryKeeper.unpack(try OPMLService.readPicked(url)) } }
+                    }
+                } label: { Label("Restore From a File", systemImage: "folder") }
+                .accessibilityIdentifier("history.fromFile")
+                .contentRow()
+            }
+            Section {
+                if let here, here.isEmpty { Text("None yet. The first is made when you next leave PodSkipper.").foregroundStyle(.quiet).contentRow() }
+                ForEach(here ?? []) { copy in
+                    row(copy.at, copy.counts) { try HistoryKeeper.unpack(try Data(contentsOf: copy.url)) }
+                        .swipeActions { Button { SharePresenter.present([copy.url]) } label: { Label("Share", systemImage: "square.and.arrow.up") } }
+                }
+            } header: { SectionHeader("On This \(Diagnostics.deviceName)") }
+            if HistoryCare.shared.hasAway {
+                Section {
+                    if let awayProblem { Text(awayProblem).font(.footnote).foregroundStyle(.quiet).contentRow() }
+                    else if away == nil { ProgressView().contentRow() }
+                    else if away?.isEmpty == true { Text("None yet").foregroundStyle(.quiet).contentRow() }
+                    ForEach(away ?? []) { copy in
+                        row(copy.at, HistoryKeeper.counts(copy.file), from: copy.file.device) { copy.file }
+                    }
+                } header: { SectionHeader("In Your Cloudflare Storage") }
+            }
+            BottomClearance()
+        }
+        .listStyle(.plain)
+        .disabled(busy)
+        .navigationTitle("Restore History")
+        .watchName("Restore History")
         .navigationBarTitleDisplayMode(.inline)
         .amoledScreen()
-        .toolbar {
-            Button("Clear", role: .destructive) {
-                for session in sessions { context.delete(session) }
-                context.saveOrReport()
+        .confirmation($confirm)
+        .task { await reload() }
+    }
+
+    private func row(_ at: Date, _ counts: HistoryKeeper.Counts, from device: String? = nil,
+                     _ file: @escaping @Sendable () throws -> HistoryImport.File) -> some View {
+        Button {
+            confirm = Confirmation(title: "Restore this history?",
+                                   message: "Adds what's missing from \(at.formatted(date: .abbreviated, time: .shortened)). Nothing you have now is removed.",
+                                   actionTitle: "Restore", destructive: false) { await run(file) }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(at, format: .dateTime.weekday(.wide).month().day().hour().minute())
+                Text([device, "\(counts.played) played", "\(counts.sessions) session\(counts.sessions == 1 ? "" : "s")"].compactMap { $0 }.joined(separator: " · "))
+                    .font(.footnote).foregroundStyle(.quiet)
             }
-            .font(.footnote)
         }
+        .contentRow()
+    }
+
+    private func run(_ file: @escaping @Sendable () throws -> HistoryImport.File) async {
+        step = "Reading"
+        note = nil
+        do {
+            let read = try await Task.detached(priority: .userInitiated) { try file() }.value
+            let result = try await HistoryCare.shared.restore(read, into: context) { step = $0 }
+            note = ResultNote(text: result.summary)
+            Haptics.success()
+        } catch {
+            note = ResultNote(text: "Couldn't restore it. \(error.localizedDescription)", failed: true)
+        }
+        step = nil
+        await reload()
+    }
+
+    private func reload() async {
+        here = await Task.detached(priority: .userInitiated) { HistoryKeeper.copies() }.value
+        guard HistoryCare.shared.hasAway else { return }
+        do { away = try await HistoryCare.shared.awayCopies(); awayProblem = nil }
+        catch { awayProblem = "Couldn't be reached. \(error.localizedDescription)" }
     }
 }
 

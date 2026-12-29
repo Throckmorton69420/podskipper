@@ -517,14 +517,22 @@ actor LibraryIndex {
             if let last = state.lastPlayed, previousLastPlayed == nil || last > previousLastPlayed! {
                 episode.lastPlayedAt = last
                 episode.isNew = false
+                result.dated += 1
                 changed += 1
             }
-            if state.played {
+            if let listened = group.items.compactMap(\.secondsListened).max(), listened.isFinite, listened > episode.secondsListened {
+                episode.secondsListened = listened
+                changed += 1
+            }
+            // Pass 97: being heard again here since: the place in it stays, and finishing it marks it.
+            let heardAgain = file.madeBy != nil && episode.playbackPosition > 1 && !episode.isPlayed
+                && previousLastPlayed.map { $0 > (state.lastPlayed ?? .distantPast) } ?? false
+            if state.played, !heardAgain {
                 if !episode.isPlayed {
                     episode.isPlayed = true
                     episode.isNew = false
                     episode.setPosition(0, at: state.lastPlayed ?? .now)
-                    episode.isInQueue = false
+                    if file.madeBy == nil { episode.isInQueue = false }
                     result.markedPlayed += 1
                     changed += 1
                 } else {
@@ -551,8 +559,40 @@ actor LibraryIndex {
                 changed = 0
             }
         }
+        try addRecords(of: file, to: context, result: &result)
         try context.save()
         return result
+    }
+
+    /// Pass 97: the listening sessions, bookmarks and stations a copy of PodSkipper's own holds and the library doesn't.
+    private func addRecords(of file: HistoryImport.File, to context: ModelContext, result: inout HistoryImport.Result) throws {
+        if let sessions = file.sessions, !sessions.isEmpty {
+            func id(_ at: Double, _ episode: String) -> String { "\(Int(at.rounded()))|\(episode)" }
+            var have = Set(try context.fetch(FetchDescriptor<ListeningSession>()).map { id($0.startedAt.timeIntervalSince1970, $0.episodeTitle) })
+            for s in sessions where s.startedAt.isFinite && s.startedAt > 0 && s.seconds.isFinite && have.insert(id(s.startedAt, s.episode)).inserted {
+                context.insert(ListeningSession(startedAt: Date(timeIntervalSince1970: s.startedAt), seconds: s.seconds, adSecondsSkipped: s.ads,
+                                                silenceSecondsSkipped: s.silence, showTitle: s.show, episodeTitle: s.episode))
+                result.sessions += 1
+            }
+        }
+        if let bookmarks = file.bookmarks, !bookmarks.isEmpty {
+            var have = Set(try context.fetch(FetchDescriptor<Bookmark>()).map { CloudRecords.bookmarkID($0.episodeGUID, $0.timestamp) })
+            for b in bookmarks where have.insert(CloudRecords.bookmarkID(b.guid, b.timestamp)).inserted {
+                let made = Bookmark(timestamp: b.timestamp, note: b.note, guid: b.guid, episodeTitle: b.episodeTitle, showTitle: b.showTitle)
+                made.createdAt = b.createdAt
+                context.insert(made)
+                result.bookmarks += 1
+            }
+        }
+        if let stations = file.stations, !stations.isEmpty {
+            var have = Set(try context.fetch(FetchDescriptor<SmartFilter>()).map(\.name))
+            for s in stations where have.insert(s.name).inserted {
+                let made = SmartFilter(name: s.name)
+                s.apply(to: made)
+                context.insert(made)
+                result.stations += 1
+            }
+        }
     }
 }
 

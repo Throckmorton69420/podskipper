@@ -17,19 +17,32 @@ import SwiftData
 /// rather than silently dropped.
 enum HistoryImport {
 
-    struct File: Decodable, Sendable {
+    struct File: Codable, Sendable {
         let format: String
         let version: Int?
         let shows: [Show]
         let episodes: [Item]
+        /// Pass 97: PodSkipper's own copies (`HistoryKeeper`) are this same file with what Apple's doesn't have. A file
+        /// that names who made it puts a lost history back, so it leaves Up Next and anything heard here since alone.
+        var madeBy: String? = nil
+        var madeAt: Double? = nil
+        var device: String? = nil
+        var sessions: [Session]? = nil
+        var bookmarks: [CloudRecords.BookmarkValue]? = nil
+        var stations: [CloudRecords.StationValue]? = nil
 
-        struct Show: Decodable, Sendable {
+        struct Session: Codable, Sendable, Hashable {
+            var startedAt: Double, seconds: Double, ads: Double, silence: Double
+            var show: String, episode: String
+        }
+
+        struct Show: Codable, Sendable {
             let feedURL: String
             let title: String?
             let subscribed: Int?
         }
 
-        struct Item: Decodable, Sendable {
+        struct Item: Codable, Sendable {
             let feedURL: String?
             let originalFeedURL: String?
             let guid: String?
@@ -43,6 +56,8 @@ enum HistoryImport {
             let playStateSource: Int?
             let playCount: Int?
             let lastUserMarkedPlayed: Double?
+            /// Pass 97: PodSkipper's copies only.
+            var secondsListened: Double? = nil
         }
 
         func validate() throws {
@@ -84,6 +99,12 @@ enum HistoryImport {
         /// Repeated titles or conflicting feed aliases cannot select an episode.
         var ambiguous = 0
         var duplicateRows = 0
+        /// Pass 97: from PodSkipper's own copies.
+        var sessions = 0
+        var bookmarks = 0
+        var stations = 0
+        /// Episodes given a date they were last played, or a later one.
+        var dated = 0
 
         var summary: String {
             var parts: [String] = []
@@ -93,6 +114,9 @@ enum HistoryImport {
             if markedUnplayed > 0 { parts.append("put back \(markedUnplayed) as unplayed") }
             if resumePoints > 0 { parts.append("restored \(resumePoints) resume point\(resumePoints == 1 ? "" : "s")") }
             if starred > 0 { parts.append("starred \(starred)") }
+            if sessions > 0 { parts.append("brought back \(sessions) listening session\(sessions == 1 ? "" : "s")") }
+            if bookmarks > 0 { parts.append("\(bookmarks) bookmark\(bookmarks == 1 ? "" : "s")") }
+            if stations > 0 { parts.append("\(stations) station\(stations == 1 ? "" : "s")") }
             var text = parts.joined(separator: ", ").capitalizedFirst + "."
             if otherShows > 0 {
                 text += " \(otherShows) episode\(otherShows == 1 ? " is" : "s are") from shows you don't follow here, so they were left out."
@@ -208,6 +232,13 @@ enum HistoryImport {
         let file = try await Task.detached(priority: .userInitiated) {
             try decode(data)
         }.value
+        return try await importFile(file, into: context, progress: progress, fetchFeed: fetchFeed)
+    }
+
+    @MainActor
+    static func importFile(_ file: File, into context: ModelContext,
+                           progress: ((String) -> Void)? = nil,
+                           fetchFeed: (String) async throws -> ParsedFeed = { try await FeedParser.fetch($0) }) async throws -> Result {
         try Task.checkCancellation()
         var added = 0
         var unreached: [String] = []

@@ -119,6 +119,12 @@ struct PodSkipperApp: App {
                     // Shows and positions from your other devices, when this
                     // build has iCloud (a paid account). Otherwise nothing.
                     CloudSync.shared.start()
+                    // Pass 97: then the history, if it is missing here (`HistoryKeeper`, `HistoryRescue`).
+                    Task {
+                        await CloudSync.shared.firstPull?.value
+                        await HistoryCare.shared.putBackIfMissing(context)
+                        await HistoryRescue.runIfNeeded(context)
+                    }
 
                     // Put the mini player back where it was. After a crash or
                     // a force-quit this is the difference between tapping play
@@ -176,6 +182,7 @@ struct PodSkipperApp: App {
                 AwayMemory.release()
                 ProcessingPipeline.scheduleRefresh()
                 container.mainContext.saveOrReport()
+                HistoryCare.shared.leaving(container.mainContext)
                 WidgetPublisher.shared.setNeedsUpdate()
                 CloudSync.shared.relayWhileActive(false)
                 CloudSync.shared.push()

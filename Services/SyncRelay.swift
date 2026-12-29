@@ -55,6 +55,12 @@ struct SyncRelaySetup: Codable, Equatable {
         return "sync/" + Data(mac).prefix(16).map { String(format: "%02x", $0) }.joined() + "/"
     }
 
+    /// Pass 97: where the sealed copies of the history go (`HistoryKeeper`), apart from sync's own files.
+    var historyFolder: String {
+        let mac = HMAC<SHA256>.authenticationCode(for: Data("history folder".utf8), using: SymmetricKey(data: secret))
+        return "history/" + Data(mac).prefix(16).map { String(format: "%02x", $0) }.joined() + "/"
+    }
+
     var sealKey: SymmetricKey {
         HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: secret), salt: Data("PodSkipper sync relay".utf8),
                                info: Data("seal 1".utf8), outputByteCount: 32)

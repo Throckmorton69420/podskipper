@@ -36,7 +36,10 @@ final class Pass96LibraryHomeTests: XCTestCase {
     // MARK: Helpers
 
     private func open(_ url: URL) throws -> ModelContext {
-        ModelContext(try LibraryStore.openContainer(at: url).get())
+        let context = ModelContext(try LibraryStore.openContainer(at: url).get())
+        // Its timer would fire after the test has deleted the file.
+        context.autosaveEnabled = false
+        return context
     }
 
     /// 12 played to the end, one part-way (and saved), one not touched.

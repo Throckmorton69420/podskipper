@@ -21,7 +21,12 @@ enum LostLibrary {
               let bookmarks = try? context.fetchCount(FetchDescriptor<Bookmark>()),
               let stations = try? context.fetchCount(FetchDescriptor<SmartFilter>()) else { return false }
         BackgroundLog.shared.note("Library: \(shows) shows, \(episodes) episodes, \(played) played, \(bookmarks) bookmarks, \(stations) stations")
-        guard shows + episodes + bookmarks + stations == 0, hasSynced(defaults) else { return false }
+        // Pass 97: also when only most of it is gone, and whether or not this device syncs.
+        let lost = defaults == .standard && HistoryCare.shared.check(context)
+        guard shows + episodes + bookmarks + stations == 0, hasSynced(defaults) else {
+            if lost { forget(defaults) }
+            return lost
+        }
         forget(defaults)
         BackgroundLog.shared.note("The library is empty but this device has synced one: everything is brought back from the synced copy")
         return true
@@ -40,7 +45,8 @@ enum LostLibrary {
 
     // MARK: Putting back what was overwritten
 
-    static let repairedKey = "cloud.repairedLostLibrary.v1"
+    /// v2 (Pass 97): v1 brought back 1,034 marks on 29 Dec, only those with a last-played time or in the iPad's file.
+    static let repairedKey = "cloud.repairedLostLibrary.v2"
     /// 28 Dec 2026, 00:00 UTC: the day it happened. Nothing changed before is touched.
     static let since: Double = 1_798_416_000
     /// Marks cleared by hand carry their own times; a sync clearing them gives one time to all.
@@ -52,8 +58,20 @@ enum LostLibrary {
         var any: Bool { played + saved + records > 0 }
     }
 
+    /// iCloud's store as this device last wrote it, in the shape of another device's file. Read only.
+    static func leftInICloud(_ store: any SyncStore) -> RelayStore.Document {
+        var entries: [String: RelayStore.Entry] = [:]
+        for key in [CloudSync.Key.listening, CloudRecords.Kind.shows.key, CloudRecords.Kind.bookmarks.key, CloudRecords.Kind.stations.key] {
+            guard let data = store.data(forKey: key),
+                  let value = try? PropertyListSerialization.data(fromPropertyList: data, format: .binary, options: 0) else { continue }
+            entries[key] = .init(value: value, at: 0, by: "icloud")
+        }
+        return .init(device: "icloud", kind: "iCloud", sent: 0, entries: entries)
+    }
+
     /// Mends the synced copy and, when it was damaged, forgets this device's notes about it, so the next merge applies it.
-    static func repair(_ store: any SyncStore, others: [RelayStore.Document], defaults: UserDefaults, now: Date = .now) -> Repaired {
+    static func repair(_ store: any SyncStore, others: [RelayStore.Document], defaults: UserDefaults, until: Date = .distantFuture,
+                       now: Date = .now) -> Repaired {
         func values(_ key: String) -> [Data] {
             others.compactMap { $0.entries[key]?.value }
                 .compactMap { try? PropertyListSerialization.propertyList(from: $0, options: [], format: nil) as? Data }
@@ -63,8 +81,8 @@ enum LostLibrary {
         if let data = store.data(forKey: CloudSync.Key.listening),
            var mine = try? decoder.decode([String: CloudSync.Listening].self, from: data) {
             let theirs = values(CloudSync.Key.listening).compactMap { try? decoder.decode([String: CloudSync.Listening].self, from: $0) }
-            done = listening(&mine, others: theirs, now: now)
-            if done.damaged { store.setData(CloudSync.encodeWithinBudget(mine), forKey: CloudSync.Key.listening) }
+            done = listening(&mine, others: theirs, until: until, now: now)
+            if done.damaged { store.setData(CloudSync.encodeWithinBudget(mine, budget: CloudSync.budget(for: store)), forKey: CloudSync.Key.listening) }
         }
         guard done.damaged else { return done }
         let blank = CloudRecords.ShowValue(Podcast(feedURL: "", title: ""))
@@ -79,17 +97,20 @@ enum LostLibrary {
         return done
     }
 
-    /// Played and saved marks cleared together since that day. Finishing an episode puts it back to its start and keeps
-    /// when it was played, so one cleared in such a batch, at its start and with a time, had been played to the end. The
-    /// other devices' files say so for the rest.
-    static func listening(_ mine: inout [String: CloudSync.Listening], others: [[String: CloudSync.Listening]], now: Date) -> Repaired {
+    /// Played and saved marks cleared together since that day, up to when the library got a folder of its own. A record is
+    /// only stamped as cleared when it had been played or saved, so one in such a batch at its start had been played,
+    /// unless another device's file says it was only saved. One part-way through needs the other device to say so.
+    static func listening(_ mine: inout [String: CloudSync.Listening], others: [[String: CloudSync.Listening]],
+                          until: Date = .distantFuture, now: Date) -> Repaired {
+        let end = until.timeIntervalSince1970
         var done = Repaired()
         var together: [Double: Int] = [:]
-        for record in mine.values where !record.pl && record.fa >= since { together[record.fa, default: 0] += 1 }
-        for (guid, record) in mine where !record.pl && record.fa >= since && together[record.fa, default: 0] >= batch {
+        for record in mine.values where !record.pl && record.fa >= since && record.fa < end { together[record.fa, default: 0] += 1 }
+        for (guid, record) in mine where !record.pl && record.fa >= since && record.fa < end && together[record.fa, default: 0] >= batch {
             done.damaged = true
             let earlier = others.compactMap { $0[guid] }.filter { $0.fa < record.fa }.max { $0.fa < $1.fa }
-            let played = record.p < 1 && (record.lp != nil || earlier?.pl == true)
+            let onlySaved = earlier.map { $0.st && !$0.pl } ?? false
+            let played = earlier?.pl == true || (record.p < 1 && !onlySaved)
             let saved = !record.st && earlier?.st == true
             guard played || saved else { continue }
             var back = record

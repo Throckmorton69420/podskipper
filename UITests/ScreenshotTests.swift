@@ -53,6 +53,7 @@ final class ScreenshotTests: XCTestCase {
         if name.contains("testPass89CardMenuAndSidebar") { app.launchArguments += ["-com.apple.UIKit.UITabSidebar", "{}"] }
         // Points a demo show at a real YouTube channel (see DemoData).
         if name.contains("testPassTen") { app.launchArguments += ["-YouTubeDemo"] }
+        if name.contains("testPass97") { app.launchArguments += ["-HistoryDemo"] }
         if name.contains("testPassTwelve") { app.launchArguments += ["-HLSDemo", "-UnknownShelfDemo", "-SimulateRoutePause"] }
         if name.contains("testVideoPlayer") { app.launchArguments += ["-SimulateRoutePause"] }
         if name.contains("testHeroCards") { app.launchArguments += ["-HeroCardDemo"] }
@@ -6346,6 +6347,54 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertGreaterThan(play.frame.width, publish.frame.width - 1, "play has the room")
         let note = XCTAttachment(string: "\(play.label): \(play.frame) · \(publish.label): \(publish.frame)")
         note.name = name + "-frames"; note.lifetime = .keepAlways; add(note)
+    }
+
+    /// Pass 97: History lists what was played with or without a session, survives being cleared, and comes back from its copy.
+    func testPass97History() throws {
+        app.launch()
+        XCTAssertTrue(tapTab("Library")); settle(timeout: 2)
+        XCTAssertTrue(tapAnything("Statistics")); settle(timeout: 2)
+        let link = app.buttons["Listening History"].firstMatch
+        // Clear of the mini player and tab bar: behind them it still counts as hittable.
+        func clear() -> Bool { link.exists && link.isHittable && link.frame.maxY < app.mainWindow.frame.maxY - 160 }
+        for _ in 0..<8 where !clear() { scrollPageUp(); settle(timeout: 1) }
+        capture("p97-statistics")
+        XCTAssertTrue(clear(), "Statistics leads to History")
+        link.tap(); settle(timeout: 2)
+        XCTAssertTrue(app.navigationBars["History"].firstMatch.waitForExistence(timeout: 5))
+        let played = app.staticTexts["Played"].firstMatch
+        XCTAssertTrue(played.waitForExistence(timeout: 5), "an episode with no session is listed")
+        capture("p97-history")
+
+        func menu(_ item: String) {
+            let button = app.buttons["history.menu"].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 3)); button.tap(); settle(timeout: 1)
+            let choice = app.buttons[item].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 3), item)
+            if item == "Clear History" { capture("p97-history-menu") }
+            choice.tap(); settle(timeout: 1)
+        }
+        menu("Clear History")
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 3), "clearing asks first")
+        capture("p97-clear-asks")
+        alert.buttons["Clear History"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["No History Yet"].firstMatch.waitForExistence(timeout: 8), "cleared")
+        capture("p97-cleared")
+
+        app.buttons["Restore History"].firstMatch.tap(); settle(timeout: 2)
+        XCTAssertTrue(app.buttons["history.fromFile"].firstMatch.waitForExistence(timeout: 5))
+        let copy = app.buttons.matching(NSPredicate(format: "label CONTAINS ' played'")).firstMatch
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "the copy made before clearing")
+        capture("p97-copies")
+        copy.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 3))
+        alert.buttons["Restore"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["management.result"].firstMatch.waitForExistence(timeout: 10), "says what came back")
+        capture("p97-restored")
+        back(); settle(timeout: 2)
+        XCTAssertTrue(played.waitForExistence(timeout: 5), "and it is back on the page")
+        capture("p97-history-again")
     }
 
     func testPass39Library() throws {

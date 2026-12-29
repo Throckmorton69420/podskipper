@@ -168,6 +168,8 @@ final class LibraryStore {
     }
 
     nonisolated static func applyPendingRestore() throws {
+        // Pass 97: a restored backup brings its own history, however much less that is.
+        if FileManager.default.fileExists(atPath: BackupService.readyMarker.path) { HistoryKeeper.forgetLatest() }
         do { try BackupService.applyPendingRestore() } catch {
             throw OpenFailure(stage: .restore, storePath: defaultStoreURL.path,
                               detail: describe(error), report: describe(error))

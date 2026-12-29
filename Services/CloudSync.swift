@@ -82,6 +82,9 @@ final class CloudSync {
     }
     /// Pass 47: what the listening records may take of iCloud's 1 MB.
     nonisolated static let listeningBudget = 200_000
+    /// Pass 97: the user's Cloudflare storage has no such limit. With 200 KB, the marks of about 2,400 older episodes were on this
+    /// device only, and were gone when its library was.
+    nonisolated static func budget(for store: any SyncStore) -> Int { store is RelayStore ? 800_000 : listeningBudget }
     nonisolated static let flagsLedgerKey = "cloud.listening.flags.v2"
     /// Kept so the next unfollow notice can be told apart; why a show stayed.
     private(set) var keptUnfollowed: [String] = []
@@ -104,6 +107,11 @@ final class CloudSync {
         UserDefaults.standard.object(forKey: "iCloudSync") as? Bool ?? true
     }
 
+    /// Pass 97: the listening records already taken in, by episode (only ones whose episode was here).
+    private var taken: [String: Listening] = [:]
+    /// Pass 97: the first pass after launch, for what must wait until it is done.
+    private(set) var firstPull: Task<Void, Never>?
+
     /// Tests give it a store of their own.
     init(store: (any SyncStore)? = nil) { if let store { self.store = store } }
 
@@ -114,7 +122,7 @@ final class CloudSync {
         lastReceivedReason = UserDefaults.standard.string(forKey: "cloud.lastReceivedReason")
         lastSent = UserDefaults.standard.object(forKey: "cloud.lastSent") as? Date
         if startRelay() {
-            Task { await pull() }
+            firstPull = Task { await pull() }
             return
         }
         isAvailable = icloud.synchronize()
@@ -128,7 +136,7 @@ final class CloudSync {
                     await CloudSync.shared.pull()
                 }
             }
-        Task { await pull() }
+        firstPull = Task { await pull() }
     }
 
     private func noteReceived(_ reason: Int?) {
@@ -409,7 +417,10 @@ final class CloudSync {
         guard let relay, !defaults.bool(forKey: LostLibrary.repairedKey) else { return }
         // Not reached: tried again at the next sync.
         guard let others = try? await relay.otherDevices() else { return }
-        let done = LostLibrary.repair(relay, others: others, defaults: defaults)
+        // Pass 97: and what this device left in iCloud before it synced through Cloudflare.
+        let moved = LibraryHome.record(at: LibraryStore.home.marker)?.at ?? .now
+        taken = [:]
+        let done = LostLibrary.repair(relay, others: others + [LostLibrary.leftInICloud(icloud)], defaults: defaults, until: moved)
         defaults.set(true, forKey: LostLibrary.repairedKey)
         if done.any {
             BackgroundLog.shared.note("Sync: put back what a replaced library had cleared: \(done.played) played, \(done.saved) saved, "
@@ -547,12 +558,12 @@ extension CloudSync {
     }
 
     /// Every episode with listening to share: played, started, starred or
-    /// moved, newest first, at most 3,000.
+    /// moved, newest first, at most 10,000.
     nonisolated static func listened(_ context: ModelContext) -> [Episode] {
         var descriptor = FetchDescriptor<Episode>(
             predicate: #Predicate { $0.lastPlayedAt != nil || $0.isStarred || $0.isPlayed || $0.playbackPositionChangedAt != nil },
             sortBy: [SortDescriptor(\.lastPlayedAt, order: .reverse)])
-        descriptor.fetchLimit = 3_000
+        descriptor.fetchLimit = 10_000
         return (try? context.fetch(descriptor)) ?? []
     }
 
@@ -576,7 +587,7 @@ extension CloudSync {
         }
         defaults.set(ledger, forKey: flagsLedgerKey)
         guard changed else { return false }
-        store.set(encodeWithinBudget(remote), forKey: Key.listening)
+        store.set(encodeWithinBudget(remote, budget: budget(for: store)), forKey: Key.listening)
         return true
     }
 
@@ -608,10 +619,17 @@ extension CloudSync {
         var ledger = flagsLedger(defaults)
         let player = PlayerEngine.shared
         let now = Date.now
-        for (guid, theirs) in remote {
-            var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.guid == guid })
-            descriptor.fetchLimit = 1
-            guard let episode = try? context.fetch(descriptor).first else { continue }
+        // Pass 97: a few hundred episodes to a read, and only records not taken in before. This was one read an episode, on
+        // the main thread, for everything synced, each time anything arrived.
+        let news = remote.filter { taken[$0.key] != $0.value }
+        let guids = Array(news.keys)
+        for start in stride(from: 0, to: guids.count, by: 400) {
+          let some = Array(guids[start..<min(start + 400, guids.count)])
+          let here = (try? context.fetch(FetchDescriptor<Episode>(predicate: #Predicate { some.contains($0.guid) }))) ?? []
+          for episode in here {
+            let guid = episode.guid
+            guard let theirs = news[guid] else { continue }
+            taken[guid] = theirs
             let known = ledger[guid].flatMap { $0.count == 3 ? (pl: $0[0] != 0, st: $0[1] != 0, fa: $0[2]) : nil }
             let local = Self.record(episode, flags: known, now: now)
             let loaded = player.currentEpisode?.guid == guid
@@ -632,6 +650,7 @@ extension CloudSync {
             if let started = theirs.lp, started > (episode.lastPlayedAt?.timeIntervalSince1970 ?? 0) {
                 episode.lastPlayedAt = Date(timeIntervalSince1970: started)
             }
+          }
         }
         defaults.set(ledger, forKey: Self.flagsLedgerKey)
     }

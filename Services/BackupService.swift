@@ -348,7 +348,8 @@ extension BackupService {
         return text.allSatisfy { $0.isASCII && !$0.isWhitespace } ? "starts with \"\(text)\"" : "starts with bytes \(head.map { String(format: "%02x", $0) }.joined())"
     }
 
-    nonisolated static func extract(_ file: URL, into folder: URL, report: ExtractReport,
+    /// `only`: just that path (and the folders it is in), for reading one file out of a large backup.
+    nonisolated static func extract(_ file: URL, into folder: URL, report: ExtractReport, only: String? = nil,
                                     progress: @escaping @Sendable (Int) -> Void) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         func open() throws -> ArchiveByteStream {
@@ -379,6 +380,10 @@ extension BackupService {
         // A file that can't be written (an attribute iOS won't set, say) is
         // noted and the rest carries on; what matters is checked after.
         guard let writer = ArchiveStream.extractStream(extractingTo: FilePath(folder.path), selectUsing: { message, path, _ in
+            if message == .extractBegin, let only {
+                let path = path.string
+                guard path.isEmpty || path == "." || path == only || only.hasPrefix(path + "/") else { return .skip }
+            }
             switch message {
             case .extractBegin: progress(counter.bump())
             case .extractFail, .extractAttributes, .extractXAT, .extractACL: report.fail("\(message): \(path)")

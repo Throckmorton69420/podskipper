@@ -2176,6 +2176,7 @@ struct ShowDetailView: View {
             }
         }
         context.saveOrReport()
+        if !played { HistoryCare.shared.changedByHand(context) }
         CountsCache.invalidate(podcast)
         LibraryTotals.shared.invalidate()
         refreshEpisodes()
@@ -2513,6 +2514,7 @@ struct ShowDetailView: View {
             if played { episode.isInQueue = false }
         }
         finishBatch()
+        if !played { HistoryCare.shared.changedByHand(context) }
     }
 
     /// To the end of Up Next, in the order they appear on this page.

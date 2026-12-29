@@ -24,6 +24,16 @@ final class Bookmark {
         self.episodeTitle = episode.title
         self.showTitle = episode.podcast?.title ?? ""
     }
+
+    /// Pass 97: from a copy of the history; its episode may not be in the library yet.
+    init(timestamp: Double, note: String, guid: String, episodeTitle: String, showTitle: String) {
+        self.timestamp = timestamp
+        self.note = note
+        self.createdAt = .now
+        self.episodeGUID = guid
+        self.episodeTitle = episodeTitle
+        self.showTitle = showTitle
+    }
 }
 
 // MARK: - Chapters

@@ -263,6 +263,16 @@ enum DemoData {
                 } else if spec.progress > 0 {
                     episode.secondsListened = spec.progress * spec.minutes * 60
                 }
+                // Under test only (Pass 97): when the played ones were played, some with the session that says so.
+                if spec.played, ProcessInfo.processInfo.arguments.contains("-HistoryDemo") {
+                    let at = Calendar.current.startOfDay(for: .now).addingTimeInterval(Double(-(showIndex * 9 + episodeIndex)) * 86_400 + 43_200)
+                    episode.lastPlayedAt = at
+                    if (try? context.fetchCount(FetchDescriptor<ListeningSession>())) == 0 {
+                        context.insert(ListeningSession(startedAt: at, seconds: spec.minutes * 60, adSecondsSkipped: 240,
+                                                        showTitle: show.title, episodeTitle: spec.title))
+                    }
+                    UserDefaults.standard.removeObject(forKey: HistoryCare.clearedKey)
+                }
                 episode.episodeNumber = show.episodes.count - episodeIndex
                 // Hosts & Guests on the episode page (pass 21).
                 episode.people = "host:Maya Ellison|host:Theo Park|guest:Guest \(showIndex + 1)-\(episodeIndex + 1)"
