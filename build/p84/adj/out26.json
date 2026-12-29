@@ -1,0 +1,30 @@
+[
+{
+"id": "sponsorblock:oWkhHkt9Kl4#1093-1093",
+"verdict": "SHOW"
+},
+{
+"id": "sponsorblock:E3xipf_K0So#639-639",
+"verdict": "SHOW"
+},
+{
+"id": "sponsorblock:nT7_-Inv5ag#695-697",
+"verdict": "SHOW"
+},
+{
+"id": "sponsorblock:zubhfSbg95Q#0-3",
+"verdict": "MIXED",
+"ad_lines": [
+0
+],
+"plug_lines": [
+1,
+2,
+3
+]
+},
+{
+"id": "sponsorblock:YGWC4wDX80o#0-3",
+"verdict": "AD"
+}
+]
