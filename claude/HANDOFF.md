@@ -24,6 +24,16 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - **Survey (`build/p98/scale.py`):** 1,033 of Apple's US chart shows answered both ways, 395 (38%) with a smaller file. This is also the new label source for the Reader: `build/p91/PLAN.md`, 29 Dec 07:00.
 - **Pacing (X98-07), slow saves (X98-08):** see the catalog. A rest now ends at once when the app is opened or the read is stopped.
 - **Evidence:** the whole unit suite ran on this code apart from two wording changes and one corrected test case: 990 tests, 1 failure (that case, impossible as written), 9 skipped; the corrected class then passed. Four screen tests on both simulators, device and Mac builds pass. Not seen on the phone.
+- **IPA ✓** run 52516063023 for `9ef6710`.
+
+### Third batch, 29 Dec, code `568e64c`: exact cuts without a clean copy
+- **How (`Services/AdSlots.swift`):** two more answers of the same address, asked for with no client name and as `FileCheck/1.0`. A sample every 20 s (6 at a time, about 8 frames each); the longest line of matches in order is the programme; every stretch between shared frames that the other answer lacks or replaces is an added break. Edges are found
+  by halving, then frame by frame. Under 60% of samples in order: nothing is used. An end that the other answers merely lack stays open for the reader; one they fill differently is certain. A dozen pieces settle a host that adds nothing.
+- **Truth check (`slotcheck.py`, the same files compared whole):** 51 pairs, 206 min of added audio: 97.7% found, 0.0 s beyond. The two whole slots "missed" hold the same ad in both files, frame for frame (`same.py`), so there was nothing to see.
+- **Live, 14 shows:** 12 with exact cuts (Adam Friedland, Matt and Shane, Tim Dillon, My Dad Wrote A Porno, On The Gate and Durag are new), Your Mom's House and This Past Weekend one open end. 0.4 to 2.6 MB and 7 to 33 s an episode, 23 MB for all 14.
+- **Limits:** the same ad in every answer can't be seen; an episode the publisher edited after the download can show the edit as a break (as before; over 6 min or a quarter of the episode is refused).
+- **Evidence:** 997 unit tests ran, 0 failures (10 skipped), no crash. `testVideoPlayer` and `testPass94AdFinderPages` on both simulators, device and Mac builds pass. Not seen on the phone.
+
 
 ## 1z35. Pass 97 (29 December 2026): the listening history comes back, and is kept in copies
 **Code `a4abed7`, waiting on the phone.** Brief and phone steps: [PASS97-PROMPT](PASS97-PROMPT.md). Pass 96's repair ran on the iPhone and restored 1,034 marks, but History stayed empty: it lists `ListeningSession` rows, which nothing synced or

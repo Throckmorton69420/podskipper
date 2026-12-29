@@ -14,7 +14,7 @@ Commands: `build/p93/ui.sh <tag> <tests>` (iPhone and iPad), `build/p93/unit.sh 
 | Video on and off, a stream; a link opens its own episode (X93-30, X93-33) | `testVideoPlayer`; `testTheLastEpisodeNeverReplacesOneBeingOpened` | 29 Dec, Pass 98: iPhone ✓ iPad ✓; unit ✓ |
 | Unfollowing a show while it plays (X93-34) | `Pass93PlayersTests`, `ProcessingPipelineTests` | 29 Dec, `10264b5`: ✓ |
 | Choosing episodes, the selection bar (X93-37) | `testBottomBarAndSelection` | 29 Dec, Pass 98: iPhone ✓ iPad ✓ (the test had picked a covered button on the iPhone; fixed) |
-| Ads added on download, exactly (X98-06); a rest ends when the app is opened (X98-07) | `AdFreeCopyTests` (add `adfree` to `build/lab-tests.txt` for the live hosts), `Pass93PacingTests` | 29 Dec, `9ef6710`: unit ✓; live: exact cuts on 6 of 14 shows, one end left to the reader |
+| Ads added on download, exactly (X98-06); a rest ends when the app is opened (X98-07) | `AdFreeCopyTests` (add `adfree` to `build/lab-tests.txt` for the live hosts), `Pass93PacingTests` | 29 Dec, `568e64c`: unit ✓; live: exact cuts on 12 of 14 shows, the other two one open end each; `slotcheck.py`: 97.7% of 206 min, nothing beyond |
 | Activity card (X93-36) | `testActivity` | 29 Dec, Pass 98: iPhone ✓ iPad ✓ |
 | Player on its side; turning and back (X93-38, X93-41) | `testPass93LandscapePlayer`, `testPass93TurnAndBack` | 29 Dec: iPhone ✓; turning also iPad ✓ |
 | Search tiles and similar shows take their taps (X93-39, X93-42) | `testPass93SearchTilesTakeTheirOwnTaps`, `testPass93SimilarShowsOpen` | 29 Dec, Pass 98: iPhone ✓ iPad ✓ |
