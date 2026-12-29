@@ -1,4 +1,4 @@
-# PodSkipper — one phone pass (Passes 93 to 96, for the IPA of commit `6d5cb1f`)
+# PodSkipper — one phone pass (Passes 93 to 96, for the IPA of commit `f5fc1da`)
 
 Install the unsigned IPA with your own signing over the app you have. Your library stays.
 This list has only what Passes 93 to 95 changed or what needs the real iPhone and iPad. Mark ✗ with a word or a screenshot where it differs.
@@ -39,6 +39,11 @@ Until both devices have this version: don't open EMSSuitController, don't delete
    If you use VoiceOver: in **Settings › Playback & Audio** with **Lock Screen Shortcut** on, swipe to the card's picture. **Expect:** one stop that reads “Preview of the card”, then the episode and show. *(X94-06)*
    Then, with the larger ad reader installed, make a backup in **Settings › Backup & Restore**. **Expect:** the file is about 730 MB smaller than one made before this version. If you
    ever restore one, **expect** the larger reader to still be on in Ad Finder afterwards. *(X94-08)*
+
+4b. **Apple's pages (Pass 96).** On **Home**, scroll past Up Next. **Expect:** Popular Shows, Now with Video, New Shows for You and Essential Listens, as in Apple Podcasts signed out.
+   In **Search**, open **Podcasts in Spanish**. **Expect:** Spanish shows, not New. Open **Comedy**, tap **Top Shows**, then **Top Shows: Comedy**. **Expect:** a numbered list to 100.
+   In **Search › Top Charts**, scroll to **Top Subscriber Channels** and open one. **Expect:** its logo on its own colour, its shows and episodes, About, and Website. *(X96-01)*
+   A few days later, compare **New** with Apple Podcasts. **Expect:** the same sections, without you having refreshed anything.
 
 ## 2. iPhone and iPad together (10 min)
 

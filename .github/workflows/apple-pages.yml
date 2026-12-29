@@ -1,0 +1,22 @@
+name: Check Apple's pages
+
+# Reads Apple Podcasts' public pages the way the app does and fails when one
+# can't be read or holds a section the app has no rule for (Rules/README.md).
+# It changes nothing and never builds the app.
+
+on:
+  schedule:
+    - cron: "17 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I Tools/StoreCheck/check.py us | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+        shell: bash

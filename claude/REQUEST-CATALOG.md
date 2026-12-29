@@ -12,7 +12,7 @@ Evidence references summarize actual source and dated reports in [Evidence Audit
 
 | ID | Item | Extends | Status (D · I · T · L · S · P) |
 |---|---|---|---|
-| X96-01 | **Home, New, Search, categories, category pages and subpages stay updated and at parity with Apple Podcasts by themselves, regularly, built into the app** (his words in `PASS96-PROMPT.md`) | L01, X58-05 | **D:** audited in code and against Apple's live pages, 28 Dec; content of New, Search and categories is already live, ten gaps listed in the brief §2. **OPEN** |
+| X96-01 | **Home, New, Search, categories, category pages and subpages stay updated and at parity with Apple Podcasts by themselves, regularly, built into the app** (his words in `PASS96-PROMPT.md`) | L01, X58-05 | **I:** f5fc1da, all ten gaps of the brief §2 (HANDOFF §1z34) · **T:** 961 unit tests · **S:** toured on both 27.3 simulators · **P: OPEN** (PHONE-CHECKLIST item 4b) |
 | X96-02 | **Lost listening history: played episodes no longer shown; top priority** (28 Dec, with diagnostics) | sync, backup | **I:** `6d5cb1f`, library in its own folder, played marks repaired from sync · **T:** 944 unit tests, 28 Dec replayed · **S:** the move, with a real App Group · **P: OPEN** |
 
 ## Pass 94 overlay (22 December 2026): option A for Ad Skipping, and what Pass 93 left open

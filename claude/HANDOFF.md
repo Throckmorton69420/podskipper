@@ -4,7 +4,7 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
-## 1z34. Pass 96 (28 December 2026): the lost listening history (code pushed); Apple's pages and round 2's decision (not started)
+## 1z34. Pass 96 (28 December 2026): the lost listening history; Apple's pages keep themselves current; Reader round 2 goes on
 **Part 0, code `6d5cb1f`, waiting on the phone.** Played marks and history vanished on the iPhone. The library was SwiftData's `default.store` in the App Group folder that all apps signed with one certificate share; EMSSuitController opened
 it and SwiftData removed PodSkipper's tables; sync then recorded the empty library as marks cleared by the user.
 - `LibraryHome`: the library lives in Application Support, copied once from the shared folder, which is left as it was. `BackupService`'s store folder follows `LibraryStore.defaultStoreURL`; a restore stopped half-way by an older build is
@@ -14,12 +14,23 @@ it and SwiftData removed PodSkipper's tables; sync then recorded the empty libra
 - Also found by the tests: a pulled "played" noted before it was applied looked taken back at the next push; marks with no time never reached a new device. Both fixed in `CloudSync`.
 - 944 unit tests, 0 failures; the move replayed in the iPad simulator with a real App Group. No UI tests, nothing on a phone. Full account: brief §0.
 
-**Parts A and B, not started:**
-Brief `claude/PASS96-PROMPT.md`. Audited for Part A without changing app code.
-- **Already live from Apple:** New, Search, categories, rooms and charts (`StoreClient`), 2 h fresh, refetched on return to the app and in the background refresh; unknown shelf types drawn in the nearest style.
-- **Gaps:** no Apple shelves on Home; an open tab isn't told about a refreshed page; a page read as empty replaces a good one; format changes are recorded nowhere; ten shelf types without a drawing of their own; See All wrong on charts and
-  cut short on multi-room pages; two language tiles open New; the fallback is a fixed US list. Evidence: `build/p96/probe.py` and `probe-2026-12-28.txt`.
-- **stu4** trained in 4 sessions (28 Dec 06:10; `build/p95/diag-stu4.json`): the trio passes G3a at the point, +0.009 [−0.008, +0.027]; alone it beats stu1 on PR-AUC (99.422 vs 99.402). G3b and the podcast set (bar 42.5) are still to be judged.
+**Part A, Apple's pages keep themselves current (code f5fc1da):**
+- **Reading:** `StoreClient.load` judges a page (`StoreJudge`) before it replaces the last good one: no sections, more items unread than read, or less than half the sections (for 48 h, then it is taken as Apple's own change) don't. Then the same
+  page is built from Apple's catalogue (`StoreCatalog`: New, Search, categories, collections, charts, channels, multiplex links), else the last good copy stays. Home, New and Search are kept in Application Support/StorePages, the rest in Caches.
+- **Staying current:** `StoreClient.keepCurrent` on return to the app and every half hour in it, `refreshPages(inBackground:)` in the feed refresh; pages are fresh for 2 h, categories opened in the last two weeks for 12 h (`StoreVisits`). Nothing
+  unasked for in Low Data Mode, nothing in the background in Low Power Mode. New is about 300 KB on the wire. Screens take the new page through `StoreClient.pageChanged` (`keepsCurrent`); names are steady (`steady`), so nothing jumps.
+- **Noticing:** `StoreWatch` logs a plain line when a page stops being readable, comes back, or has a new section type; `applePages` in the Diagnostics export has each page's last result.
+- **Learning new types without a build:** `Rules/store-rules.json` on `main`, fetched about daily by `StoreRules`, data only, refused whole when any part is unknown. How to change it: `Rules/README.md` (raise `version`, commit with `[skip ci]`).
+  `Tools/StoreCheck/check.py` reads the live pages with it; GitHub runs that every Monday (`apple-pages.yml`, schedule only, no app build). 28 Dec: 48 pages, nothing unknown.
+- **The ten gaps:** 1 Home has Apple's four sections after his own; 2 open tabs update; 3 a bad page can't replace a good one; 4 `StoreWatch`; 5 all ten types drawn (the two subscription types are left out: only Apple's app can sell them);
+  6 a chart's See All is the whole chart (100); 7 collections' and channels' See All open; 8 both language tiles open their collection; 9 charts and episode lists use the device's country, US when a show isn't there. The 18 built-in categories stay
+  as the very last fallback (first launch, offline, nothing kept); 10 kept copies are out of Caches.
+- **Can't be automatic:** a redesign of Apple's app itself, and rows Apple picks from an Apple Account's listening (`TasteProfile` shelves stand in).
+- Evidence: 961 unit tests, 6 skipped, 0 failures (`build/p93/unit-p96all2/1.log`, `2b.log`; the iPad half's first launch hung and was rerun); the tour `testPass96ApplePages` on both 27.3 simulators (`ui-p96f`, pictures `build/shots-p96f-*`), with Home, Search tiles, Search results, Discover and an unknown section in `ui-p96c`/`d`/`e`; device and Mac builds. Live, 28 Dec (`store-live` in `build/lab-tests.txt`): the catalogue alone has 216 of New's 266 items, 35 of Search's 37, 170 of Comedy's 174; for Home (9 of 48) and a channel (24 of 67) it is only a stand-in.
+- Found on the way: `ArtworkStore.sized` turned every Apple picture into a JPEG, so see-through logos became white blocks; PNGs are left as asked. Not on the phone yet.
+
+**Part B, round 2 (record: `build/p91/PLAN.md`, 28 Dec):** stu4 beats stu1 at the point on both halves of the fixed rule (PR-AUC 99.422 vs 99.402; podcast set 41.56 vs 42.50, Δ −0.94 [−13.49, +9.12]), so the other two thirds and the gold
+corpus's SPoRC half are being repaired. Not a measured gain. `build/p95/r3drive.py` runs it unattended → stu5; its rule is fixed. stu4's trio passes G3a but **fails G3b**: cost 8.84 vs 8.50 s/h, Δ +0.34 [−0.48, +1.67] (the rule asks ≤ +0.25 and ≤ +1.0), so nothing ships and the optional second reader stays stu1.
 
 ## 1z33. Pass 95 — Reader round 1 results and round 2 (from 25 December 2026, in progress)
 
