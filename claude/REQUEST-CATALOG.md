@@ -12,8 +12,13 @@ Evidence references summarize actual source and dated reports in [Evidence Audit
 
 | ID | Item | Extends | Status (D · I · T · L · S · P) |
 |---|---|---|---|
-| X97-01 | **Restore my playing history** (Pass 96's repair did not) | X96-02 | **I:** `a4abed7` (HANDOFF §1z35) and a restore file in the user's iCloud Drive · **T:** 973 unit tests ran, 0 failures (9 skipped); the file against live feeds: 3,546 marked, 3,537 dated · **S:** toured on both 27.3 simulators · **P: OPEN** (PHONE-CHECKLIST item 0). Minutes and streaks from before 28 Dec only if an older copy is on the phone |
-| X97-02 | **Make sure this never happens again** | X96-02, backup | **I:** `a4abed7`: daily copies on the device and in the user's Cloudflare storage, a check at each launch, wider sync · **T:** 28 Dec replayed · **P: OPEN**. EMSSuitController's own use of the shared file is still open, in its repository |
+| X98-01 | **"Perhaps it might be the full history, but I can't say for certain":** the app says how much history there is and how far back it goes | X97-01 | **I:** `10264b5`: History's first line, the restore's result, Diagnostics, the log · **T:** `Pass98Tests`; restore file against live feeds again: 3,546 marked, 3,537 dated · **S:** both 27.3 simulators · **P: OPEN**, read from the next export |
+| X98-02 | **The ad reader once didn't open and the episode was marked Failed** (found in diagnostics 1798530877) | A | **I:** `10264b5`: tried again by itself, the reason in the log · **T:** four tests in `Pass98Tests` · cause of the one failure unknown · **P: OPEN**, read from the log |
+| X98-03 | **"You have 2 other Kaggle accounts"** | Reader north star | **DONE** 29 Dec: A, B and C each given a job with their last hours; the Mac's GPU labels as well |
+| X98-04 | **"That's another environment":** other apps stay out of PodSkipper's plans, prompts and reports | — | **DONE**, standing rule |
+| X98-05 | **"That's the kind of shit that you should be testing":** no phone checklists | — | **DONE**, standing rule: PHONE-CHECKLIST is Claude's own test record; all its rows were run 29 Dec |
+| X97-01 | **Restore my playing history** (Pass 96's repair did not) | X96-02 | **I:** `a4abed7` (HANDOFF §1z35) and a restore file in the user's iCloud Drive · **T:** 973 unit tests ran, 0 failures (9 skipped); the file against live feeds: 3,546 marked, 3,537 dated · **S:** toured on both 27.3 simulators · **P: OPEN**, the next export says it (X98-01). Minutes and streaks from before 28 Dec only if an older copy is on the phone |
+| X97-02 | **Make sure this never happens again** | X96-02, backup | **I:** `a4abed7`: daily copies on the device and in the user's Cloudflare storage, a check at each launch, wider sync · **T:** 28 Dec replayed · **P: OPEN**. |
 
 ## Pass 96 overlay (28 December 2026): Apple's pages stay at parity by themselves
 

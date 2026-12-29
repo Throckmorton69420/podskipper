@@ -1,26 +1,16 @@
-# STATE — PodSkipper (updated 2026-12-29; next: Pass 97, [PASS97-PROMPT](claude/PASS97-PROMPT.md); before that Pass 96, [PASS96-PROMPT](claude/PASS96-PROMPT.md); before that the Reader round, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md), Pass 94, 93)
+# STATE — PodSkipper (updated 2026-12-29)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
-## Pass 97 (29 Dec, top priority) — the history Pass 96 did not bring back
-- **Finish line:** the iPhone's Listening History shows the full past again, and can't be lost again. Code `a4abed7`, IPA: built on the Mac, `iCloud Drive/PodSkipper/PodSkipper Pass 97.ipa` (build 401, same file list as GitHub's); GitHub's run 52468555607 was still waiting for a machine at 02:10 EST. **Waiting on the phone:** install, then Restore From a File (steps in PASS97-PROMPT).
-- **Why Pass 96 fell short:** History reads listening sessions, which were never synced or backed up; sync held about 1,500 marks; the repair skipped marks with no date.
-- **Verified:** 973 unit tests ran, 0 failures (9 skipped); the restore file against the live feeds: 3,546 marked, 3,537 dated, 1,180 days (30 Jun 2017 to 17 Nov 2026); the pages toured on both 27.3 simulators; device and Mac builds.
-- **Exposed until updated:** the iPad (old build, library still in the shared file). EMSSuitController still uses that file.
-
-## Pass 96, Part 0 (28 Dec; Pass 97 continues it) — the lost listening history
-- **Finish line:** the user's phone shows the played episodes again. Code `6d5cb1f` (IPA ✓ run 52391069871), also in every later build; **waiting on the phone.** Brief §0 has cause, fix, limits and what to look for in new diagnostics.
-- **Cause:** the library was `default.store` in the App Group folder every app signed with the same certificate shares; EMSSuitController opened it and SwiftData dropped PodSkipper's tables. Now in PodSkipper's own folder.
-- **Verified:** 944 unit tests, 0 failures; the move replayed in the iPad simulator with a real App Group (1,449 played marks kept); Mac build. No UI tests run.
-
-## Pass 96, Parts A and B (28 Dec) — done here, waiting on the phone; round 2's second step runs by itself
-- **Part A:** code `f5fc1da` pushed, IPA ✓ (run 52423359871, release `latest`, 28 Dec 20:44). 961 unit tests, UI tours on both 27.3 simulators, device and Mac builds pass. HANDOFF §1z34; phone: PHONE-CHECKLIST items 0 and 4b.
-- **Part B:** round 2's rule said go, at the point only. stu4's trio fails G3b (Δ +0.34 [−0.48, +1.67]) and doesn't ship. `build/p95/r3drive.py` (PID 57040, state `build/p95/r3-state.json`) labels the rest, builds windows and trains stu5; GPU hours refresh 1 Jan 19:00 EST.
-  Its rule is in `build/p91/PLAN.md`. The Mac has to stay on power; the supervisor doesn't restart it, so after a reboot run the detach line in its header. `touch build/p91/hold-mac` keeps it off the Mac during tests; remove it afterwards.
-- **Next:** new diagnostics from the phone (Part 0). When `r3drive.log` says "== round 2, second step complete": judge stu5 by the rule.
-- **Check:** `tail -3 build/p95/r3drive.log`
+## Now: Pass 98 (29 Dec) — [PASS98-PROMPT](claude/PASS98-PROMPT.md) is the brief
+- **Finish line:** the Reader's round 2 judged and closed, and the next diagnostics export confirming the full history (about 3,450 to 3,550 played, back to 30 Jun 2017).
+- **Done:** code `10264b5` pushed (HANDOFF §1z36). 980 unit tests, 0 failures; the whole test record run on both simulators; device and Mac builds. IPA: run 52489094393 (check it finished).
+- **Running:** `build/p95/r3drive.py` (labels, windows, stu5, scoring) with A/p95-lab9-8, B/p95-lab9-10 and C/p95-lab9-9, and `build/p95/mac_label.py` on the Mac's GPU. PIDs in `<log>.pid`. GPU hours come back 1 Jan 19:00 EST.
+- **Check:** `tail -3 build/p95/r3drive.log build/p95/mac_label.log; ~/Developer/pk-ml/bin/python build/p97/left.py`. After a reboot start both with the line in their headers. `touch build/p91/hold-mac` pauses the Mac's part during tests.
+- **Next:** on "== round 2, second step complete" judge stu5 by the rule in `build/p91/PLAN.md` (28 Dec 17:50). stu4's trio failed G3b (Δ +0.34 [−0.48, +1.67]) and doesn't ship.
+- **Dead ends:** older copies of the listening sessions (none on the phone, the Mac or in iCloud Drive); TPU through the API.
 
 ## Reader round (from 25 Dec 23:35 EST) — round 1 closed; round 2's decision is in Pass 96
 - **Finish line:** (1) stu1/2/3 trained, compared with t400+s3b, their disputed regions judged blind, G3 decided; (2) the Qwen4
@@ -41,9 +31,7 @@ Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§
 
 ## North star and open objectives (never drop silently)
 Release-quality personal-sideload app matching Apple Podcasts iOS 27.2/27.3, finding and skipping ads on device.
-1. **Phone pass (his):** PHONE-CHECKLIST on the 6250756 IPA (Pass 93), plus Pass 76's four fixes: position after a call / AirPods
-   format change, removing the playing episode (Up Next, Playing Next, Home), Exclude from Automatic Ad-Skipping,
-   hero-card Follow/Play. Nothing since Pass 58 is phone-verified. Pass 77 changed no app code.
+1. **Testing is Claude's:** [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md) is the test record, run here; what needs the real phone is read from the diagnostics exports.
 2. **Reader program — Pass 90 (his 15 Dec direction; `build/p90/READER-PLAN.md`):** a Reader that learns from every
    usable episode (~695k transcribed SPoRC), aims at the most accurate Reader achievable with the resources we have (Mac, three Kaggle accounts, the SSD corpus), trained on as many episodes as possible, aiming at flawless (17 Dec: his hypothetical about terabyte devices meant 'unbeatable because near-perfect', not literally benchmarking frontier models; every route decision is mine), runs in the background on the NE/CPU
    within ~2 min per audio hour. Route decisions are mine. First: P1 NE-faithful 400M + app runner (Mac) ∥ P3 TPU proof

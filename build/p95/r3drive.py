@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Round 2, second step (28 Dec, plan and rule: build/p91/PLAN.md "Round 2, second step"): the other two thirds and the gold corpus's SPoRC half on repaired lines → stu5.
 Unattended and restartable; state build/p95/r3-state.json; milestones start "== ". Reuses r2drive.py's functions with its own names.
-  1 labels   A's p95-lab9-3/-4 (shards 0–70), then the 14 shards left and the gold parts 900–907 (SPAN=100000: T400 reads whole episodes) on whichever account has hours
+  1 labels   A's p95-lab9-3/-4 (shards 0–70), then the 14 shards left and the gold parts 900–907 (SPAN=100000: T400 reads whole episodes) on whichever account has hours; 29 Dec: the Mac's GPU too (mac_label.py, from the end of the full-size ones)
   2 windows  as round 2 → items-2048-t6-<g>.npz; goldclean() rebuilds the gold corpus without its three SPoRC files → items-2048-gold5.npz
   3 student  stu5 = stu4's weights, stu4's recipe, these windows, one pass (at most 400k windows)
   4 scoring  eval v9 → build/p95/diag-stu5.json
@@ -39,6 +39,12 @@ def golddata(acct, st):
     return upload(acct, ident, d) and ready(acct, ident, st)
 
 
+def macs():
+    """the batch build/p95/mac_label.py is on, while it lives"""
+    try: c = json.load(open(f"{ROOT}/build/p95/mac-claim.json")); os.kill(c["pid"], 0); return {c["shard"]}
+    except Exception: return set()
+
+
 def labels(st):
     L = st.setdefault("labs", {k: {"shards": v, "s": "running"} for k, v in FIRST.items()})
     for key, j in L.items():
@@ -48,17 +54,31 @@ def labels(st):
         d = f"{LABDIR}/{a}-{slug}"; os.makedirs(d, exist_ok=True)
         for _ in range(8):                                                # sign-in gaps last 30 min
             kg(a, "kernels", "output", f"{ACCT[a][0]}/{slug}", "-p", d, timeout=7200)
-            if glob.glob(f"{d}/**/r2-screen-*.json", recursive=True) or t != "COMPLETE": break
+            if glob.glob(f"{d}/**/r2-screen-*.json", recursive=True) or glob.glob(f"{d}/**/r2-half-*.json", recursive=True) or t != "COMPLETE": break
             time.sleep(300)
+        for g in j["shards"]:                                             # both halves in: the batch is done
+            h = [json.load(open(p)) for x in "ab" for p in glob.glob(f"{d}/**/r2-half-{g}{x}.json", recursive=True)[:1]]
+            if len(h) == 2: json.dump({"shard": g, **{k: h[0][k] + h[1][k] for k in ("episodes", "done", "flagged")}}, open(f"{d}/r2-screen-{g}.json", "w"))
         got = [g for g in j["shards"] if g in done_shards()]; j["s"] = t; say(f"== labels {key} {t}: {len(got)} of {len(j['shards'])} shards"); save(st)
         if not got: st["empty"] = st.get("empty", 0) + 1
     if st.get("empty", 0) >= 4: say("== labels FAILED: four sessions without a finished shard"); raise SystemExit(1)
-    out = {g for j in L.values() if j["s"] == "running" for g in j["shards"]}; busy = {k[0] for k, j in L.items() if j["s"] == "running"}; fin = done_shards()
+    out = {g for j in L.values() if j["s"] == "running" for g in j["shards"]} | macs(); busy = {k[0] for k, j in L.items() if j["s"] == "running"}; fin = done_shards()
     for gold in (False, True):
         miss = [g for g in (GOLDP if gold else REST) if g not in fin and g not in out]
         if not miss: continue
         q = {a: quota(a) for a in "ABC" if a not in busy and not os.path.exists(f"{ROOT}/build/p91/hold-{a}")}
         a = max(q, key=q.get) if q else None
+        small = [g for g in miss if 75 <= g < 900]                           # half an hour each on one GPU
+        if a and 0.75 <= q[a] < 4 and small and not gold:                     # 29 Dec: the week's last hours are used, not left to lapse
+            take = small[:2 * int((q[a] - 0.2) / 0.55)]; slug = f"p95-lab9-{len(L) + 3}"
+            if push_kernel(a, slug, "lab9.py", header(SHARDS=",".join(map(str, take)), STOP_H=round(q[a] - 0.1, 2)) + open(f"{ROOT}/build/p95/kaggle/lab9/lab9.py").read(), [f"{ACCT[a][0]}/p91-teachers", STAGE1[a], STAGE1B[a]]):
+                L[f"{a}/{slug}"] = {"shards": take, "s": "running"}; busy.add(a); say(f"== labels: {a}/{slug} takes {take} ({q[a]} h left this week)"); save(st)
+            break
+        if a and 0.95 <= q[a] < 1.9 and not gold:                              # one full-size batch, half on each GPU: about 0.7 h
+            g = miss[0]; slug = f"p95-lab9-{len(L) + 3}"
+            if push_kernel(a, slug, "lab9.py", header(SHARDS=f"{g}a,{g}b", STOP_H=round(q[a] - 0.1, 2)) + open(f"{ROOT}/build/p95/kaggle/lab9/lab9.py").read(), [f"{ACCT[a][0]}/p91-teachers", STAGE1[a], STAGE1B[a]]):
+                L[f"{a}/{slug}"] = {"shards": [g], "s": "running"}; busy.add(a); say(f"== labels: {a}/{slug} takes {g} in halves ({q[a]} h left this week)"); save(st)
+            break
         if not a or q[a] < 1.9: break
         budget = round(min(11.2, q[a] - 0.6), 2); take = miss if gold else miss[:max(2, int(budget / 0.45))]; own = ACCT[a][0]
         if gold and (budget < 5 or not golddata(a, st)): break

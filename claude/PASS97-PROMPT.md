@@ -1,3 +1,5 @@
+> Superseded 29 December 2026 by [PASS98-PROMPT](PASS98-PROMPT.md). Kept as a record.
+
 # Pass 97: the listening history, for a fresh session (29 December 2026)
 
 **Finish line:** the user's iPhone shows the full listening history again (Library › Statistics › Listening History), and it cannot be lost again. The code is

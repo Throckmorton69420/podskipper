@@ -75,7 +75,9 @@ def span(a, k):
     i = int(np.random.default_rng(int(k[:8], 16)).integers(0, m - SPAN + 1)); return i, i + SPAN
 for s in shards:
     if n and time.time() - T0 + 1.15 * worst > STOP: print(f"[{g}] not starting shard {s}: no time left", flush=True); break
-    ts = time.time(); eps = json.load(open(find(f"new6-episodes-{s}.json")))[:int(os.environ.get("EPS_N", "0")) or None]
+    ts = time.time(); half = s[-1] if s[-1] in "ab" else ""; s = s.rstrip("ab")   # "36a", "36b": half a batch each (29 Dec: an account's last hour)
+    eps = json.load(open(find(f"new6-episodes-{s}.json")))[:int(os.environ.get("EPS_N", "0")) or None]
+    if half: eps = eps[:len(eps) // 2] if half == "a" else eps[len(eps) // 2:]
     for e in eps: e["sents"] = rejoin(e["sents"])
     st = {"shard": int(s), "episodes": len(eps), "done": 0, "flagged": 0}
     for e in eps:
@@ -90,7 +92,7 @@ for s in shards:
         if n % 1500 == 0: flush()
         if time.time() - T0 > STOP: break
     flush(); worst = max(worst, time.time() - ts)
-    if st["done"] >= st["episodes"]: json.dump(st, open(f"{W}/r2-screen-{s}.json", "w"))
+    if st["done"] >= st["episodes"]: json.dump(st, open(f"{W}/r2-{'half' if half else 'screen'}-{s}{half}.json", "w"))
     print(f"[{g}] shard {s}: {st} in {time.time() - ts:.0f} s", flush=True); del eps
     if time.time() - T0 > STOP: print(f"[{g}] stopped at time", flush=True); break
 print(f"[{g}] done {n} in {time.time() - t0:.0f} s", flush=True)
