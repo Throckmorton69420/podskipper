@@ -33,13 +33,17 @@ enum AdFreeCopy {
     /// length estimates must not be restored as certain advertisements.
     static let comparisonPolicyVersion = 2
 
+    /// Pass 98: the reference came from the episode's own address and is as long as the feed says the episode is, so what
+    /// the download has before and after it was added by the host too. Only then may a confirmed span touch an end.
+    static let originalPolicyVersion = 3
+
     /// What a comparison found, and what it cost. Logged for Diagnostics.
     struct Outcome: Codable, Sendable {
         var date = Date()
         var show = ""
         var episode = ""
         var host = ""
-        var source = ""          // "simplecast", "spreaker", or "" when none
+        var source = ""          // "original", "simplecast", "spreaker", or "" when none
         var requests = 0
         var bytes = 0
         var seconds = 0.0
@@ -136,6 +140,17 @@ enum AdFreeCopy {
         return URL(string: "https://" + enclosure[range])
     }
 
+    /// One place to compare with.
+    struct Reference: Sendable {
+        var source: String
+        var url: URL
+        /// Asked for without a client name. Hosts add ads only for podcast apps they know: 29 Dec, 13 shows of his library
+        /// whose downloads carry added ads, Simplecast, NPR, Omny and Art19 answered with the file as uploaded (`build/p98/twocopy.py`).
+        var anonymous = false
+        /// The host's own file for this episode, never another edit of it.
+        var sameEpisodeFile = false
+    }
+
     static func plainTitle(_ s: String) -> String {
         s.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(String.init).joined()
     }
@@ -177,22 +192,29 @@ enum AdFreeCopy {
         return items.first { plainTitle($0.title) == wanted }.flatMap { URL(string: $0.enclosure) }
     }
 
-    /// The reference candidates for one episode, best first.
+    /// The host's own copies of one episode, best first.
     static func references(enclosure: String, feedURL: String, showTitle: String, episodeTitle: String,
-                           session: URLSession) async -> [(source: String, url: URL)] {
+                           session: URLSession) async -> [Reference] {
         guard !Task.isCancelled else { return [] }
-        var out: [(String, URL)] = []
-        if let url = simplecastReference(enclosure: enclosure) { out.append(("simplecast", url)) }
+        var out: [Reference] = []
+        if let url = URL(string: enclosure), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+            out.append(Reference(source: "original", url: url, anonymous: true, sameEpisodeFile: true))
+        }
+        if let url = simplecastReference(enclosure: enclosure) {
+            out.append(Reference(source: "simplecast", url: url, sameEpisodeFile: true))
+        }
+        return out
+    }
+
+    /// The mirror is looked up only when the host's own copies settled nothing: it costs a directory search.
+    static func mirror(enclosure: String, showTitle: String, episodeTitle: String, session: URLSession) async -> Reference? {
         // Spreaker mirrors exist for shows hosted anywhere (his library: MSSP
         // on Audioboom, Bad Friends on Anchor, Theo Von on Omny — all served
         // by Megaphone). The search is remembered per show, so asking costs
         // one directory lookup per show, ever.
-        if !enclosure.contains("spreaker.com") {
-            if let url = await spreakerReference(showTitle: showTitle, episodeTitle: episodeTitle, session: session) {
-                out.append(("spreaker", url))
-            }
-        }
-        return out
+        guard !enclosure.contains("spreaker.com"),
+              let url = await spreakerReference(showTitle: showTitle, episodeTitle: episodeTitle, session: session) else { return nil }
+        return Reference(source: "spreaker", url: url)
     }
 
     /// Titles and enclosure addresses of a feed's items; nothing else.
@@ -259,12 +281,18 @@ enum AdFreeCopy {
     /// Validate cached evidence as well as newly computed evidence. Old
     /// results cannot establish which terminal differences were only estimates.
     static func trustedInserted(_ spans: [InsertedSpan], policyVersion: Int?, duration: Double) -> [InsertedSpan] {
-        guard policyVersion == comparisonPolicyVersion, duration.isFinite, duration > 0 else { return [] }
-        let ordered = spans.sorted { $0.start < $1.start }
+        guard policyVersion == comparisonPolicyVersion || policyVersion == originalPolicyVersion,
+              duration.isFinite, duration > 0 else { return [] }
+        var ordered = spans.sorted { $0.start < $1.start }
+        let endsConfirmed = policyVersion == originalPolicyVersion
+        if endsConfirmed, let last = ordered.last, last.end > duration, last.end < duration + 1 {
+            // Counted in frames, the file is a few hundredths longer than the player says.
+            ordered[ordered.count - 1].end = duration
+        }
         var end = 0.0
         for span in ordered {
-            guard span.start.isFinite, span.end.isFinite, span.start > 0,
-                  span.end < duration, span.end > span.start, span.start >= end else { return [] }
+            guard span.start.isFinite, span.end.isFinite, endsConfirmed ? span.start >= 0 : span.start > 0,
+                  endsConfirmed ? span.end <= duration : span.end < duration, span.end > span.start, span.start >= end else { return [] }
             end = span.end
         }
         guard implausible(ordered, duration: duration) == nil else { return [] }
@@ -275,8 +303,11 @@ enum AdFreeCopy {
     /// offsets establish an interior insertion only when clean audio brackets
     /// both ends. The beginning/end of a shorter program edit is indistinguishable
     /// from a pre/post-roll by frames alone, so terminal differences stay unclassified.
-    static func probe(local: Frames, localBytes: Int, reference: URL, session: URLSession,
-                      outcome: inout Outcome) async throws -> [InsertedSpan] {
+    ///
+    /// The host's own file for the episode (`sameEpisodeFile`) can't be another edit. When it is also as long as the feed
+    /// says (`statedDuration`), the ends are confirmed too.
+    static func probe(local: Frames, localBytes: Int, reference: URL, anonymous: Bool = false, sameEpisodeFile: Bool = false,
+                      statedDuration: Double = 0, session: URLSession, outcome: inout Outcome) async throws -> [InsertedSpan] {
         try Task.checkCancellation()
         outcome.policyVersion = comparisonPolicyVersion
         outcome.terminalCandidates = nil
@@ -290,11 +321,12 @@ enum AdFreeCopy {
         var requests = 0, fetched = 0
         var target = reference
         var expectedSize: Int?
-        var validators: [String: String] = [:]
+        var entity: String?
         func get(_ lower: Int, _ upper: Int) async throws -> (Data, Int) {
             var request = URLRequest(url: target, timeoutInterval: 60)
             request.setValue("bytes=\(lower)-\(upper)", forHTTPHeaderField: "Range")
             request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+            if anonymous { request.setValue("", forHTTPHeaderField: "User-Agent") }
             var lastError: Error = ProbeError.network
             for attempt in 0..<3 {
                 try Task.checkCancellation()
@@ -312,11 +344,11 @@ enum AdFreeCopy {
                           data.count == upper - lower + 1 else { throw ProbeError.invalidRange }
                     if let expectedSize, expectedSize != size { throw ProbeError.changedReference }
                     expectedSize = size
-                    for name in ["ETag", "Last-Modified"] {
-                        if let value = http.value(forHTTPHeaderField: name) {
-                            if let previous = validators[name], previous != value { throw ProbeError.changedReference }
-                            validators[name] = value
-                        }
+                    // Not Last-Modified: Simplecast stamps the time each of its servers put the file together (29 Dec), and
+                    // audio that did change can't match in order below.
+                    if let value = http.value(forHTTPHeaderField: "ETag") {
+                        if let entity, entity != value { throw ProbeError.changedReference }
+                        entity = value
                     }
                     if let final = response.url { target = final }
                     return (data, size)
@@ -373,6 +405,8 @@ enum AdFreeCopy {
         struct Hit { var delta: Int; var localFrame: Int; var refByte: Int }
         var cache: [Int: [Hit]] = [:]
         var observed: [Int: Hit] = [:]
+        /// Windows with frames the download holds more than once: silence, which hosts leave around a break.
+        var quiet = Set<Int>()
         func matches(_ lower: Int) async throws -> [Hit] {
             if let cached = cache[lower] { return cached }
             let (chunk, _) = try await get(lower, lower + window - 1)
@@ -387,7 +421,7 @@ enum AdFreeCopy {
                         && local.lengths[i + $0] == f.lengths[k + $0] }) {
                         hits.append(Hit(delta: local.offsets[i] - (lower + f.offsets[k]), localFrame: i,
                                         refByte: lower + f.offsets[k]))
-                    }
+                    } else if repeated.contains(key) { quiet.insert(lower) }
                 }
                 return hits
             }
@@ -397,12 +431,30 @@ enum AdFreeCopy {
         }
         func delta(_ x0: Int) async throws -> Hit {
             let x = max(refAudio, min(x0, size - window))
-            for attempt in 0..<4 {
+            for attempt in 0..<24 {
                 let lower = x + attempt * window
                 guard lower + window <= size else { break }
                 if let hit = try await matches(lower).first { return hit }
+                if attempt >= 3, !quiet.contains(lower) { break }
             }
             throw ProbeError.insufficientMatch
+        }
+        /// The insertion between two matches, placed by comparing every frame of the reference between them: those that go
+        /// on from `a`, then those that lead up to `b`. Hosts rewrite a frame or two at the join itself. Nil when more than
+        /// that is left over.
+        func insertion(_ a: Hit, _ b: Hit) async throws -> InsertedSpan? {
+            let (chunk, _) = try await get(a.refByte, b.refByte + local.lengths[b.localFrame] - 1)
+            let f = chunk.withUnsafeBytes { frames(in: $0, skipID3: false) }
+            let n = f.count - 1
+            guard n > 0, f.offsets[0] == 0, f.offsets[n] == b.refByte - a.refByte, f.hashes[n] == local.hashes[b.localFrame],
+                  b.localFrame - a.localFrame > n else { return nil }
+            func same(_ i: Int, _ k: Int) -> Bool { local.hashes[i] == f.hashes[k] && local.lengths[i] == f.lengths[k] }
+            var ahead = 0, back = 0
+            while ahead < n, same(a.localFrame + ahead, ahead) { ahead += 1 }
+            while ahead + back < n, same(b.localFrame - 1 - back, n - 1 - back) { back += 1 }
+            guard n - ahead - back <= 2 else { return nil }
+            return InsertedSpan(start: Double(a.localFrame + ahead) * local.frameSeconds,
+                                end: Double(b.localFrame - back) * local.frameSeconds)
         }
         func verifyOrder() throws {
             let ordered = observed.values.sorted { $0.refByte < $1.refByte }
@@ -436,36 +488,20 @@ enum AdFreeCopy {
         for position in samplePositions { _ = try await delta(position) }
         try verifyOrder()
         var pending: [(Int, Int)] = zip(samplePositions, samplePositions.dropFirst()).map { ($0, $1) }
-        var found: [(Hit, Hit)] = []
+        var spans: [InsertedSpan] = []
         while let (a, b) = pending.popLast() {
             try Task.checkCancellation()
             let da = try await delta(a), db = try await delta(b)
             guard da.delta != db.delta else { continue }
             guard db.refByte > da.refByte, db.delta > da.delta else { throw ProbeError.differentEdit }
-            let bracketBytes = local.lengths[da.localFrame..<(da.localFrame + 3)].reduce(0, +)
-            if db.refByte - da.refByte <= bracketBytes {
-                found.append((da, db)); continue
+            if db.refByte - da.refByte <= window * 4 || b - a <= window, let span = try await insertion(da, db) {
+                spans.append(span); continue
             }
             guard b - a > 2 else { throw ProbeError.insufficientMatch }
             let m = (a + b) / 2
             pending.append((a, m)); pending.append((m, b))
         }
         try verifyOrder()
-        func frame(at byte: Int) -> Int {
-            var lo = 0, hi = local.count - 1
-            while lo < hi {
-                let mid = (lo + hi) / 2
-                if local.offsets[mid] < byte { lo = mid + 1 } else { hi = mid }
-            }
-            if lo > 0, byte - local.offsets[lo - 1] < local.offsets[lo] - byte { return lo - 1 }
-            return lo
-        }
-        var spans: [InsertedSpan] = []
-        for (da, db) in found {
-            let startByte = local.offsets[da.localFrame] + (db.refByte - da.refByte)
-            let s = frame(at: startByte), e = frame(at: startByte + db.delta - da.delta)
-            if e > s { spans.append(InsertedSpan(start: Double(s) * local.frameSeconds, end: Double(e) * local.frameSeconds)) }
-        }
         // Overlapping bisection leaves can refer to the same insertion.
         spans = Array(Set(spans)).sorted { $0.start < $1.start }
         let duration = Double(local.count) * local.frameSeconds
@@ -477,6 +513,16 @@ enum AdFreeCopy {
         if preFrames > 40 { terminal.append(InsertedSpan(start: 0, end: Double(preFrames) * local.frameSeconds)) }
         if local.count - postStart > 40 {
             terminal.append(InsertedSpan(start: Double(postStart) * local.frameSeconds, end: duration))
+        }
+        let original = duration - (trusted + terminal).reduce(0) { $0 + $1.end - $1.start }
+        if sameEpisodeFile, !terminal.isEmpty, statedDuration > 0, abs(original - statedDuration) <= statedTolerance {
+            let all = (trusted + terminal).sorted { $0.start < $1.start }
+            let confirmed = trustedInserted(all, policyVersion: originalPolicyVersion, duration: duration)
+            if confirmed.count == all.count {
+                outcome.policyVersion = originalPolicyVersion
+                try Task.checkCancellation()
+                return confirmed
+            }
         }
         outcome.terminalCandidates = terminal.isEmpty ? nil : terminal
         if !terminal.isEmpty { outcome.note = "terminal audio differs; kept for classification because a shorter edit can match the same frames" }
@@ -496,6 +542,9 @@ enum AdFreeCopy {
     /// Stitched-in breaks are seconds to a few minutes: any one over six
     /// minutes, or all of them over a quarter of the episode, means the
     /// reference is a different edit, and none of it is used.
+    /// Feeds round to a second and some state it before the last edit: NPR's was 5 s off, the other five within one.
+    static let statedTolerance = 6.0
+
     static func implausible(_ spans: [InsertedSpan], duration: Double) -> String? {
         guard duration.isFinite, duration > 0,
               spans.allSatisfy({ $0.start.isFinite && $0.end.isFinite && $0.start >= 0
@@ -516,7 +565,7 @@ enum AdFreeCopy {
     /// The whole job for one downloaded episode. Never throws: a failure is an
     /// outcome with a note, and the episode is simply processed without it.
     static func compare(fileURL: URL, enclosure: String, feedURL: String, showTitle: String,
-                        episodeTitle: String) async -> Outcome {
+                        episodeTitle: String, statedDuration: Double = 0) async -> Outcome {
         var outcome = Outcome()
         outcome.show = showTitle
         outcome.episode = episodeTitle
@@ -529,10 +578,9 @@ enum AdFreeCopy {
         guard !Task.isCancelled else { outcome.note = "comparison cancelled"; return finished() }
         let session = URLSession(configuration: .ephemeral)
         defer { session.invalidateAndCancel() }
-        let candidates = await references(enclosure: enclosure, feedURL: feedURL, showTitle: showTitle,
+        var candidates = await references(enclosure: enclosure, feedURL: feedURL, showTitle: showTitle,
                                           episodeTitle: episodeTitle, session: session)
         guard !Task.isCancelled else { outcome.note = "comparison cancelled"; return finished() }
-        guard !candidates.isEmpty else { outcome.note = "this host keeps no ad-free copy we know of"; return finished() }
         guard let data = try? Data(contentsOf: fileURL, options: .alwaysMapped) else {
             outcome.note = "couldn't read the download"; return finished()
         }
@@ -540,10 +588,24 @@ enum AdFreeCopy {
         let hashing = Task.detached(priority: .utility) { data.withUnsafeBytes { frames(in: $0) } }
         let local = await withTaskCancellationHandler { await hashing.value } onCancel: { hashing.cancel() }
         guard !Task.isCancelled else { outcome.note = "comparison cancelled"; return finished() }
-        for candidate in candidates {
+        // Differences at the ends from the host's own file, kept if nothing later says more.
+        var kept: Outcome?
+        var askedMirror = false
+        var failures: [String] = []
+        while true {
+            if candidates.isEmpty, !askedMirror {
+                askedMirror = true
+                if let mirror = await mirror(enclosure: enclosure, showTitle: showTitle, episodeTitle: episodeTitle, session: session) {
+                    candidates.append(mirror)
+                }
+                guard !Task.isCancelled else { outcome.note = "comparison cancelled"; return finished() }
+            }
+            guard !candidates.isEmpty else { break }
+            let candidate = candidates.removeFirst()
             do {
                 let spans = try await probe(local: local, localBytes: data.count, reference: candidate.url,
-                                            session: session, outcome: &outcome)
+                                            anonymous: candidate.anonymous, sameEpisodeFile: candidate.sameEpisodeFile,
+                                            statedDuration: statedDuration, session: session, outcome: &outcome)
                 outcome.source = candidate.source
                 if let why = implausible(spans, duration: Double(local.count) * local.frameSeconds) {
                     // Not an ad-free copy of this episode, whatever its name.
@@ -553,14 +615,23 @@ enum AdFreeCopy {
                 }
                 outcome.inserted = spans
                 if !spans.isEmpty { return finished() }
+                if kept == nil, outcome.terminalCandidates != nil { kept = outcome }
             } catch {
                 outcome.inserted = []
                 outcome.terminalCandidates = nil
                 if Task.isCancelled || error is CancellationError {
                     outcome.note = "comparison cancelled"; return finished()
                 }
-                outcome.note = "\(candidate.source): \(error.localizedDescription)"
+                outcome.source = candidate.source // asked, so a failure is measured again (`isDefinitiveForVideo`)
+                failures.append("\(candidate.source): \(error.localizedDescription)")
+                outcome.note = failures.joined(separator: " ")
             }
+        }
+        if let kept, outcome.terminalCandidates == nil {
+            let (requests, bytes) = (outcome.requests, outcome.bytes)
+            outcome = kept
+            outcome.requests = requests
+            outcome.bytes = bytes
         }
         return finished()
     }

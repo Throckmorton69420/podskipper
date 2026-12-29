@@ -1312,9 +1312,51 @@ enum ReaderPacing {
         return min(maxRest, max(0, cpu / share - wall))
     }
 
+    // MARK: What was used before the app was left (Pass 98)
+
+    /// iOS reports a background app that used 90 CPU-seconds within three minutes (his 24–27 Dec exports: five times, no exit).
+    /// `restSeconds` holds each step to `share`, but a read begun on screen had already used most of that at full speed and
+    /// carried on after he left. So the last three minutes count too, whichever speed they ran at.
+    static let span: Double = 180
+    static let spanBudget: Double = 84
+
+    struct Mark: Equatable { var at: Double; var cpu: Double }
+    nonisolated(unsafe) private static var marks: [Mark] = []
+
+    /// How long to wait at `now` until the last `span` seconds and a next step of `next` CPU-seconds fit in `spanBudget`.
+    static func restToFit(_ marks: [Mark], now: Mark, next: Double) -> Double {
+        let line = marks.filter { $0.at < now.at } + [now]
+        let floor = now.cpu + min(max(0, next), spanBudget / 2) - spanBudget
+        guard let first = line.first, first.cpu < floor else { return 0 }
+        for (a, b) in zip(line, line.dropFirst()) where b.cpu >= floor {
+            let part = b.cpu > a.cpu ? (floor - a.cpu) / (b.cpu - a.cpu) : 1
+            return max(0, a.at + part * (b.at - a.at) + span - now.at)
+        }
+        return 0
+    }
+
     static func rest(after cpuStart: Double, wallStart: Date) {
-        let seconds = restSeconds(cpu: cpuSeconds() - cpuStart, wall: Date.now.timeIntervalSince(wallStart), paced: paced)
-        if seconds > 0 { Thread.sleep(forTimeInterval: seconds) }
+        let cpu = cpuSeconds(), wall = Date.now.timeIntervalSince(wallStart)
+        let now = Mark(at: ProcessInfo.processInfo.systemUptime, cpu: cpu)
+        let owed: Double = lock.withLock {
+            marks.append(Mark(at: now.at - wall, cpu: cpuStart))
+            marks.sort { $0.at < $1.at }
+            marks.append(now)
+            marks.removeAll { $0.at < now.at - span * 2 }
+            return pacedNow ? min(span, restToFit(marks, now: now, next: cpu - cpuStart)) : 0
+        }
+        let seconds = max(owed, restSeconds(cpu: cpu - cpuStart, wall: wall, paced: paced))
+        wait(seconds) { paced && !Task.isCancelled }
+    }
+
+    /// Waits in short pieces: a rest is over as soon as he opens the app or stops the read.
+    static func wait(_ seconds: Double, while needed: () -> Bool) {
+        let end = ProcessInfo.processInfo.systemUptime + seconds
+        while needed() {
+            let left = end - ProcessInfo.processInfo.systemUptime
+            guard left > 0 else { return }
+            Thread.sleep(forTimeInterval: min(0.5, left))
+        }
     }
 
     #if canImport(UIKit)

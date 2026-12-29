@@ -28,6 +28,102 @@ final class AdFreeCopyTests: XCTestCase {
         XCTAssertTrue(outcome.note.contains("kept for classification"))
     }
 
+    /// Pass 98: This American Life and 99% Invisible leave seconds of digital silence around a break, the same frame over and over.
+    func testABreakSetInSilenceIsPlacedToTheFrame() async throws {
+        let still = Array(repeating: 77_777, count: 160)
+        let reference = MP3ComparisonFixture.audio(Array(0..<1100) + still + Array(1100..<2400))
+        for (before, after) in [(160, 0), (0, 160), (60, 100)] {
+            let local = MP3ComparisonFixture.audio(Array(0..<1100) + still.prefix(before) + Array(10_000..<10_120)
+                + still.prefix(after) + Array(1100..<2400))
+            let (spans, outcome) = try await compare(local, reference)
+            XCTAssertEqual(spans.count, 1, "\(before) + \(after)")
+            assertSpan(try XCTUnwrap(spans.first), first: 1100 + before, last: 1220 + before)
+            XCTAssertNil(outcome.terminalCandidates)
+        }
+    }
+
+    /// Pass 98: Simplecast rewrites the frame at the join (Stavvy's World), and stamps each answer with its own time.
+    func testARewrittenFrameAtTheJoinIsAllowedAndMoreIsNot() async throws {
+        let reference = MP3ComparisonFixture.audio(Array(0..<2400))
+        func local(rewritten: Int) -> Data {
+            MP3ComparisonFixture.audio(Array(0..<1100) + Array(10_000..<10_120) + Array(40_000..<(40_000 + rewritten)) + Array((1100 + rewritten)..<2400))
+        }
+        let (spans, _) = try await compare(local(rewritten: 1), reference)
+        XCTAssertEqual(spans.count, 1)
+        assertSpan(try XCTUnwrap(spans.first), first: 1100, last: 1221)
+        do {
+            _ = try await compare(local(rewritten: 40), reference)
+            XCTFail("Forty frames that match nothing are not a join")
+        } catch let error as AdFreeCopy.ProbeError { XCTAssertEqual(error, .insufficientMatch) }
+    }
+
+    func testADifferentTimeStampAloneIsNotAChangedFile() async throws {
+        let server = MP3RangeServer(body: MP3ComparisonFixture.audio(Array(0..<2400)), mode: .changedStamp)
+        defer { server.close() }
+        var outcome = AdFreeCopy.Outcome()
+        let spans = try await AdFreeCopy.probe(local: localFrames(), localBytes: 2520 * 417, reference: server.url,
+                                               session: server.session, outcome: &outcome)
+        XCTAssertEqual(spans.count, 1)
+    }
+
+    /// Pass 98: the file as uploaded, from the episode's own address and as long as the feed says: the ends are ads too.
+    func testTheHostsOwnOriginalConfirmsPreAndPostRoll() async throws {
+        let original = Array(0..<2400), seconds = 1152.0 / 44100
+        let reference = MP3ComparisonFixture.audio(original)
+        let local = MP3ComparisonFixture.audio(Array(20_000..<20_070) + Array(0..<1100)
+            + Array(10_000..<10_120) + Array(1100..<2400) + Array(30_000..<30_080))
+        let (spans, outcome) = try await compare(local, reference, sameEpisodeFile: true, stated: 2400 * seconds + 1)
+        XCTAssertEqual(outcome.policyVersion, AdFreeCopy.originalPolicyVersion)
+        XCTAssertNil(outcome.terminalCandidates)
+        XCTAssertEqual(spans.count, 3)
+        assertSpan(spans[0], first: 0, last: 70)
+        assertSpan(spans[1], first: 1170, last: 1290)
+        assertSpan(spans[2], first: 2590, last: 2670)
+        // The player counts the file a little shorter than its frames; the closing ad must survive that.
+        let stored = AdFreeCopy.trustedInserted(spans, policyVersion: outcome.policyVersion, duration: 2670 * seconds - 0.05)
+        XCTAssertEqual(stored.count, 3)
+        XCTAssertEqual(stored.last?.end ?? 0, 2670 * seconds - 0.05, accuracy: 1e-6)
+        XCTAssertTrue(AdFreeCopy.trustedInserted(spans, policyVersion: AdFreeCopy.comparisonPolicyVersion, duration: 2670 * seconds).isEmpty)
+    }
+
+    /// A length the feed doesn't state, or states differently, leaves the ends as they were: not cut on this evidence.
+    func testTheEndsStayOpenWhenTheFeedSaysAnotherLength() async throws {
+        let seconds = 1152.0 / 44100, reference = MP3ComparisonFixture.audio(Array(0..<2400))
+        let local = MP3ComparisonFixture.audio(Array(20_000..<20_070) + Array(0..<1100) + Array(10_000..<10_120) + Array(1100..<2400))
+        for stated in [0, 2400 * seconds + 30, 2400 * seconds - 30] {
+            let (spans, outcome) = try await compare(local, reference, sameEpisodeFile: true, stated: stated)
+            XCTAssertEqual(spans.count, 1)
+            XCTAssertEqual(outcome.terminalCandidates?.count, 1)
+            XCTAssertEqual(outcome.policyVersion, AdFreeCopy.comparisonPolicyVersion)
+        }
+    }
+
+    func testTheEpisodesOwnAddressIsAskedFirstAndWithoutAName() async {
+        let list = await AdFreeCopy.references(enclosure: "https://stitcher.simplecastaudio.com/a/b.mp3?aid=rss", feedURL: "",
+                                               showTitle: "", episodeTitle: "", session: .shared)
+        XCTAssertEqual(list.map(\.source), ["original", "simplecast"])
+        XCTAssertEqual(list.map(\.anonymous), [true, false])
+        XCTAssertTrue(list.allSatisfy(\.sameEpisodeFile))
+    }
+
+    /// Mac only, asked for (`adfree` in `build/lab-tests.txt`): downloads kept on the SSD against their hosts, live.
+    func testLiveOriginals() async throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let asked = (try? String(contentsOf: root.appending(path: "build/lab-tests.txt"), encoding: .utf8)) ?? ""
+        guard asked.contains("adfree") else { throw XCTSkip("Lab check not asked for (build/lab-tests.txt)") }
+        let list = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "build/p98/live.json"))) as? [[String: Any]] ?? []
+        var rows: [[String: Any]] = []
+        for item in list {
+            let file = URL(filePath: item["file"] as? String ?? ""), url = item["url"] as? String ?? ""
+            let found = await AdFreeCopy.compare(fileURL: file, enclosure: url, feedURL: "", showTitle: item["show"] as? String ?? "",
+                                                 episodeTitle: item["title"] as? String ?? "", statedDuration: item["stated"] as? Double ?? 0)
+            rows.append(["show": found.show, "source": found.source, "policy": found.policyVersion ?? 0, "requests": found.requests,
+                         "bytes": found.bytes, "seconds": found.seconds, "note": found.note,
+                         "inserted": found.inserted.map { [$0.start, $0.end] }, "ends": (found.terminalCandidates ?? []).map { [$0.start, $0.end] }])
+        }
+        try JSONSerialization.data(withJSONObject: rows, options: .prettyPrinted).write(to: root.appending(path: "build/p98/live-out.json"))
+    }
+
     func testShortenedPrefixAndSuffixNeverBecomeConfidentCuts() async throws {
         let local = MP3ComparisonFixture.audio(Array(0..<2400))
         for ids in [Array(0..<1800), Array(600..<2400)] {
@@ -156,12 +252,13 @@ final class AdFreeCopyTests: XCTestCase {
         MP3ComparisonFixture.audio(Array(0..<1100) + Array(10_000..<10_120) + Array(1100..<2400))
             .withUnsafeBytes { AdFreeCopy.frames(in: $0) }
     }
-    private func compare(_ local: Data, _ reference: Data) async throws -> ([InsertedSpan], AdFreeCopy.Outcome) {
+    private func compare(_ local: Data, _ reference: Data, sameEpisodeFile: Bool = false, stated: Double = 0) async throws -> ([InsertedSpan], AdFreeCopy.Outcome) {
         let server = MP3RangeServer(body: reference)
         defer { server.close() }
         var outcome = AdFreeCopy.Outcome()
         let spans = try await AdFreeCopy.probe(local: local.withUnsafeBytes { AdFreeCopy.frames(in: $0) },
-            localBytes: local.count, reference: server.url, session: server.session, outcome: &outcome)
+            localBytes: local.count, reference: server.url, sameEpisodeFile: sameEpisodeFile, statedDuration: stated,
+            session: server.session, outcome: &outcome)
         return (spans, outcome)
     }
     private func assertSpan(_ span: InsertedSpan, first: Int, last: Int, file: StaticString = #filePath, line: UInt = #line) {
@@ -208,7 +305,7 @@ private enum MP3ComparisonFixture {
 
 /// Every test has an independent URL/session/body. No live network is involved.
 private final class MP3RangeServer: @unchecked Sendable {
-    enum Mode { case normal, ignoredRange, wrongOffset, shortBody, notFound, encoded, changedSize, changedEntity, cancelled, held }
+    enum Mode { case normal, ignoredRange, wrongOffset, shortBody, notFound, encoded, changedSize, changedEntity, changedStamp, cancelled, held }
     let body: Data
     let mode: Mode
     let url = URL(string: "https://adfree.test/" + UUID().uuidString)!
@@ -242,6 +339,7 @@ private final class MP3RangeServer: @unchecked Sendable {
         case .encoded: headers["Content-Encoding"] = "gzip"
         case .changedSize: if number > 1 { headers["Content-Range"] = "bytes \(lower)-\(upper)/\(body.count + 1)" }
         case .changedEntity: if number > 1 { headers["ETag"] = "changed" }
+        case .changedStamp: headers["ETag"] = nil; headers["Last-Modified"] = "Tue, 29 Dec 2026 11:08:\(10 + number % 50) GMT"
         default: break
         }
         return (HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!, data)

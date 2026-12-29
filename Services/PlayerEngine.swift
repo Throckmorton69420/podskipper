@@ -334,7 +334,7 @@ final class PlayerEngine {
         let token = alignmentID, revision = loadRevision
         liningUp = episode.guid
         let enclosure = episode.audioURL, feed = episode.podcast?.feedURL ?? ""
-        let show = episode.podcast?.title ?? "", title = episode.title
+        let show = episode.podcast?.title ?? "", title = episode.title, stated = episode.duration
         // No heavy-work lease: this is ~100 small range requests and one read
         // of the file. Waiting behind a Find Ads job (Build 303) left the
         // picture missing for as long as the job ran.
@@ -347,7 +347,7 @@ final class PlayerEngine {
             }
             let outcome = await Task.detached(priority: .userInitiated) {
                 await AdFreeCopy.compare(fileURL: file, enclosure: enclosure, feedURL: feed,
-                                         showTitle: show, episodeTitle: title)
+                                         showTitle: show, episodeTitle: title, statedDuration: stated)
             }.value
             guard let self, !Task.isCancelled, self.alignmentID == token,
                   self.loadRevision == revision, self.currentEpisode === episode else { return }

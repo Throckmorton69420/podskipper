@@ -32,6 +32,23 @@ final class Pass98Tests: XCTestCase {
         return e
     }
 
+    // MARK: A slow save says what it held
+
+    func testASlowSaveNamesItsRecords() throws {
+        let c = container.mainContext
+        let kept = episode("kept")
+        XCTAssertTrue(c.saveOrReport())
+        for n in 0..<3 { _ = episode("new\(n)") }
+        kept.isPlayed = true
+        let waiting = SlowSave.Waiting(c)
+        XCTAssertEqual([waiting.new, waiting.changed, waiting.deleted], [3, 1, 0])
+        XCTAssertEqual(waiting.kinds, ["Episode": 4])
+        XCTAssertEqual(SlowSave.line(2.44, waiting, at: "PodSkipper/CloudSync.swift:276"),
+                       "Saving took 2.4 s on the main thread (PodSkipper/CloudSync.swift:276): 3 new, 1 changed, 0 deleted · Episode 4")
+        XCTAssertTrue(c.saveOrReport())
+        XCTAssertEqual(SlowSave.Waiting(c), .init())
+    }
+
     // MARK: How far back the history goes
 
     func testReachCountsPlayedEpisodesAndTheirFirstAndLastDay() throws {

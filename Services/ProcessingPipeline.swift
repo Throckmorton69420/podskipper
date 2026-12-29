@@ -656,7 +656,7 @@ final class ProcessingPipeline {
         stage = .analyzing
         stage = .detecting
         stageFraction = 0.02
-        adFreeNote = "Ad-free copy: this host keeps no ad-free copy we know of"
+        adFreeNote = "No ads added on download were found"
         JobHeartbeat.shared.startJob()
         JobHeartbeat.shared.setPhase("Checking 4 finds in context")
         jobStartedAt = Date().addingTimeInterval(-600)
@@ -962,9 +962,9 @@ final class ProcessingPipeline {
             }
             let adFreeJob: Task<AdFreeCopy.Outcome, Never>? = settings.useAdFreeCopy && !episode.isVideo && ready?.adFree == nil
                 ? Task { [enclosure = episode.audioURL, feed = episode.podcast?.feedURL ?? "",
-                          show = episode.podcast?.title ?? "", title = episode.title] in
+                          show = episode.podcast?.title ?? "", title = episode.title, stated = episode.duration] in
                     await AdFreeCopy.compare(fileURL: mediaURL, enclosure: enclosure, feedURL: feed,
-                                             showTitle: show, episodeTitle: title)
+                                             showTitle: show, episodeTitle: title, statedDuration: stated)
                   }
                 : nil
             defer { adFreeJob?.cancel() }
@@ -1131,9 +1131,8 @@ final class ProcessingPipeline {
                                                        duration: episode.audioFileLength > 0 ? episode.audioFileLength : episode.duration)
                 stageFraction = Self.adFreeShare
                 adFreeNote = inserted.isEmpty
-                    ? (outcome.note.isEmpty ? "No confirmed comparison differences" : outcome.note)
-                    : "Confirmed \(inserted.count) interior difference\(inserted.count == 1 ? "" : "s")"
-                        + (outcome.note.isEmpty ? "" : "; " + outcome.note)
+                    ? "No ads added on download were found"
+                    : "Found \(inserted.count) ad break\(inserted.count == 1 ? "" : "s") the host added on download"
 
                 episode.insertedSpansData = try? JSONEncoder().encode(inserted)
                 episode.insertedSpansPolicyVersion = outcome.policyVersion

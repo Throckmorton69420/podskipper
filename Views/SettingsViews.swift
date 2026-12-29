@@ -385,7 +385,7 @@ struct SettingsView: View {
             Toggle(isOn: $settings.useAdFreeCopy) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Compare with the Ad-Free Copy")
-                    Text("Finds ads a host adds on download, using a few small pieces (under 1 MB).")
+                    Text("Finds the ads a host adds on download, to the exact second. Uses about 1 MB per episode.")
                         .font(.footnote).foregroundStyle(.quiet)
                 }
             }
