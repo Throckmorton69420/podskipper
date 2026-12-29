@@ -1,10 +1,16 @@
-# STATE — PodSkipper (updated 2026-12-28 20:20; next: Pass 96, [PASS96-PROMPT](claude/PASS96-PROMPT.md); before that the Reader round, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md), Pass 94, 93)
+# STATE — PodSkipper (updated 2026-12-29; next: Pass 97, [PASS97-PROMPT](claude/PASS97-PROMPT.md); before that Pass 96, [PASS96-PROMPT](claude/PASS96-PROMPT.md); before that the Reader round, [READER-ROUND-PROMPT](claude/READER-ROUND-PROMPT.md), Pass 94, 93)
 
 Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§1z21 = Pass 85, §1z20 = Pass 84),
 [TASKS](TASKS.md), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md) (X85), [PHONE-CHECKLIST](claude/PHONE-CHECKLIST.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md). Latest user instruction wins; live code at HEAD wins over any doc.
 
-## Pass 96, Part 0 (28 Dec, top priority) — the lost listening history
+## Pass 97 (29 Dec, top priority) — the history Pass 96 did not bring back
+- **Finish line:** the iPhone's Listening History shows the full past again, and can't be lost again. Code `a4abed7`, IPA: built on the Mac, `iCloud Drive/PodSkipper/PodSkipper Pass 97.ipa` (build 401, same file list as GitHub's); GitHub's run 52468555607 was still waiting for a machine at 02:10 EST. **Waiting on the phone:** install, then Restore From a File (steps in PASS97-PROMPT).
+- **Why Pass 96 fell short:** History reads listening sessions, which were never synced or backed up; sync held about 1,500 marks; the repair skipped marks with no date.
+- **Verified:** 973 unit tests ran, 0 failures (9 skipped); the restore file against the live feeds: 3,546 marked, 3,537 dated, 1,180 days (30 Jun 2017 to 17 Nov 2026); the pages toured on both 27.3 simulators; device and Mac builds.
+- **Exposed until updated:** the iPad (old build, library still in the shared file). EMSSuitController still uses that file.
+
+## Pass 96, Part 0 (28 Dec; Pass 97 continues it) — the lost listening history
 - **Finish line:** the user's phone shows the played episodes again. Code `6d5cb1f` (IPA ✓ run 52391069871), also in every later build; **waiting on the phone.** Brief §0 has cause, fix, limits and what to look for in new diagnostics.
 - **Cause:** the library was `default.store` in the App Group folder every app signed with the same certificate shares; EMSSuitController opened it and SwiftData dropped PodSkipper's tables. Now in PodSkipper's own folder.
 - **Verified:** 944 unit tests, 0 failures; the move replayed in the iPad simulator with a real App Group (1,449 played marks kept); Mac build. No UI tests run.

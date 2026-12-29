@@ -4,6 +4,21 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 
 **What still applies from older sections below:** §1 (where the code is, simulator, scripts, symbolication, compiled Core AI copy) and the cleanup record in §1a. Superseded: §5's Gemma "install the compiled copy, then test" (Gemma is refused on his iPhone since Pass 39, X39-05); §5a's "download Qwen3 4B again" (done); Pass 41's checklist item 3 (drag) — replaced by the Pass 42 checklist. "Findings to keep" (§3) and the Gemma Mac-lab ban stay in force.
 
+## 1z35. Pass 97 (29 December 2026): the listening history comes back, and is kept in copies
+**Code `a4abed7`, waiting on the phone.** Brief and phone steps: [PASS97-PROMPT](PASS97-PROMPT.md). Pass 96's repair ran on the iPhone and restored 1,034 marks, but History stayed empty: it lists `ListeningSession` rows, which nothing synced or
+backed up; the synced copy held about 1,500 episodes; and the repair skipped cleared marks with no last-played time (all from the September import).
+- **History page** (`HistoryLog`): sessions, plus every episode with a last-played date that no session that day covers; read off the main thread. Statistics links to it even with no sessions. Clear asks first, keeps a copy, and hides older days
+  through `history.clearedAt`; played marks stay.
+- **Copies** (`HistoryKeeper`, `HistoryCare`): made on leaving the app, at most hourly, one file a day in `Library/PodSkipperHistory` (14 days, 12 months, always the fullest; a much smaller copy never replaces a fuller one that day). Once a day a sealed one
+  goes to the user's Cloudflare storage under `history/…`, apart from sync's folder, by weekday and month. Same format as the Apple Podcasts history file, with sessions, bookmarks and stations.
+- **Launch check:** `latest.json` holds the last counts. Played marks or sessions down by half and by 20 or more, or everything gone: sync forgets its ledger, so nothing is sent as cleared, and after the first pull the best copy is put back. Clearing
+  or marking unplayed by hand updates the counts at once; restoring a backup drops them.
+- **Rescue** (`HistoryRescue`, once): reads older libraries still on the device (backups, `PodSkipperRestore/previous`, `PodSkipperOlderLibrary`) and adds what they know. Says what it found in the log.
+- **Sync:** `LostLibrary` v2 takes a cleared batch at position 0 as played without a date, only up to when the library moved; iCloud's old store is one more source. The synced copy may be 800 KB in Cloudflare (iCloud stays at 200 KB); a pull reads episodes 400
+  at a time and only new records (4,000 in 0.8 s in the simulator).
+- **Restore From a File** (History › ⋯) and Settings' import share `HistoryImport.importFile`; a file made by PodSkipper leaves Up Next and episodes being heard again alone.
+- **Evidence:** 973 unit tests ran, 0 failures (9 skipped). `Pass97HistoryTests` replays 28 Dec with this build. `testPass97History` on both 27.3 simulators.
+
 ## 1z34. Pass 96 (28 December 2026): the lost listening history; Apple's pages keep themselves current; Reader round 2 goes on
 **Part 0, code `6d5cb1f`, waiting on the phone.** Played marks and history vanished on the iPhone. The library was SwiftData's `default.store` in the App Group folder that all apps signed with one certificate share; EMSSuitController opened
 it and SwiftData removed PodSkipper's tables; sync then recorded the empty library as marks cleared by the user.

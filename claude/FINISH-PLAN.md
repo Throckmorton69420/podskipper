@@ -12,6 +12,7 @@ Where things stand today, honestly:
 
 | Phase | State |
 |---|---|
+| Pass 97 (29 Dec) | **pushed, waiting on the phone:** the full listening history from a restore file, a History page that lists it, daily copies and a check at each launch (`a4abed7`). [PASS97-PROMPT](PASS97-PROMPT.md), HANDOFF §1z35 |
 | Pass 96 (asked 28 Dec) | **Part 0 pushed, waiting on the phone:** the library moved out of the folder other apps share, played marks repaired (`6d5cb1f`). **Part A pushed (`f5fc1da`), waiting on the phone:** Apple's pages, Home included, stay current and survive format changes by themselves. **Part B decided:** stu4's trio fails G3b and doesn't ship; round 2's second step (stu5) runs unattended. Brief [PASS96-PROMPT](PASS96-PROMPT.md), HANDOFF §1z34 |
 | Pass 95 (from 25 Dec) | **running:** Reader round 1 decided (a stu1 trio ties the shipped pair and ships as an optional second reader; Qwen4 closed as a labeller) and round 2 (training text repaired, stu4 unattended). HANDOFF §1z33, `build/p91/PLAN.md` |
 | Pass 94 (22 Dec) | **pushed, waiting on his phone pass:** Ad Skipping in three pages, readable show headers, the iPad transcript's height, and the whole UI set run on both simulators with every failure settled. HANDOFF §1z32, `build/p94/PLAN.md` |

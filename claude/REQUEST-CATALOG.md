@@ -8,12 +8,19 @@ Status definitions: **OPEN** = no exact closure evidence or a known unsafe gap; 
 
 Evidence references summarize actual source and dated reports in [Evidence Audit](reconciliation/EVIDENCE-AUDIT.md). That audit gives implementing checkpoints; missing exact closure evidence is not proof the code is absent. Latest phone failures take precedence over earlier simulator/old-device success. Dependencies and remaining acceptance gates are in [Implementation Plan](../IMPLEMENTATION-PLAN.md).
 
+## Pass 97 overlay (29 December 2026): the listening history
+
+| ID | Item | Extends | Status (D · I · T · L · S · P) |
+|---|---|---|---|
+| X97-01 | **Restore my playing history** (Pass 96's repair did not) | X96-02 | **I:** `a4abed7` (HANDOFF §1z35) and a restore file in the user's iCloud Drive · **T:** 973 unit tests ran, 0 failures (9 skipped); the file against live feeds: 3,546 marked, 3,537 dated · **S:** toured on both 27.3 simulators · **P: OPEN** (PHONE-CHECKLIST item 0). Minutes and streaks from before 28 Dec only if an older copy is on the phone |
+| X97-02 | **Make sure this never happens again** | X96-02, backup | **I:** `a4abed7`: daily copies on the device and in the user's Cloudflare storage, a check at each launch, wider sync · **T:** 28 Dec replayed · **P: OPEN**. EMSSuitController's own use of the shared file is still open, in its repository |
+
 ## Pass 96 overlay (28 December 2026): Apple's pages stay at parity by themselves
 
 | ID | Item | Extends | Status (D · I · T · L · S · P) |
 |---|---|---|---|
 | X96-01 | **Home, New, Search, categories, category pages and subpages stay updated and at parity with Apple Podcasts by themselves, regularly, built into the app** (his words in `PASS96-PROMPT.md`) | L01, X58-05 | **I:** f5fc1da, all ten gaps of the brief §2 (HANDOFF §1z34) · **T:** 961 unit tests · **S:** toured on both 27.3 simulators · **P: OPEN** (PHONE-CHECKLIST item 4b) |
-| X96-02 | **Lost listening history: played episodes no longer shown; top priority** (28 Dec, with diagnostics) | sync, backup | **I:** `6d5cb1f`, library in its own folder, played marks repaired from sync · **T:** 944 unit tests, 28 Dec replayed · **S:** the move, with a real App Group · **P: OPEN** |
+| X96-02 | **Lost listening history: played episodes no longer shown; top priority** (28 Dec, with diagnostics). **Phone, 29 Dec: only 1,034 marks back, History empty; continued as X97-01** | sync, backup | **I:** `6d5cb1f`, library in its own folder, played marks repaired from sync · **T:** 944 unit tests, 28 Dec replayed · **S:** the move, with a real App Group · **P: OPEN** |
 
 ## Pass 94 overlay (22 December 2026): option A for Ad Skipping, and what Pass 93 left open
 
