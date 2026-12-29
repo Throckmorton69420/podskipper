@@ -101,9 +101,11 @@ actor ArtworkStore {
     static let storedPixels = 1200
 
     /// An Apple image-server address asks for the size it needs.
+    /// Except a PNG: that is a logo with see-through parts, already asked for at its drawn size, and a JPEG would fill
+    /// them with white (Pass 96, a channel's page).
     nonisolated static func sized(_ url: String) -> String {
         guard url.contains("mzstatic.com"),
-              let range = url.range(of: #"/\d{3,5}x\d{3,5}(bb|sr|cc)?\.(jpg|jpeg|png|webp)$"#,
+              let range = url.range(of: #"/\d{3,5}x\d{3,5}(bb|sr|cc)?\.(jpg|jpeg|webp)$"#,
                                     options: .regularExpression)
         else { return url }
         return url.replacingCharacters(in: range, with: "/\(storedPixels)x\(storedPixels)bb.jpg")

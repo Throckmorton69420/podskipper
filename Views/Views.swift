@@ -29,8 +29,8 @@ struct PodSkipperApp: App {
         }
         ProcessingPipeline.registerRefreshTask {
             await ProcessingPipeline.shared.refreshWindow()
-            // Apple's New and Search pages too, so they're current when opened.
-            await StoreClient.refreshHome()
+            // Apple's pages too, so they're current when opened.
+            await StoreClient.refreshPages(inBackground: true)
         }
         BackgroundWork.shared.register()
         // Before launch finishes, so a tap that launched the app still lands.
@@ -165,6 +165,8 @@ struct PodSkipperApp: App {
         // on iPad has a Controls menu, Find and Refresh).
         .commands { PodSkipperCommands(settings: settings) }
         .onChange(of: scenePhase) { _, phase in
+            // Apple's pages don't need the library, which may still be opening.
+            if phase != .inactive { StoreClient.keepCurrent(phase == .active) }
             guard let container = startup.container else { return }
             switch phase {
             case .background:
@@ -196,7 +198,6 @@ struct PodSkipperApp: App {
                 PrepareAhead.shared.refresh()
                 // A job iOS stopped while we were away: open on it.
                 AppRouter.shared.openInterruptedIfAny()
-                if !DemoData.isEnabled { Task { await StoreClient.refreshHome() } }
                 Task { await CloudSync.shared.pull() }
                 CloudSync.shared.relayWhileActive(true)
             @unknown default:

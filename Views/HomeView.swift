@@ -24,6 +24,11 @@ struct HomeView: View {
     @State private var queue: [Episode] = []
     @State private var loaded = false
     @State private var reloadTask: Task<Void, Never>?
+    /// Apple's own Home, after his (Pass 96): Popular Shows, Now with Video, New Shows, Essential Listens. What Apple picks
+    /// from an account's listening isn't sent without signing in to Apple.
+    @State private var applePage: StorePage?
+    @State private var storeLink: StoreLink?
+    private var appleAddress: URL? { StoreClient.url(forPath: "home") }
 
     private var continuePlaying: [Episode] {
         HomeShelves.continuePlaying(inProgress.filter(\.isLive), removals: shelves.removals)
@@ -107,9 +112,20 @@ struct HomeView: View {
                     description: Text("New episodes from the shows you follow, and the ones you’ve started, will appear here."))
                     .messageRow(30)
             }
+            if let applePage {
+                StoreShelves(page: applePage) { storeLink = $0 }
+            }
             BottomClearance()
         }
         .listStyle(.plain)
+        .measuresListWidth()
+        .navigationDestination(item: $storeLink) { StoreDestination(link: $0) }
+        .keepsCurrent(appleAddress?.absoluteString, page: $applePage)
+        .task(id: active) {
+            guard active, let url = appleAddress else { return }
+            if applePage == nil { applePage = StoreClient.cached(url) }
+            if let page = try? await StoreClient.load(url) { applePage = page }
+        }
         // Pass 71: the shelf pages go on the tab's path as values, as the
         // Library's do (`LibraryRoute`). Pushed with
         // `NavigationLink(destination:)` they were outside the path, and their

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // MARK: - Apple Podcasts' own pages
 //
@@ -16,8 +17,10 @@ import Foundation
 // so reading that JSON gives PodSkipper Apple's actual New page — its
 // editors' picks, in its order, with its artwork — rather than a guess.
 //
-// This depends on the web page keeping its current shape. When it cannot be
-// read, the tabs fall back to PodSkipper's own shelves.
+// This depends on the web page keeping its current shape, which nobody promises. So (Pass 96) each page is judged before it
+// replaces the last good one (`StoreJudge`), the same sections can come from Apple's catalogue instead (`StoreCatalog`),
+// new section types are looked up in a table that updates by itself (`StoreRules`), and changes are written down for
+// Diagnostics (`StoreWatch`). PodSkipper's own shelves stand in only when all of that fails.
 
 /// A size-able image on Apple's image server: `…/{w}x{h}{c}.{f}`.
 struct StoreArtwork: Codable, Hashable, Sendable {
@@ -52,7 +55,7 @@ struct StoreArtwork: Codable, Hashable, Sendable {
 
 struct StoreItem: Codable, Hashable, Identifiable, Sendable {
     enum Kind: String, Codable, Sendable {
-        case showcase, show, episode, showHero, brick, link, channel, categoryHeader, paragraph
+        case showcase, show, episode, showHero, brick, link, channel, categoryHeader, paragraph, channelHeader, label
     }
     var id: String
     var kind: Kind
@@ -89,9 +92,14 @@ struct StoreItem: Codable, Hashable, Identifiable, Sendable {
 }
 
 struct StoreShelf: Codable, Hashable, Identifiable, Sendable {
-    enum Kind: String, Codable, Sendable {
+    /// Drawing styles, named after Apple's section types. `StoreRules` says which style each type Apple sends gets.
+    enum Kind: String, Codable, CaseIterable, Sendable {
         case showcase, largeLockup, largeChartLockup, episodeChartLockup, episodeHero, showHero
         case brick, searchLanding, powerswoosh, channelOrdinal, categoryHeader, paragraph
+        /// Pass 96: a "See All" page's covers, episodes with their own art, channels, a channel's page.
+        case verticalLargeLockup, episodeWithArtwork, channel, channelHeader, externalLinkListInline, label
+        /// A whole chart, first to last (only the catalogue has it).
+        case rankedList
         case unknown
     }
     var id: String
@@ -102,12 +110,18 @@ struct StoreShelf: Codable, Hashable, Identifiable, Sendable {
     var items: [StoreItem]
     /// A podcasts.apple.com page for "See All", when there is one.
     var seeAll: String?
+    /// The section fills the page downwards instead of scrolling sideways, as on a "See All" page.
+    var isVertical = false
 }
 
 struct StorePage: Codable, Hashable, Sendable {
     var title: String?
     var shelves: [StoreShelf]
     var fetchedAt: Date
+    /// Apple's web page, or the catalogue it is built from (`StoreCatalog`).
+    enum Source: String, Codable, Sendable { case web, catalogue }
+    var source: Source? = .web
+    var reading: StoreReading?
 }
 
 // MARK: - Reading a page
@@ -128,8 +142,11 @@ enum StoreClient {
     /// Two-letter storefront from the phone's region; Apple's pages are
     /// per-country.
     static var storefront: String {
-        (Locale.current.region?.identifier ?? "US").lowercased()
+        let region = (Locale.current.region?.identifier ?? "US").lowercased()
+        return isCountry(region) ? region : "us"
     }
+
+    static func isCountry(_ text: String) -> Bool { text.count == 2 && text.allSatisfy { $0.isASCII && $0.isLowercase } }
 
     /// "new" → https://podcasts.apple.com/us/new
     static func url(forPath path: String) -> URL? {
@@ -141,12 +158,35 @@ enum StoreClient {
     static func fetchable(_ address: String?) -> URL? {
         guard let address, let url = URL(string: address) else { return nil }
         if url.host == "podcasts.apple.com" { return url }
-        // "See All" on a chart points at Apple's private API. The same chart
-        // is a public page.
-        if url.host?.hasPrefix("amp-api") == true, url.path.contains("/charts") {
-            return URL(string: "https://podcasts.apple.com/\(storefront)/charts")
+        // Pass 96: "See All" often points at Apple's private catalogue. A collection there is also a public page; a chart
+        // or a channel's list is asked for directly, and is longer than the page's.
+        if url.host == StoreCatalog.host {
+            let parts = url.path.split(separator: "/").map(String.init)
+            if parts.count == 5, parts[1] == "editorial", isCountry(parts[2]), parts[3] == "rooms", parts[4].allSatisfy(\.isNumber) {
+                return URL(string: "https://podcasts.apple.com/\(parts[2])/room/\(parts[4])")
+            }
+            return catalogued(url)
+        }
+        // A channel's lists: `x-as3-internal:/channel/viewRoom/{"title":…,"href":"/v1/catalog/…"}`.
+        if url.scheme == "x-as3-internal", let start = address.range(of: "/viewRoom/")?.upperBound,
+           let json = address[start...].removingPercentEncoding?.data(using: .utf8),
+           let room = try? JSONSerialization.jsonObject(with: json) as? [String: Any], let href = room["href"] as? String, href.hasPrefix("/v1/catalog/") {
+            return URL(string: "https://\(StoreCatalog.host)\(href)").flatMap(catalogued)
         }
         return nil
+    }
+
+    /// The one address for a list only the catalogue has, so it is kept once; nil when it isn't a list the app can ask for.
+    private static func catalogued(_ url: URL) -> URL? {
+        let base = "https://\(StoreCatalog.host)/v1/catalog/"
+        switch StoreCatalog.source(of: url) {
+        case (let country, .chart(let name, let types, let genre))?:
+            return URL(string: base + "\(country)/charts?chart=\(name)&genre=\(genre)&types=\(types)")
+        case (let country, .channelView(let channel, let view))?:
+            return URL(string: base + "\(country)/podcast-channels/\(channel)/view/\(view)")
+        default:
+            return nil
+        }
     }
 
     private static let memory = NSCache<NSString, Box>()
@@ -158,15 +198,61 @@ enum StoreClient {
     /// once while the new one arrives.
     static let freshFor: TimeInterval = 2 * 60 * 60
 
-    /// Keeps New and Search current without anyone opening them: called when
-    /// the app comes to the front and from the background feed refresh. Does
-    /// nothing while the copies are fresh.
-    static func refreshHome() async {
-        for path in ["new", "search"] {
-            guard let url = url(forPath: path) else { continue }
-            if let page = cached(url), isFresh(page) { continue }
-            _ = try? await load(url)
+    // MARK: Staying current (Pass 96)
+
+    /// The pages behind the three tabs. Their last good copies are kept where iOS doesn't clear them.
+    static let tabPaths = ["home", "new", "search"]
+
+    /// How the pages are fetched; tests put their own here.
+    nonisolated(unsafe) static var download: @Sendable (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) }
+    nonisolated(unsafe) static var catalogue: @Sendable (String) async -> [String: Any]? = { await AppleCatalog.get($0) }
+
+    /// Posted on the main thread when a page's content changed; the object is its address. Screens showing it take the new
+    /// one (`keepsCurrent`).
+    static let pageChanged = Notification.Name("StoreClient.pageChanged")
+
+    /// Keeps Home, New, Search and the categories lately opened current without anyone opening them: when the app comes to
+    /// the front, every half hour while it stays there, and from the background feed refresh. Does nothing while the copies
+    /// are fresh, in Low Data Mode, or in the background in Low Power Mode.
+    static func refreshPages(inBackground: Bool) async {
+        if inBackground, ProcessInfo.processInfo.isLowPowerModeEnabled { return }
+        await StoreRules.refreshIfDue()
+        for path in tabPaths {
+            guard !Task.isCancelled else { return }
+            if let url = url(forPath: path) { _ = try? await load(url, quietly: true) }
         }
+        for url in StoreVisits.due(cached: { cached($0)?.fetchedAt }) {
+            guard !Task.isCancelled else { return }
+            _ = try? await load(url, quietly: true)
+        }
+    }
+
+    @MainActor private static var keeping: Task<Void, Never>?
+
+    @MainActor static func keepCurrent(_ active: Bool) {
+        keeping?.cancel()
+        keeping = nil
+        guard active, !DemoData.isEnabled, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        keeping = Task(priority: .utility) {
+            // Whatever is on screen first.
+            try? await Task.sleep(for: .seconds(4))
+            while !Task.isCancelled {
+                await refreshPages(inBackground: false)
+                try? await Task.sleep(for: .seconds(30 * 60))
+            }
+        }
+    }
+
+    /// Copies that must outlive iOS clearing caches: the tabs' pages, the reading table, the watch's notes.
+    static var keptDirectory: URL {
+        var dir = URL.applicationSupportDirectory.appendingPathComponent("StorePages", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? dir.setResourceValues(values)
+        }
+        return dir
     }
 
     private static var cacheDirectory: URL {
@@ -179,12 +265,13 @@ enum StoreClient {
     /// Part of every cache file's name. The cache holds pages already read
     /// into PodSkipper's own shape, so a new version of the reader must not
     /// be handed pages read by the old one — raise this when parsing changes.
-    private static let cacheVersion = 4
+    private static let cacheVersion = 5
 
     private static func cacheFile(for url: URL) -> URL {
         var hash: UInt64 = 5381 &+ UInt64(cacheVersion)
         for byte in url.absoluteString.utf8 { hash = (hash &* 33) &+ UInt64(byte) }
-        return cacheDirectory.appendingPathComponent(String(hash, radix: 36) + ".json")
+        let isTab = url.host == "podcasts.apple.com" && url.pathComponents.count == 3 && tabPaths.contains(url.lastPathComponent)
+        return (isTab ? keptDirectory : cacheDirectory).appendingPathComponent(String(hash, radix: 36) + ".json")
     }
 
     /// Whatever is cached, however old — shown at once while a fresh copy
@@ -204,31 +291,94 @@ enum StoreClient {
         Date.now.timeIntervalSince(page.fetchedAt) < freshFor
     }
 
+    /// When a page last couldn't be read, so the half-hourly check and every visit don't ask again at once.
+    private static let failedAt = OSAllocatedUnfairLock<[URL: Date]>(initialState: [:])
+    private static let retryAfter: TimeInterval = 15 * 60
+
     /// Fetches and reads a page. The download, the JSON and the parsing all
     /// happen off the main thread; only the small result comes back.
-    static func load(_ url: URL, force: Bool = false) async throws -> StorePage {
-        if !force, let page = cached(url), isFresh(page) { return page }
-        let page = try await Task.detached(priority: .userInitiated) {
-            try await fetch(url)
-        }.value
+    /// `quietly`: nobody asked for it, so not in Low Data Mode. Throws when nothing better than the copy already kept came.
+    @discardableResult
+    static func load(_ url: URL, force: Bool = false, quietly: Bool = false) async throws -> StorePage {
+        let last = cached(url)
+        if !force, let last {
+            if isFresh(last) { return last }
+            if let failed = failedAt.withLock({ $0[url] }), Date.now.timeIntervalSince(failed) < retryAfter { return last }
+        }
+        do {
+            let page = try await Task.detached(priority: quietly ? .utility : .userInitiated) {
+                try await obtain(url, last: last, quietly: quietly)
+            }.value
+            failedAt.withLock { $0[url] = nil }
+            store(page, for: url)
+            if page.shelves != last?.shelves {
+                await MainActor.run { NotificationCenter.default.post(name: pageChanged, object: url.absoluteString) }
+            }
+            return page
+        } catch {
+            if !(error is CancellationError) { failedAt.withLock { $0[url] = .now } }
+            throw error
+        }
+    }
+
+    static func store(_ page: StorePage, for url: URL) {
         memory.setObject(Box(page), forKey: url.absoluteString as NSString)
         if let data = try? JSONEncoder().encode(page) {
             try? data.write(to: cacheFile(for: url), options: .atomic)
         }
-        return page
     }
 
-    private static func fetch(_ url: URL) async throws -> StorePage {
+    /// For tests: as after a new launch, or with nothing kept at all.
+    static func forget(_ url: URL, onDisk: Bool) {
+        memory.removeObject(forKey: url.absoluteString as NSString)
+        failedAt.withLock { $0[url] = nil }
+        if onDisk { try? FileManager.default.removeItem(at: cacheFile(for: url)) }
+    }
+
+    /// Apple's web page when it is sound, else the same sections from the catalogue. Throws when neither will do: the last
+    /// good copy then stays.
+    private static func obtain(_ url: URL, last: StorePage?, quietly: Bool) async throws -> StorePage {
+        if url.host == StoreCatalog.host {
+            guard let page = await StoreCatalog.page(for: url, get: catalogue) else { throw Failure.noData }
+            return page
+        }
+        var problem: String, doubtful: StorePage?
+        do {
+            let page = try await fetch(url, quietly: quietly)
+            switch StoreJudge.judge(page, last: last) {
+            case .good:
+                await StoreWatch.record(url, .read(page))
+                return page
+            case .suspicious(let reason):
+                problem = reason
+                doubtful = page.shelves.isEmpty ? nil : page
+            }
+        } catch let failure as Failure {
+            problem = failure == .unreadable ? "its layout changed" : "Apple sent no page"
+        }
+        // Anything else thrown above is the connection: the catalogue couldn't be reached either.
+        try Task.checkCancellation()
+        if let page = await StoreCatalog.page(for: url, get: catalogue), StoreJudge.judge(page, last: last) == .good {
+            await StoreWatch.record(url, .second(page, problem: problem))
+            return page
+        }
+        await StoreWatch.record(url, .kept(problem: problem))
+        if last == nil, let doubtful { return doubtful }
+        throw Failure.unreadable
+    }
+
+    private static func fetch(_ url: URL, quietly: Bool) async throws -> StorePage {
         var request = URLRequest(url: url)
         request.timeoutInterval = 25
+        request.allowsConstrainedNetworkAccess = !quietly
         // The site sends the same page to any browser; this is Safari's.
         request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
                          forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await download(request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw Failure.noData
         }
-        guard let json = extractJSON(from: data) else { throw Failure.noData }
+        guard let json = extractJSON(from: data) else { throw Failure.unreadable }
         guard let object = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
               let first = (object["data"] as? [[String: Any]])?.first,
               let pageObject = first["data"] as? [String: Any] else { throw Failure.unreadable }
@@ -236,10 +386,9 @@ enum StoreClient {
     }
 
     /// The JSON the site writes into the page for itself.
-    static func extractJSON(from html: Data) -> Data? {
-        let opener = Data(#"id="serialized-server-data">"#.utf8)
+    static func extractJSON(from html: Data, rules: StoreRules = .current) -> Data? {
         let closer = Data("</script>".utf8)
-        guard let start = html.range(of: opener)?.upperBound,
+        guard let start = rules.openers.lazy.compactMap({ html.range(of: Data($0.utf8))?.upperBound }).first,
               let end = html.range(of: closer, in: start..<html.endIndex)?.lowerBound
         else { return nil }
         return html.subdata(in: start..<end)
@@ -247,7 +396,7 @@ enum StoreClient {
 
     // MARK: Parsing
 
-    static func parse(_ page: [String: Any]) -> StorePage {
+    static func parse(_ page: [String: Any], rules: StoreRules = .current) -> StorePage {
         var raw = page["shelves"] as? [[String: Any]] ?? []
         // Under test only: a copy of one of Apple's shelves under a type name
         // no version knows, to photograph how an unfamiliar shelf is drawn.
@@ -258,19 +407,31 @@ enum StoreClient {
             sample["id"] = "unknown-shelf-test"
             raw.insert(sample, at: min(1, raw.count))
         }
-        let shelves = raw.compactMap(parseShelf)
-        return StorePage(title: page["title"] as? String, shelves: shelves, fetchedAt: .now)
+        var reading = StoreReading()
+        let shelves = raw.compactMap { parseShelf($0, rules, &reading) }
+        return StorePage(title: nonEmpty(page["title"]), shelves: steady(shelves), fetchedAt: .now, source: .web, reading: reading)
     }
 
-    private static func parseShelf(_ s: [String: Any]) -> StoreShelf? {
+    private static func parseShelf(_ s: [String: Any], _ rules: StoreRules, _ reading: inout StoreReading) -> StoreShelf? {
         let type = s["contentType"] as? String ?? ""
+        let style = rules.shelves[type]
+        if style == StoreRules.omit { return nil }
         // A kind of shelf this version doesn't know is kept, not dropped:
         // Apple adds new ones from its servers without an app update, and it
         // is drawn in the nearest familiar style (see `StoreShelfView`) until
-        // PodSkipper learns it properly.
-        let kind = StoreShelf.Kind(rawValue: type) ?? .unknown
-        let items = (s["items"] as? [[String: Any]] ?? []).compactMap(parseItem)
-        guard !items.isEmpty else { return nil }
+        // `StoreRules` learns it.
+        let kind = style.flatMap(StoreShelf.Kind.init) ?? .unknown
+        func unfamiliar(_ name: String) { if !reading.unknown.contains(name) { reading.unknown.append(name) } }
+        if kind == .unknown { unfamiliar("section “\(type)”") }
+        let raw = s["items"] as? [[String: Any]] ?? []
+        let items = raw.compactMap { object -> StoreItem? in
+            let name = object["$kind"] as? String ?? ""
+            if !StoreRules.readableItems.contains(rules.items[name] ?? name) { unfamiliar("item “\(name)”") }
+            return parseItem(object, rules, isLinkList: kind == .externalLinkListInline)
+        }
+        reading.items += items.count
+        reading.dropped += raw.count - items.count
+        guard !items.isEmpty else { reading.emptyShelves.append(type); return nil }
         let seeAll = (s["seeAllAction"] as? [String: Any])?["pageUrl"] as? String
         return StoreShelf(id: s["id"] as? String ?? UUID().uuidString,
                           kind: kind,
@@ -278,15 +439,41 @@ enum StoreClient {
                           subtitle: nonEmpty(s["subtitle"]),
                           rowsPerColumn: max(1, s["rowsPerColumn"] as? Int ?? 1),
                           items: items,
-                          seeAll: seeAll)
+                          seeAll: seeAll,
+                          isVertical: s["isHorizontal"] as? Bool == false)
     }
 
-    private static func parseItem(_ o: [String: Any]) -> StoreItem? {
-        var item = readItem(o)
-        let click = (o["clickAction"] as? [String: Any]) ?? (o["segue"] as? [String: Any])
-        if item?.destination == nil, let kind = click?["$kind"] as? String, kind.contains("ExternalUrl"),
-           let url = webPage(click?["url"] as? String) {
-            item?.webAddress = url.absoluteString
+    /// Apple numbers sections, banners and tiles afresh each time it makes a page ("LegacyShelf#14912253"). A list that took
+    /// those numbers would replace every row, and lose its place, whenever the page is refreshed. These names come from what
+    /// each one is (Pass 96).
+    static func steady(_ shelves: [StoreShelf]) -> [StoreShelf] {
+        func unique(_ name: String, _ seen: inout [String: Int]) -> String {
+            let count = seen[name, default: 0]
+            seen[name] = count + 1
+            return count == 0 ? name : "\(name) (\(count + 1))"
+        }
+        var sections: [String: Int] = [:]
+        return shelves.map { shelf in
+            var shelf = shelf, items: [String: Int] = [:]
+            shelf.id = unique("\(shelf.kind.rawValue)|\(shelf.title ?? "")", &sections)
+            shelf.items = shelf.items.map { item in
+                var item = item
+                let numbered = item.id.contains("#") || item.id.isEmpty
+                item.id = unique(numbered ? [item.kind.rawValue, item.destination ?? item.webAddress ?? "", item.title].joined(separator: "|") : item.id, &items)
+                return item
+            }
+            return shelf
+        }
+    }
+
+    private static func parseItem(_ o: [String: Any], _ rules: StoreRules, isLinkList: Bool) -> StoreItem? {
+        var item = readItem(o, rules)
+        let click = (o["clickAction"] as? [String: Any]) ?? (o["segue"] as? [String: Any]) ?? (o["action"] as? [String: Any])
+        if item?.destination == nil, let kind = click?["$kind"] as? String, kind.contains("ExternalUrl") {
+            let address = click?["url"] as? String
+            // A channel's own website, listed on its page, may be anywhere; other links only on Apple's site.
+            let url = isLinkList ? address.flatMap(URL.init).flatMap { $0.scheme == "https" && $0.host != nil ? $0 : nil } : webPage(address)
+            item?.webAddress = url?.absoluteString
         }
         return item
     }
@@ -298,11 +485,23 @@ enum StoreClient {
         return url
     }
 
-    private static func readItem(_ o: [String: Any]) -> StoreItem? {
-        let kindName = o["$kind"] as? String ?? ""
+    /// Where a tap leads. Apple's page gives the language collections' tiles New's address; their real page is in the
+    /// action's own numbers, and Apple's site knows it as `/multiplex/<number>` (Pass 96).
+    private static func pageAddress(_ click: [String: Any]?) -> String? {
+        if let to = click?["destination"] as? [String: Any], to["$kind"] as? String == "MultiplexPageIntent",
+           let id = to["pageId"] as? String, !id.isEmpty, id.allSatisfy(\.isNumber) {
+            let country = (to["storefront"] as? String).flatMap { isCountry($0) ? $0 : nil } ?? storefront
+            return "https://podcasts.apple.com/\(country)/multiplex/\(id)"
+        }
+        return click?["pageUrl"] as? String
+    }
+
+    private static func readItem(_ o: [String: Any], _ rules: StoreRules) -> StoreItem? {
+        let sent = o["$kind"] as? String ?? ""
+        let kindName = rules.items[sent] ?? sent
         let id = (o["id"] as? String) ?? (o["adamId"] as? String) ?? UUID().uuidString
         let click = (o["clickAction"] as? [String: Any]) ?? (o["segue"] as? [String: Any])
-        let destination = click?["pageUrl"] as? String
+        let destination = pageAddress(click)
 
         switch kindName {
         case "Showcase":
@@ -416,6 +615,23 @@ enum StoreClient {
             item.summary = o["text"] as? String
             return item
 
+        case "ChannelHeader":
+            var item = StoreItem(id: id, kind: .channelHeader)
+            item.title = o["title"] as? String ?? ""
+            item.subtitles = [nonEmpty(o["subtitle"])].compactMap { $0 }
+            item.summary = nonEmpty(o["description"])
+            item.adamID = o["adamId"] as? String
+            let logo = o["primaryArtwork"] as? [String: Any]
+            item.artwork = artwork(logo?["artwork"]) ?? artwork(o["primaryArtwork"]) ?? artwork(o["artwork"])
+            if let colour = nonEmpty(o["backgroundColor"]) { item.artwork?.background = colour }
+            return item.title.isEmpty ? nil : item
+
+        case "Label":
+            let action = o["action"] as? [String: Any]
+            var item = StoreItem(id: id, kind: .label)
+            item.title = nonEmpty(o["text"]) ?? nonEmpty(action?["title"]) ?? ""
+            return item.title.isEmpty ? nil : item
+
         default:
             return parseUnfamiliar(o, id: id, destination: destination)
         }
@@ -474,5 +690,35 @@ enum StoreClient {
     static func isShowPage(_ address: String?) -> Bool {
         guard let address else { return false }
         return address.contains("/podcast/")
+    }
+}
+
+// MARK: - Pages lately opened
+
+/// The categories and collections opened in the last two weeks, so those stay current too (Pass 96). Kept on this device.
+enum StoreVisits {
+    private static let key = "store.visits"
+    static let keep = 8, refreshAtMost = 4
+    static let fresh: TimeInterval = 12 * 3600, forgetAfter: TimeInterval = 14 * 24 * 3600
+    private static let kinds: Set<String> = ["genre", "grouping", "charts", "multi-room", "multiplex", "channel"]
+
+    static func note(_ url: URL, defaults: UserDefaults = .standard, now: Date = .now) {
+        let parts = url.pathComponents
+        guard url.host == "podcasts.apple.com", parts.count > 2, kinds.contains(parts[2]) else { return }
+        var visits = all(defaults, now: now)
+        visits[url.absoluteString] = now
+        for extra in visits.sorted(by: { $0.value > $1.value }).dropFirst(keep) { visits[extra.key] = nil }
+        defaults.set(visits, forKey: key)
+    }
+
+    private static func all(_ defaults: UserDefaults, now: Date) -> [String: Date] {
+        (defaults.dictionary(forKey: key) as? [String: Date] ?? [:]).filter { now.timeIntervalSince($0.value) < forgetAfter }
+    }
+
+    /// The most recently opened ones whose copy is half a day old.
+    static func due(defaults: UserDefaults = .standard, now: Date = .now, cached: (URL) -> Date?) -> [URL] {
+        all(defaults, now: now).sorted { $0.value > $1.value }.compactMap { URL(string: $0.key) }
+            .filter { cached($0).map { now.timeIntervalSince($0) > fresh } ?? true }
+            .prefix(refreshAtMost).map { $0 }
     }
 }

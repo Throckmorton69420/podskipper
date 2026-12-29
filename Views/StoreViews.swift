@@ -94,7 +94,11 @@ struct StorePageView: View {
         .navigationTitle(page?.title ?? fallbackTitle ?? "")
         .navigationBarTitleDisplayMode(.large)
         .navigationDestination(item: $link) { StoreDestination(link: $0) }
-        .task(id: address) { await load(force: false) }
+        .task(id: address) {
+            if let url = URL(string: address) { StoreVisits.note(url) }
+            await load(force: false)
+        }
+        .keepsCurrent(address, page: $page)
         .refreshable {
             await load(force: true)
             Feel.selection.play()
@@ -137,6 +141,27 @@ struct StoreSeeAllView: View {
     }
 }
 
+/// Takes a page's new content while it is on screen, when `StoreClient` has refreshed it (Pass 96). Rows keep their place:
+/// sections and items have steady names, and nothing changes when the content is the same.
+private struct StorePageUpdates: ViewModifier {
+    let address: String?
+    @Binding var page: StorePage?
+
+    func body(content: Content) -> some View {
+        content.onReceive(NotificationCenter.default.publisher(for: StoreClient.pageChanged)) { note in
+            guard let address, note.object as? String == address, let url = URL(string: address),
+                  let new = StoreClient.cached(url), new.shelves != page?.shelves else { return }
+            page = new
+        }
+    }
+}
+
+extension View {
+    func keepsCurrent(_ address: String?, page: Binding<StorePage?>) -> some View {
+        modifier(StorePageUpdates(address: address, page: page))
+    }
+}
+
 // MARK: - Shelves, as rows of a List
 
 /// Every shelf of a page, each as one or more list rows.
@@ -163,7 +188,36 @@ struct StoreShelfView: View {
     /// A page of its own in the app, or in the browser when Apple's page is only there.
     private func go(_ item: StoreItem) {
         if let link = StoreLink.to(item) { open(link) }
-        else if let web = StoreClient.webPage(item.webAddress) { openURL(web) }
+        // Checked when the page was read (`StoreClient.parseItem`).
+        else if let web = item.webAddress.flatMap(URL.init) { openURL(web) }
+    }
+
+    private func rowTapped(_ item: StoreItem) {
+        if item.kind == .episode { open(.episode(item)) } else { go(item) }
+    }
+
+    /// Every item as a row of the page's own list, first to last.
+    private var rows: some View {
+        ForEach(shelf.items) { item in
+            Button { rowTapped(item) } label: {
+                if item.kind == .episode { StoreEpisodeRow(item: item) } else { StoreListRow(item: item) }
+            }
+            .buttonStyle(.plain)
+            .contentRow(top: 10, bottom: 10)
+        }
+    }
+
+    /// Covers, round for channels, scrolling sideways.
+    private var covers: some View {
+        StoreGridShelf(items: shelf.items, rows: max(1, shelf.rowsPerColumn), width: metrics.coverWidth, spacing: 14) { item in
+            CoverLockup(item: item, round: item.kind == .channel)
+        } onTap: { go($0) }
+    }
+
+    private var episodeColumns: some View {
+        StoreGridShelf(items: shelf.items, rows: max(1, min(3, shelf.rowsPerColumn)), width: metrics.columnWidth, spacing: 16, divided: true) { item in
+            StoreEpisodeRow(item: item)
+        } onTap: { open(.episode($0)) }
     }
 
     private var metrics: StoreMetrics { StoreMetrics(listWidth: listWidth) }
@@ -206,6 +260,7 @@ struct StoreShelfView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("StoreSection")
         .plainRow(top: Metrics.sectionTop, bottom: 8)
     }
 
@@ -221,11 +276,41 @@ struct StoreShelfView: View {
                            width: metrics.coverWidth, spacing: 14) { item in
                 CoverLockup(item: item, round: shelf.kind == .channelOrdinal)
             } onTap: { go($0) }
-        case .episodeChartLockup:
-            StoreGridShelf(items: shelf.items, rows: max(1, shelf.rowsPerColumn),
-                           width: metrics.columnWidth, spacing: 16, divided: true) { item in
-                StoreEpisodeRow(item: item)
-            } onTap: { open(.episode($0)) }
+        case .verticalLargeLockup:
+            StoreCoverGrid(items: shelf.items) { go($0) }
+        case .rankedList:
+            rows
+        case .episodeChartLockup, .episodeWithArtwork:
+            if shelf.isVertical { rows } else { episodeColumns }
+        case .channel:
+            if shelf.isVertical { rows } else { covers }
+        case .channelHeader:
+            if let item = shelf.items.first { ChannelHeaderView(item: item).plainRow(top: 4, bottom: 12) }
+        case .externalLinkListInline:
+            ForEach(shelf.items) { item in
+                Button { go(item) } label: {
+                    Label(item.title, systemImage: "safari")
+                        .foregroundStyle(Theme.accentHot)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens in the browser")
+                .plainRow(top: 2, bottom: 2)
+            }
+        case .label:
+            ForEach(shelf.items) { item in
+                Group {
+                    if item.webAddress != nil {
+                        Button(item.title) { go(item) }.buttonStyle(.plain).foregroundStyle(Theme.accentHot)
+                            .frame(minHeight: 44, alignment: .leading)
+                    } else {
+                        Text(item.title).foregroundStyle(.quiet)
+                    }
+                }
+                .font(.footnote)
+                .plainRow(top: 8, bottom: 8)
+            }
         case .episodeHero:
             StoreCarousel(items: shelf.items, width: metrics.cardWidth, spacing: 12) { item in
                 EpisodeHeroCard(item: item)
@@ -273,15 +358,9 @@ struct StoreShelfView: View {
             // out: shows as covers, episodes as episode rows, anything else
             // as a list.
             if shelf.items.allSatisfy({ $0.kind == .show || $0.kind == .channel }) {
-                StoreGridShelf(items: shelf.items, rows: max(1, shelf.rowsPerColumn),
-                               width: metrics.coverWidth, spacing: 14) { item in
-                    CoverLockup(item: item, round: item.kind == .channel)
-                } onTap: { go($0) }
+                if shelf.isVertical { StoreCoverGrid(items: shelf.items) { go($0) } } else { covers }
             } else if shelf.items.allSatisfy({ $0.kind == .episode }) {
-                StoreGridShelf(items: shelf.items, rows: max(1, min(3, shelf.rowsPerColumn)),
-                               width: metrics.columnWidth, spacing: 16, divided: true) { item in
-                    StoreEpisodeRow(item: item)
-                } onTap: { open(.episode($0)) }
+                if shelf.isVertical { rows } else { episodeColumns }
             } else {
                 ForEach(shelf.items.prefix(8)) { item in
                     Button {
@@ -436,6 +515,8 @@ struct StoreImage: View {
     let width: CGFloat
     let height: CGFloat
     var corner: CGFloat = 8
+    /// A logo with see-through parts, on whatever is behind it: not cropped, and with nothing painted under it.
+    var isLogo = false
 
     @State private var image: UIImage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -443,17 +524,17 @@ struct StoreImage: View {
     private var address: String? {
         guard let artwork else { return nil }
         let scale = ImageCache.screenScale
-        return artwork.url(width: Int(width * scale), height: Int(height * scale))
+        return artwork.url(width: Int(width * scale), height: Int(height * scale), format: isLogo ? "png" : "jpg")
     }
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(artwork?.background.map { Color(hex: $0) } ?? Theme.surface)
+                .fill(isLogo ? .clear : artwork?.background.map { Color(hex: $0) } ?? Theme.surface)
             if let image {
                 Image(uiImage: image)
                     .resizable()
-                    .aspectRatio(contentMode: .fill)
+                    .aspectRatio(contentMode: isLogo ? .fit : .fill)
                     .frame(width: width, height: height)
                     .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                     // Clipping hides the picture's overhang but leaves it taking taps, over whatever is beside it (Pass 93).
@@ -464,7 +545,7 @@ struct StoreImage: View {
         .frame(width: width, height: height)
         .overlay(
             RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
+                .strokeBorder(Color.white.opacity(isLogo ? 0 : 0.08), lineWidth: 0.5)
         )
         .task(id: address) {
             guard let address else { return }
@@ -528,10 +609,12 @@ struct ShowcaseCard: View {
 struct CoverLockup: View {
     let item: StoreItem
     var round = false
+    /// A size of its own, in a grid; otherwise a shelf's.
+    var side: CGFloat?
     @Environment(\.storeListWidth) private var listWidth
 
     var body: some View {
-        let side = StoreMetrics(listWidth: listWidth).coverWidth
+        let side = self.side ?? StoreMetrics(listWidth: listWidth).coverWidth
         VStack(alignment: .leading, spacing: 3) {
             StoreImage(artwork: item.artwork, width: side, height: side, corner: round ? side / 2 : 8)
                 .padding(.bottom, 5)
@@ -900,6 +983,81 @@ struct StoreListRow: View {
 
 private extension Array where Element == String {
     func appending(contentsOf other: [String]) -> [String] { self + other }
+}
+
+/// A "See All" page of shows: covers in columns, as many as fit, two on a phone (Apple's `verticalLargeLockup`).
+struct StoreCoverGrid: View {
+    let items: [StoreItem]
+    var onTap: (StoreItem) -> Void
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.storeListWidth) private var listWidth
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let spacing: CGFloat = 16
+        let gutter = sizeClass == .regular ? Metrics.gutterWide : Metrics.gutter
+        let width = max(1, StoreMetrics(listWidth: listWidth).pageWidth - gutter * 2)
+        let columns = typeSize.isAccessibilitySize ? max(1, Int(width / 300)) : max(2, Int((width + spacing) / (180 + spacing)))
+        let side = (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
+        let rows = stride(from: 0, to: items.count, by: columns).map { Array(items[$0..<min($0 + columns, items.count)]) }
+        ForEach(rows, id: \.first?.id) { row in
+            HStack(alignment: .top, spacing: spacing) {
+                ForEach(row) { item in
+                    Button { onTap(item) } label: {
+                        CoverLockup(item: item, round: item.kind == .channel, side: side)
+                            .frame(width: side, alignment: .topLeading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("CoverGridItem")
+                }
+                if row.count < columns { Spacer(minLength: 0) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: gutter, bottom: 20, trailing: gutter))
+            .listRowSeparator(.hidden)
+        }
+    }
+}
+
+/// The top of a channel's page: its logo on its own colour, how many shows it has, and what it says about itself. Its name
+/// is the page's title.
+struct ChannelHeaderView: View {
+    let item: StoreItem
+    @State private var expanded = false
+    @Environment(\.storeListWidth) private var listWidth
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let logo = item.artwork {
+                // Apple's logos are up to four times as wide as high; a square one is the channel's picture.
+                let height: CGFloat = logo.aspect > 1.5 ? 72 : 104
+                StoreImage(artwork: logo, width: min(StoreMetrics(listWidth: listWidth).pageWidth * 0.7, height * logo.aspect),
+                           height: height, corner: 0, isLogo: true)
+                    .frame(maxWidth: .infinity, minHeight: 136)
+                    .background(logo.background.map { Color(hex: $0) } ?? Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            ForEach(item.subtitles, id: \.self) { line in
+                Text(line).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+            }
+            .accessibilityIdentifier("channel.header")
+            if let about = item.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !about.isEmpty {
+                Button { expanded.toggle() } label: {
+                    Text(about)
+                        .font(.subheadline)
+                        .foregroundStyle(.quiet)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(expanded ? nil : 3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(expanded ? "Shows less" : "Shows all of it")
+            }
+        }
+    }
 }
 
 /// The Search tab before anything is typed: Apple's category tiles, two to a

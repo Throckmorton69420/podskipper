@@ -7600,6 +7600,86 @@ final class ScreenshotTests: XCTestCase {
         app.activate()
     }
 
+    /// Pass 96: Apple's sections on Home, and the pages behind "See All", a category, a collection by language and a channel.
+    func testPass96ApplePages() throws {
+        app.launch()
+        dismissOnboarding()
+        settle(timeout: 3)
+        let sections = app.buttons.matching(identifier: "StoreSection")
+        func section(_ title: String) -> XCUIElement { sections.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch }
+
+        /// Up the page until the element is clear of the bars. Its frame, not `isHittable`, which fails the test while a row is half drawn.
+        func bring(_ element: XCUIElement, tries: Int = 16) {
+            for _ in 0..<tries {
+                if element.exists, element.frame.maxY < app.mainWindow.frame.maxY - 200, element.frame.minY > 100 { return }
+                scrollPageUp(); settle(timeout: 0.5)
+            }
+        }
+
+        _ = tapTab("Home"); settle(timeout: 3)
+        let popular = section("Popular Shows")
+        bring(popular)
+        XCTAssertTrue(popular.exists, "Home has none of Apple's sections.")
+        capture("p96-home-popular")
+        for _ in 0..<3 { scrollPageUp(); settle(timeout: 0.5) }
+        capture("p96-home-end")
+        XCTAssertTrue(section("Essential Listens").exists || section("New Shows").exists, "Home stops after Popular Shows.")
+
+        expandTabBar(for: "Search")
+        _ = tapTab("Search"); settle(timeout: 2)
+        let tiles = app.buttons.matching(identifier: "CategoryTile")
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 15), "Apple's Search page didn't load.")
+        func openTile(_ name: String) -> Bool {
+            let tile = tiles.matching(NSPredicate(format: "label == %@", name)).firstMatch
+            app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); settle(timeout: 1)
+            bring(tile)
+            guard tile.exists else { return false }
+            tile.tap()
+            return true
+        }
+        XCTAssertTrue(openTile("Comedy"), "No Comedy tile.")
+        XCTAssertTrue(sections.firstMatch.waitForExistence(timeout: 20), "Comedy didn't load.")
+        capture("p96-category")
+        // The chart's own whole list, not the first few again.
+        let chart = section("Top Shows")
+        bring(chart)
+        XCTAssertTrue(chart.exists, "Comedy has no Top Shows.")
+        chart.tap(); settle(timeout: 5); capture("p96-charts")
+        let whole = section("Top Shows:")
+        XCTAssertTrue(whole.waitForExistence(timeout: 15), "The comedy charts didn't load.")
+        whole.tap(); settle(timeout: 5); capture("p96-chart")
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        settle(timeout: 2); capture("p96-chart-further")
+        back(); settle(timeout: 2)
+        back(); settle(timeout: 2)
+        back(); settle(timeout: 2)
+
+        XCTAssertTrue(openTile("Podcasts in Spanish"), "No Podcasts in Spanish tile.")
+        XCTAssertTrue(sections.firstMatch.waitForExistence(timeout: 20), "Podcasts in Spanish didn't load.")
+        settle(timeout: 2); capture("p96-spanish")
+        XCTAssertFalse(app.navigationBars["New"].exists, "Podcasts in Spanish opened New.")
+        // A collection's "See All": covers in columns.
+        section("Popular Shows").tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "CoverGridItem").firstMatch.waitForExistence(timeout: 20), "See All isn't a grid of covers.")
+        capture("p96-see-all")
+        back(); settle(timeout: 2)
+        back(); settle(timeout: 2)
+
+        XCTAssertTrue(openTile("Top Charts"), "No Top Charts tile.")
+        let channels = section("Top Subscriber Channels")
+        XCTAssertTrue(sections.firstMatch.waitForExistence(timeout: 20), "Top Charts didn't load.")
+        bring(channels)
+        XCTAssertTrue(channels.exists, "Top Charts has no Top Channels.")
+        capture("p96-charts-channels")
+        channels.tap(); settle(timeout: 5); capture("p96-channels")
+        let first = app.cells.buttons.firstMatch
+        if first.exists { first.tap(); settle(timeout: 6) }
+        XCTAssertTrue(app.descendants(matching: .any)["channel.header"].firstMatch.waitForExistence(timeout: 15), "The channel's page has no header.")
+        capture("p96-channel")
+        for _ in 0..<8 { scrollPageUp(); settle(timeout: 0.3) }
+        capture("p96-channel-end")
+    }
+
     func testPass58Home() throws {
         app.launch()
         dismissOnboarding()

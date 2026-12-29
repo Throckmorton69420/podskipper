@@ -38,9 +38,16 @@ enum AppleCatalog {
     // MARK: Episodes
 
     /// Every episode Apple lists for a show, newest first. Empty on failure.
+    /// Pass 96: from his own country's catalogue; the US one when the show isn't in it.
     static func episodes(showID: Int, maxPages: Int = 12) async -> [Item] {
+        let country = StoreClient.storefront
+        let own = await episodes(showID: showID, maxPages: maxPages, country: country)
+        return own.isEmpty && country != "us" ? await episodes(showID: showID, maxPages: maxPages, country: "us") : own
+    }
+
+    private static func episodes(showID: Int, maxPages: Int, country: String) async -> [Item] {
         var out: [Item] = []
-        var path: String? = "/v1/catalog/us/podcasts/\(showID)/episodes?limit=300"
+        var path: String? = "/v1/catalog/\(country)/podcasts/\(showID)/episodes?limit=300"
         var pages = 0
         while let next = path, pages < maxPages {
             pages += 1

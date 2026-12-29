@@ -130,8 +130,10 @@ struct DiscoverView: View {
     @State private var appleLoading = true
     @State private var storeLink: StoreLink?
 
+    private var appleAddress: URL? { StoreClient.url(forPath: mode == .new ? "new" : "search") }
+
     private func loadApplePage(force: Bool) async {
-        guard let url = StoreClient.url(forPath: mode == .new ? "new" : "search") else {
+        guard let url = appleAddress else {
             appleLoading = false; return
         }
         if applePage == nil { applePage = StoreClient.cached(url) }
@@ -314,6 +316,7 @@ struct DiscoverView: View {
         .measuresListWidth()
         .amoledScreen()
         .task { if mode == .search { await loadApplePage(force: false) } }
+        .keepsCurrent(appleAddress?.absoluteString, page: $applePage)
         .background {
             if active {
                 LiveQuery(FetchDescriptor<Podcast>()) { followed = $0 }

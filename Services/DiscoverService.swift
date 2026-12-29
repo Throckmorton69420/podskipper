@@ -52,7 +52,7 @@ enum DiscoverService {
 
     /// Apple's top-podcast chart. `genre` of nil returns the overall chart.
     static func topShows(genre: Int? = nil, limit: Int = 50,
-                         country: String = "us", request: Request = liveRequest) async throws -> [PodcastSearchResult] {
+                         country: String = StoreClient.storefront, request: Request = liveRequest) async throws -> [PodcastSearchResult] {
         var path = "https://itunes.apple.com/\(country)/rss/toppodcasts/limit=\(limit)"
         if let genre { path += "/genre=\(genre)" }
         path += "/json"
@@ -147,7 +147,7 @@ enum DiscoverService {
     }
 
     /// Apple's current top episodes, from the public marketing feed.
-    static func topEpisodes(limit: Int = 25, country: String = "us", request: Request = liveRequest) async throws -> [ChartEpisode] {
+    static func topEpisodes(limit: Int = 25, country: String = StoreClient.storefront, request: Request = liveRequest) async throws -> [ChartEpisode] {
         guard let url = URL(string: "https://rss.marketingtools.apple.com/api/v2/\(country)/podcasts/top/\(limit)/podcast-episodes.json")
         else { throw DiscoverError.badRequest }
         let data = try await checkedData(from: url, request: request)

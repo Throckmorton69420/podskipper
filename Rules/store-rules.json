@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "shelves": {
+    "episodeSwoosh": "episodeChartLockup",
+    "labelWithoutTopSeparator": "label",
+    "upsellBanner": "omit",
+    "subscriptionLink": "omit"
+  },
+  "items": {},
+  "openers": [
+    "id=\"serialized-server-data\">"
+  ]
+}
