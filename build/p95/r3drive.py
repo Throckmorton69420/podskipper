@@ -7,7 +7,9 @@ Unattended and restartable; state build/p95/r3-state.json; milestones start "== 
   4 scoring  eval v9 → build/p95/diag-stu5.json
     python3 -I Tools/ReaderData/detach.py build/p95/r3drive.log ~/Developer/pk-ml/bin/python -u build/p95/r3drive.py"""
 base = open("/Users/shashankpandya/Developer/podskipper/build/p95/r2drive.py").read().split('if __name__ == "__main__":')[0]
-for a, b in [('INIT_NAME="t400.pt")', 'INIT_NAME="stu4.pt")'),
+# WEAK holds the gold episodes' older labels by line number, which re-joining changes (found in a rehearsal, 28 Dec): repaired text goes without them.
+for a, b in [("student-env.sh; unset ITEMS_CACHE;", "student-env.sh; unset ITEMS_CACHE WEAK;"),
+             ('INIT_NAME="t400.pt")', 'INIT_NAME="stu4.pt")'),
              ('stu/stu.py").read()', 'stu/stu.py").read().replace("items-2048-student.npz", "items-2048-gold5.npz")')]:
     assert base.count(a) == 1, a
     base = base.replace(a, b)

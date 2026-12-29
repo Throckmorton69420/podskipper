@@ -11,7 +11,7 @@ Short tracker that survives compaction. Detail: [HANDOFF](claude/HANDOFF.md) (§
 
 ## Pass 96, Parts A and B (28 Dec) — done here, waiting on the phone; round 2's second step runs by itself
 - **Part A:** code `f5fc1da` pushed, IPA run 52423359871. 961 unit tests, UI tours on both 27.3 simulators, device and Mac builds pass. HANDOFF §1z34; phone: PHONE-CHECKLIST items 0 and 4b.
-- **Part B:** round 2's rule said go, at the point only. stu4's trio fails G3b (Δ +0.34 [−0.48, +1.67]) and doesn't ship. `build/p95/r3drive.py` (PID 8133, state `build/p95/r3-state.json`) labels the rest, builds windows and trains stu5; GPU hours refresh 1 Jan 19:00 EST.
+- **Part B:** round 2's rule said go, at the point only. stu4's trio fails G3b (Δ +0.34 [−0.48, +1.67]) and doesn't ship. `build/p95/r3drive.py` (PID 57040, state `build/p95/r3-state.json`) labels the rest, builds windows and trains stu5; GPU hours refresh 1 Jan 19:00 EST.
   Its rule is in `build/p91/PLAN.md`. The Mac has to stay on power; the supervisor doesn't restart it, so after a reboot run the detach line in its header. `touch build/p91/hold-mac` keeps it off the Mac during tests; remove it afterwards.
 - **Next:** new diagnostics from the phone (Part 0). When `r3drive.log` says "== round 2, second step complete": judge stu5 by the rule.
 - **Check:** `tail -3 build/p95/r3drive.log`
