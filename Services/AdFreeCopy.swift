@@ -17,6 +17,10 @@ import Foundation
 // within 0.05 s of a full comparison. These are historical measurements;
 // the stricter current policy needs separate real-episode measurements.
 //
+// 29 Dec 2026 (Pass 98), 14 shows of his library: the clean copy alone gave exact cuts on 6, 0.4 to 0.8 MB each; with
+// other answers of the same address (`AdSlots.swift`) 12, 1.3 to 2.6 MB. Against whole files, 206 minutes of added
+// audio in 51 pairs: 97.7% found, nothing beyond it (`build/p98/slotcheck.py`; most of the rest is the same ad in both).
+//
 // Only the comparison is new here. What the ads are is not decided by it:
 // the cuts it finds are handed to the detector, which leaves them alone and
 // reads only the rest of the episode.
@@ -43,7 +47,7 @@ enum AdFreeCopy {
         var show = ""
         var episode = ""
         var host = ""
-        var source = ""          // "original", "simplecast", "spreaker", or "" when none
+        var source = ""          // "original", "simplecast", "swapped ads", "spreaker", or "" when none
         var requests = 0
         var bytes = 0
         var seconds = 0.0
@@ -299,59 +303,67 @@ enum AdFreeCopy {
         return ordered
     }
 
-    /// Match every sampled part in order before deriving any cuts. Increasing
-    /// offsets establish an interior insertion only when clean audio brackets
-    /// both ends. The beginning/end of a shorter program edit is indistinguishable
-    /// from a pre/post-roll by frames alone, so terminal differences stay unclassified.
-    ///
-    /// The host's own file for the episode (`sameEpisodeFile`) can't be another edit. When it is also as long as the feed
-    /// says (`statedDuration`), the ends are confirmed too.
-    static func probe(local: Frames, localBytes: Int, reference: URL, anonymous: Bool = false, sameEpisodeFile: Bool = false,
-                      statedDuration: Double = 0, session: URLSession, outcome: inout Outcome) async throws -> [InsertedSpan] {
-        try Task.checkCancellation()
-        outcome.policyVersion = comparisonPolicyVersion
-        outcome.terminalCandidates = nil
-        outcome.note = ""
-        guard localBytes >= 0, local.count > 1000, local.consistentSampleRate,
-              (0...1).contains(local.leadingMetadataFrames), local.offsets.count == local.hashes.count,
-              local.lengths.count == local.count, local.frameSeconds.isFinite, local.frameSeconds > 0,
-              zip(local.offsets, local.lengths).allSatisfy({ $0 >= 0 && $1 > 4 && $0 <= localBytes - $1 }),
-              zip(zip(local.offsets, local.lengths), local.offsets.dropFirst()).allSatisfy({ $0.0 + $0.1 == $1 })
-        else { throw ProbeError.notMP3 }
-        var requests = 0, fetched = 0
-        var target = reference
-        var expectedSize: Int?
-        var entity: String?
+    /// The download is one unbroken line of MP3 frames.
+    static func isWhole(_ local: Frames, bytes: Int) -> Bool {
+        bytes >= 0 && local.count > 1000 && local.consistentSampleRate
+            && (0...1).contains(local.leadingMetadataFrames) && local.offsets.count == local.hashes.count
+            && local.lengths.count == local.count && local.frameSeconds.isFinite && local.frameSeconds > 0
+            && zip(local.offsets, local.lengths).allSatisfy { $0 >= 0 && $1 > 4 && $0 <= bytes - $1 }
+            && zip(zip(local.offsets, local.lengths), local.offsets.dropFirst()).allSatisfy { $0.0 + $0.1 == $1 }
+    }
+
+    /// Small pieces of one file on a host. Every answer must be the piece asked for, of a file that hasn't changed since the first.
+    final class RangeSource: @unchecked Sendable {
+        private let session: URLSession
+        /// The name sent as the client; "" sends none, nil the system's own.
+        private let client: String?
+        private let lock = NSLock()
+        private var target: URL
+        private var size: Int?
+        private var entity: String?
+        private var asked = 0, received = 0
+        var requests: Int { lock.withLock { asked } }
+        var fetched: Int { lock.withLock { received } }
+
+        init(url: URL, client: String?, session: URLSession) {
+            (target, self.client, self.session) = (url, client, session)
+        }
+
+        /// The bytes `lower` through `upper`, and the whole file's size.
         func get(_ lower: Int, _ upper: Int) async throws -> (Data, Int) {
-            var request = URLRequest(url: target, timeoutInterval: 60)
+            var request = URLRequest(url: lock.withLock { target }, timeoutInterval: 60)
             request.setValue("bytes=\(lower)-\(upper)", forHTTPHeaderField: "Range")
             request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-            if anonymous { request.setValue("", forHTTPHeaderField: "User-Agent") }
+            if let client { request.setValue(client, forHTTPHeaderField: "User-Agent") }
             var lastError: Error = ProbeError.network
             for attempt in 0..<3 {
                 try Task.checkCancellation()
-                requests += 1
+                lock.withLock { asked += 1 }
                 do {
                     let (data, response) = try await session.data(for: request)
-                    fetched += data.count
+                    lock.withLock { received += data.count }
                     try Task.checkCancellation()
                     guard let http = response as? HTTPURLResponse, http.statusCode == 206,
                           http.value(forHTTPHeaderField: "Content-Encoding").map({ $0.lowercased() == "identity" }) ?? true,
                           let range = http.value(forHTTPHeaderField: "Content-Range"),
                           let match = range.firstMatch(of: try Regex(#"^bytes (\d+)-(\d+)/(\d+)$"#)),
-                          let start = match.output[1].substring.flatMap({ Int($0) }), let end = match.output[2].substring.flatMap({ Int($0) }), let size = match.output[3].substring.flatMap({ Int($0) }),
-                          start == lower, end == upper, size > end,
+                          let start = match.output[1].substring.flatMap({ Int($0) }),
+                          let end = match.output[2].substring.flatMap({ Int($0) }),
+                          let whole = match.output[3].substring.flatMap({ Int($0) }),
+                          start == lower, end == upper, whole > end,
                           data.count == upper - lower + 1 else { throw ProbeError.invalidRange }
-                    if let expectedSize, expectedSize != size { throw ProbeError.changedReference }
-                    expectedSize = size
                     // Not Last-Modified: Simplecast stamps the time each of its servers put the file together (29 Dec), and
-                    // audio that did change can't match in order below.
-                    if let value = http.value(forHTTPHeaderField: "ETag") {
-                        if let entity, entity != value { throw ProbeError.changedReference }
-                        entity = value
+                    // audio that did change can't match in order.
+                    let tag = http.value(forHTTPHeaderField: "ETag")
+                    let same = lock.withLock {
+                        guard size == nil || size == whole, tag == nil || entity == nil || tag == entity else { return false }
+                        size = whole
+                        entity = entity ?? tag
+                        if let final = response.url { target = final }
+                        return true
                     }
-                    if let final = response.url { target = final }
-                    return (data, size)
+                    guard same else { throw ProbeError.changedReference }
+                    return (data, whole)
                 } catch {
                     if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
                         throw CancellationError()
@@ -365,7 +377,53 @@ enum AdFreeCopy {
             }
             throw lastError
         }
-        defer { outcome.requests += requests; outcome.bytes += fetched }
+    }
+
+    /// Where the audio begins, from a file's first ten bytes.
+    static func audioStart(_ head: Data) throws -> Int {
+        let h = [UInt8](head)
+        guard h.count >= 10, h[0] == 0x49, h[1] == 0x44, h[2] == 0x33 else { return 0 }
+        guard h[6...9].allSatisfy({ $0 < 128 }) else { throw ProbeError.notMP3 }
+        let tag = 10 + (Int(h[6]) << 21 | Int(h[7]) << 14 | Int(h[8]) << 7 | Int(h[9]))
+        return h[3] == 4 && h[5] & 0x10 != 0 ? tag + 10 : tag // ID3v2.4 footer
+    }
+
+    /// Every run of three frames that the download holds once, and those it holds more than once (silence, a jingle).
+    /// The three hashes and lengths are verified after lookup; a collision cannot become alignment evidence.
+    struct FrameIndex: Sendable {
+        var runs: [UInt64: Int] = [:]
+        var repeated = Set<UInt64>()
+
+        init(_ local: Frames) throws {
+            runs.reserveCapacity(local.count)
+            for i in 0..<max(0, local.count - 2) {
+                if i & 1023 == 0 { try Task.checkCancellation() }
+                let key = Self.key(local, i)
+                if runs[key] != nil { repeated.insert(key) } else { runs[key] = i }
+            }
+            for key in repeated { runs[key] = nil }
+        }
+
+        static func key(_ f: Frames, _ i: Int) -> UInt64 { f.hashes[i] &* 31 &+ f.hashes[i + 1] &* 17 &+ f.hashes[i + 2] }
+    }
+
+    /// Match every sampled part in order before deriving any cuts. Increasing
+    /// offsets establish an interior insertion only when clean audio brackets
+    /// both ends. The beginning/end of a shorter program edit is indistinguishable
+    /// from a pre/post-roll by frames alone, so terminal differences stay unclassified.
+    ///
+    /// The host's own file for the episode (`sameEpisodeFile`) can't be another edit. When it is also as long as the feed
+    /// says (`statedDuration`), the ends are confirmed too.
+    static func probe(local: Frames, localBytes: Int, reference: URL, anonymous: Bool = false, sameEpisodeFile: Bool = false,
+                      statedDuration: Double = 0, session: URLSession, outcome: inout Outcome) async throws -> [InsertedSpan] {
+        try Task.checkCancellation()
+        outcome.policyVersion = comparisonPolicyVersion
+        outcome.terminalCandidates = nil
+        outcome.note = ""
+        guard isWhole(local, bytes: localBytes) else { throw ProbeError.notMP3 }
+        let source = RangeSource(url: reference, client: anonymous ? "" : nil, session: session)
+        defer { outcome.requests += source.requests; outcome.bytes += source.fetched }
+        func get(_ lower: Int, _ upper: Int) async throws -> (Data, Int) { try await source.get(lower, upper) }
 
         let (head, size) = try await get(0, 9)
         guard size > 0 else { throw ProbeError.noSize }
@@ -373,27 +431,11 @@ enum AdFreeCopy {
             outcome.note = "the reference is not shorter; no inserted cuts were confirmed"
             return []
         }
-        let h = [UInt8](head)
-        var refAudio = 0
-        if h[0] == 0x49 && h[1] == 0x44 && h[2] == 0x33 {
-            guard h[6...9].allSatisfy({ $0 < 128 }) else { throw ProbeError.notMP3 }
-            refAudio = 10 + (Int(h[6]) << 21 | Int(h[7]) << 14 | Int(h[8]) << 7 | Int(h[9]))
-            if h[3] == 4, h[5] & 0x10 != 0 { refAudio += 10 } // ID3v2.4 footer
-        }
+        var refAudio = try audioStart(head)
         let window = 6144
         guard refAudio >= 0, size - refAudio >= window * 2 else { throw ProbeError.insufficientMatch }
 
-        // Three payload hashes and the frame lengths are verified after lookup;
-        // a hash-combination collision cannot become alignment evidence.
-        var runs: [UInt64: Int] = [:]
-        var repeated = Set<UInt64>()
-        runs.reserveCapacity(local.count)
-        for i in 0..<(local.count - 2) {
-            if i & 1023 == 0 { try Task.checkCancellation() }
-            let key = local.hashes[i] &* 31 &+ local.hashes[i + 1] &* 17 &+ local.hashes[i + 2]
-            if runs[key] != nil { repeated.insert(key) } else { runs[key] = i }
-        }
-        for key in repeated { runs[key] = nil }
+        let index = try FrameIndex(local)
 
         // Hosts may rewrite the Xing/Info/VBRI counts for a stitched file.
         // That single metadata frame is not program audio or an advertisement.
@@ -417,11 +459,11 @@ enum AdFreeCopy {
                 var hits: [Hit] = []
                 for k in 0..<(f.count - 2) {
                     let key = f.hashes[k] &* 31 &+ f.hashes[k + 1] &* 17 &+ f.hashes[k + 2]
-                    if let i = runs[key], (0..<3).allSatisfy({ local.hashes[i + $0] == f.hashes[k + $0]
+                    if let i = index.runs[key], (0..<3).allSatisfy({ local.hashes[i + $0] == f.hashes[k + $0]
                         && local.lengths[i + $0] == f.lengths[k + $0] }) {
                         hits.append(Hit(delta: local.offsets[i] - (lower + f.offsets[k]), localFrame: i,
                                         refByte: lower + f.offsets[k]))
-                    } else if repeated.contains(key) { quiet.insert(lower) }
+                    } else if index.repeated.contains(key) { quiet.insert(lower) }
                 }
                 return hits
             }
@@ -590,9 +632,40 @@ enum AdFreeCopy {
         guard !Task.isCancelled else { outcome.note = "comparison cancelled"; return finished() }
         // Differences at the ends from the host's own file, kept if nothing later says more.
         var kept: Outcome?
-        var askedMirror = false
+        var askedMirror = false, askedFills = false
         var failures: [String] = []
         while true {
+            if candidates.isEmpty, !askedFills, let address = URL(string: enclosure) {
+                // No clean copy, or one that leaves the ends open: other answers of the same address (`AdSlots`).
+                askedFills = true
+                do {
+                    let found = try await otherFills(local: local, localBytes: data.count, index: FrameIndex(local), enclosure: address,
+                                                     session: session, outcome: &outcome)
+                    let all = joined(found.certain + (kept?.inserted ?? []))
+                    let duration = Double(local.count) * local.frameSeconds
+                    if !all.isEmpty, trustedInserted(all, policyVersion: originalPolicyVersion, duration: duration).count == all.count {
+                        let ends = joined(found.open + (kept?.terminalCandidates ?? [])).filter { end in
+                            !all.contains { min($0.end, end.end) > max($0.start, end.start) }
+                        }
+                        outcome.source = kept == nil ? "swapped ads" : "original, swapped ads"
+                        outcome.inserted = all
+                        outcome.policyVersion = originalPolicyVersion
+                        outcome.terminalCandidates = ends.isEmpty ? nil : ends
+                        outcome.note = ""
+                        return finished()
+                    }
+                    if kept == nil, !found.open.isEmpty {
+                        var open = outcome
+                        (open.source, open.inserted, open.terminalCandidates) = ("swapped ads", [], found.open)
+                        open.note = "only an end differs; kept for classification"
+                        kept = open
+                    }
+                } catch {
+                    if Task.isCancelled || error is CancellationError { outcome.note = "comparison cancelled"; return finished() }
+                    failures.append("other answers: \(error.localizedDescription)")
+                }
+                if let kept, !kept.inserted.isEmpty { break }
+            }
             if candidates.isEmpty, !askedMirror {
                 askedMirror = true
                 if let mirror = await mirror(enclosure: enclosure, showTitle: showTitle, episodeTitle: episodeTitle, session: session) {
@@ -614,8 +687,8 @@ enum AdFreeCopy {
                     continue
                 }
                 outcome.inserted = spans
-                if !spans.isEmpty { return finished() }
-                if kept == nil, outcome.terminalCandidates != nil { kept = outcome }
+                if !spans.isEmpty, outcome.terminalCandidates == nil { return finished() }
+                if outcome.terminalCandidates != nil, spans.count > kept?.inserted.count ?? -1 { kept = outcome }
             } catch {
                 outcome.inserted = []
                 outcome.terminalCandidates = nil
@@ -627,7 +700,7 @@ enum AdFreeCopy {
                 outcome.note = failures.joined(separator: " ")
             }
         }
-        if let kept, outcome.terminalCandidates == nil {
+        if let kept, kept.inserted.count > outcome.inserted.count || (outcome.inserted.isEmpty && outcome.terminalCandidates == nil) {
             let (requests, bytes) = (outcome.requests, outcome.bytes)
             outcome = kept
             outcome.requests = requests

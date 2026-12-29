@@ -106,6 +106,74 @@ final class AdFreeCopyTests: XCTestCase {
         XCTAssertTrue(list.allSatisfy(\.sameEpisodeFile))
     }
 
+    // MARK: No clean copy: two answers with other ads in them (`AdSlots`)
+
+    private let programme = Array(0..<2400)
+    private func ad(_ n: Int, _ frames: Int) -> [Int] { Array((n * 10_000)..<(n * 10_000 + frames)) }
+    /// A download with a break before, in the middle and after.
+    private var filled: [Int] { ad(1, 70) + programme[..<1100] + ad(2, 120) + programme[1100...] + ad(3, 80) }
+
+    private func fills(_ local: [Int], _ answers: [[Int]]) async throws -> (certain: [InsertedSpan], open: [InsertedSpan], requests: Int) {
+        let data = MP3ComparisonFixture.audio(local), frames = data.withUnsafeBytes { AdFreeCopy.frames(in: $0) }
+        var bodies: [String: Data] = [:]
+        for (client, answer) in zip(["", "Other"], answers) { bodies[client] = MP3ComparisonFixture.audio(answer) }
+        let server = MP3RangeServer(body: data, byClient: bodies)
+        defer { server.close() }
+        var outcome = AdFreeCopy.Outcome()
+        let found = try await AdFreeCopy.otherFills(local: frames, localBytes: data.count, index: .init(frames), enclosure: server.url,
+                                                    clients: Array(["", "Other"].prefix(answers.count)), session: server.session, outcome: &outcome)
+        return (found.certain, found.open, outcome.requests)
+    }
+
+    func testOtherAdsInTheSamePlacesGiveTheBreaksToTheFrame() async throws {
+        // The middle one is replaced at the same length, so nothing after it moves.
+        let other = ad(4, 150) + programme[..<1100] + ad(5, 120) + programme[1100...] + ad(6, 200)
+        let found = try await fills(filled, [other])
+        XCTAssertEqual(found.certain.count, 3)
+        XCTAssertTrue(found.open.isEmpty)
+        for (span, (first, last)) in zip(found.certain, [(0, 70), (1170, 1290), (2590, 2670)]) { assertSpan(span, first: first, last: last) }
+    }
+
+    func testTwoAnswersAddUpAndOnlyADifferentEndIsCertain() async throws {
+        // The first has the same middle ad and no closing one; the second has no middle ad and nothing at the ends.
+        let one = ad(4, 150) + programme[..<1100] + ad(2, 120) + programme[1100...], two = Array(programme)
+        let found = try await fills(filled, [one, two])
+        XCTAssertEqual(found.certain.count, 2)
+        assertSpan(found.certain[0], first: 0, last: 70)
+        assertSpan(found.certain[1], first: 1170, last: 1290)
+        XCTAssertEqual(found.open.count, 1)
+        assertSpan(try XCTUnwrap(found.open.first), first: 2590, last: 2670)
+    }
+
+    func testTheSameAnswerCostsAFewPiecesAndCutsNothing() async throws {
+        let found = try await fills(filled, [filled])
+        XCTAssertTrue(found.certain.isEmpty && found.open.isEmpty)
+        XCTAssertLessThan(found.requests, 20)
+    }
+
+    func testAnAdOnlyTheOtherAnswerHasIsNotACut() async throws {
+        let found = try await fills(programme, [Array(programme[..<1100]) + ad(5, 120) + programme[1100...]])
+        XCTAssertTrue(found.certain.isEmpty && found.open.isEmpty)
+    }
+
+    func testSilenceAroundASwappedBreakStaysWithTheProgramme() async throws {
+        let still = Array(repeating: 77_777, count: 100)
+        let local = Array(programme[..<1100]) + still + ad(2, 120) + still + programme[1100...]
+        let other = Array(programme[..<1100]) + still + ad(5, 60) + still + programme[1100...]
+        let found = try await fills(local, [other])
+        XCTAssertEqual(found.certain.count, 1)
+        assertSpan(try XCTUnwrap(found.certain.first), first: 1200, last: 1320)
+    }
+
+    func testAnotherEpisodeOrOrderGivesNothing() async throws {
+        for other in [ad(9, 2_400), Array(programme[1200...]) + programme[..<1200]] {
+            do {
+                let found = try await fills(filled, [other])
+                XCTFail("Not the same programme: \(found)")
+            } catch let error as AdFreeCopy.ProbeError { XCTAssertEqual(error, .insufficientMatch) }
+        }
+    }
+
     /// Mac only, asked for (`adfree` in `build/lab-tests.txt`): downloads kept on the SSD against their hosts, live.
     func testLiveOriginals() async throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -122,6 +190,32 @@ final class AdFreeCopyTests: XCTestCase {
                          "inserted": found.inserted.map { [$0.start, $0.end] }, "ends": (found.terminalCandidates ?? []).map { [$0.start, $0.end] }])
         }
         try JSONSerialization.data(withJSONObject: rows, options: .prettyPrinted).write(to: root.appending(path: "build/p98/live-out.json"))
+    }
+
+    /// Mac only, asked for: the piecewise search on whole files kept on the SSD, to compare with `build/p98/refill.py`'s full comparison.
+    func testSlotsOnKeptFiles() async throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let asked = (try? String(contentsOf: root.appending(path: "build/lab-tests.txt"), encoding: .utf8)) ?? ""
+        guard asked.contains("slots") else { throw XCTSkip("Lab check not asked for (build/lab-tests.txt)") }
+        let list = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "build/p98/slots.json"))) as? [[String: String]] ?? []
+        var rows: [[String: Any]] = []
+        for item in list {
+            let data = try Data(contentsOf: URL(filePath: item["a"] ?? ""), options: .alwaysMapped)
+            let local = data.withUnsafeBytes { AdFreeCopy.frames(in: $0) }
+            let server = MP3RangeServer(body: try Data(contentsOf: URL(filePath: item["b"] ?? ""), options: .alwaysMapped))
+            defer { server.close() }
+            var outcome = AdFreeCopy.Outcome()
+            var row: [String: Any] = ["id": item["id"] ?? ""]
+            do {
+                let found = try await AdFreeCopy.otherFills(local: local, localBytes: data.count, index: .init(local), enclosure: server.url,
+                                                            clients: [""], session: server.session, outcome: &outcome)
+                row["certain"] = found.certain.map { [$0.start, $0.end] }
+                row["open"] = found.open.map { [$0.start, $0.end] }
+            } catch { row["error"] = "\(error)" }
+            row["requests"] = outcome.requests
+            rows.append(row)
+        }
+        try JSONSerialization.data(withJSONObject: rows, options: .prettyPrinted).write(to: root.appending(path: "build/p98/slots-out.json"))
     }
 
     func testShortenedPrefixAndSuffixNeverBecomeConfidentCuts() async throws {
@@ -314,8 +408,10 @@ private final class MP3RangeServer: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
     var requestCount: Int { lock.lock(); defer { lock.unlock() }; return count }
-    init(body: Data, mode: Mode = .normal, onRequest: (() -> Void)? = nil) {
-        self.body = body; self.mode = mode; self.onRequest = onRequest
+    /// Other answers, by the client's name.
+    let byClient: [String: Data]
+    init(body: Data, mode: Mode = .normal, byClient: [String: Data] = [:], onRequest: (() -> Void)? = nil) {
+        self.body = body; self.mode = mode; self.byClient = byClient; self.onRequest = onRequest
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MP3RangeProtocol.self]
         session = URLSession(configuration: config)
@@ -328,6 +424,7 @@ private final class MP3RangeServer: @unchecked Sendable {
         if mode == .held { return nil }
         let bounds = request.value(forHTTPHeaderField: "Range")!.dropFirst(6).split(separator: "-").map { Int($0)! }
         let lower = bounds[0], upper = bounds[1]
+        let body = byClient[request.value(forHTTPHeaderField: "User-Agent") ?? "none"] ?? body
         var data = Data(body[lower...upper])
         var headers = ["Content-Range": "bytes \(lower)-\(upper)/\(body.count)", "ETag": "stable"]
         var status = 206
