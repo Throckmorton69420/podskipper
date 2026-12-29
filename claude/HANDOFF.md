@@ -43,7 +43,7 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - **The 40-show probe:** the shipped pair misses 8.3% [5.6, 12.0] of 171 min of exactly known added ads (S3b alone the same): mood pieces for a brand, trailers for other shows, and 3.3 of the 14.1 missed minutes without a word. Labels from added breaks are a go once stu5 is judged; design and test set fixed in `build/p91/PLAN.md` (29 Dec 09:00).
 - **Memory:** two 400M readers at once, or booted simulators beside one, fill the swap and stop both. `verify.sh` now shuts the simulators down; `build/p91/hold-mac` pauses the labelling.
 - **Exits in the background:** 11 for memory, none while listening (56 launches matched with the playback trace).
-- **Evidence:** 1,001 unit tests ran, 0 failures (10 skipped); `testPass50Transcript` and `testActivity` on both simulators; device and Mac builds pass. The IPA of `568e64c` is built (run 52522762645). Not seen on the phone.
+- **Evidence:** 1,001 unit tests ran, 0 failures (10 skipped); `testPass50Transcript` and `testActivity` on both simulators; device and Mac builds pass. The IPA of `568e64c` is built (run 52522762645). **IPA ✓** for this batch: run 52531908326 on `1b447b8`, an empty commit, since GitHub had no runner for `69fa9fd`; the app shows `1b447b8` as its build. Not seen on the phone.
 
 
 ## 1z35. Pass 97 (29 December 2026): the listening history comes back, and is kept in copies
