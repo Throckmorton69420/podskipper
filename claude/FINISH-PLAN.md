@@ -12,7 +12,7 @@ Where things stand today, honestly:
 
 | Phase | State |
 |---|---|
-| Pass 98, second and third batch (29 Dec) | **pushed (`9ef6710`, `568e64c`), not seen on the phone:** ads added on download found exactly, on 12 of 14 library shows, with or without a clean copy, a CPU budget that counts what was used on screen, slow saves named in the log. HANDOFF §1z36 |
+| Pass 98, second to fourth batch (29 Dec) | **pushed (`9ef6710`, `568e64c`, `69fa9fd`), not seen on the phone:** older downloads compared once more, less writing to storage, a freeze log that leaves out time away; ads added on download found exactly, on 12 of 14 library shows, with or without a clean copy, a CPU budget that counts what was used on screen, slow saves named in the log. HANDOFF §1z36 |
 | Pass 98 (29 Dec) | **pushed:** the history says how full it is, the ad reader is tried again, every checklist item tested here, all three Kaggle accounts and the Mac labelling (`10264b5`). [PASS98-PROMPT](PASS98-PROMPT.md), HANDOFF §1z36 |
 | Pass 97 (29 Dec) | **pushed, waiting on the phone:** the full listening history from a restore file, a History page that lists it, daily copies and a check at each launch (`a4abed7`). [PASS97-PROMPT](PASS97-PROMPT.md), HANDOFF §1z35 |
 | Pass 96 (asked 28 Dec) | **Part 0 pushed, waiting on the phone:** the library moved out of the folder other apps share, played marks repaired (`6d5cb1f`). **Part A pushed (`f5fc1da`), waiting on the phone:** Apple's pages, Home included, stay current and survive format changes by themselves. **Part B decided:** stu4's trio fails G3b and doesn't ship; round 2's second step (stu5) runs unattended. Brief [PASS96-PROMPT](PASS96-PROMPT.md), HANDOFF §1z34 |

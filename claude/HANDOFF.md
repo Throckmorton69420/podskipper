@@ -13,7 +13,7 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - **The 28 Dec 15:18Z crash:** SwiftData's automatic save failing in Core Data, between the last log line with a full library and the first with an empty one. It fits the library being replaced under the running app (§1z34); its own folder has closed that since Pass 96.
 - **Labels:** `r3drive.py` left accounts with under 1.9 h idle; it now gives them half-hour batches or one batch in halves. `mac_label.py`: the Mac's GPU, 2.6 s an episode; against Kaggle's labels over 120 episodes every span is the same and scores differ by at most 0.02 (`build/p97/parity.py`).
 - **Evidence:** 980 unit tests ran, 0 failures (8 skipped), no crash report. 19 interface tests, the whole checklist, on both 27.3 simulators: all pass, one after its own fault was fixed (it tapped a row's Play button under the mini player). Device and Mac builds pass. Not seen on the phone: a real reader failing and being tried again.
-- **IPA ✓** run 52489094393 (release `latest`, 29 Dec 04:47 EST), its reader files checked. The 0.51 s launch freeze on `50915a3` is `context.saveOrReport()` in `CloudSync.syncRecords`, saving the marks sync had just put back: once only, nothing to change.
+- **IPA ✓** run 52489094393 (release `latest`, 29 Dec 04:47 EST), its reader files checked. The 0.51 s launch freeze on `50915a3` (named with that IPA's own binary) is `context.saveOrReport()` in `CloudSync.syncRecords`, saving the marks sync had just put back: once only, nothing to change.
 
 ### Second batch, 29 Dec, code `9ef6710`
 - **Added ads, exactly (X98-06).** Hosts add ads only for podcast apps they know; without a client name the same address often returns the file as uploaded. `AdFreeCopy.references` asks that first, then Simplecast's stitcher path; the Spreaker mirror (another edit is possible there) only when those settle nothing.
@@ -33,6 +33,15 @@ Read first: [Request Catalog](REQUEST-CATALOG.md) — the **Pass 67 overlay** (X
 - **Live, 14 shows:** 12 with exact cuts (Adam Friedland, Matt and Shane, Tim Dillon, My Dad Wrote A Porno, On The Gate and Durag are new), Your Mom's House and This Past Weekend one open end. 0.4 to 2.6 MB and 7 to 33 s an episode, 23 MB for all 14.
 - **Limits:** the same ad in every answer can't be seen; an episode the publisher edited after the download can show the edit as a break (as before; over 6 min or a quarter of the episode is refused).
 - **Evidence:** 997 unit tests ran, 0 failures (10 skipped), no crash. `testVideoPlayer` and `testPass94AdFinderPages` on both simulators, device and Mac builds pass. Not seen on the phone.
+
+### Fourth batch, 29 Dec, code `69fa9fd`: older downloads, less writing, an honest freeze log
+- **Older downloads (X98-09):** `Services/LaterComparison.swift`, the last step of `ProcessingPipeline.maintain`. When the re-label is stopped, the breaks found are kept and the episode gets an older label version, so the ordinary upkeep finishes it without asking the host again.
+- **Transcript words out of the row (X98-10):** `Episode.transcriptText` is only filled while the transcript isn't in a file. `LibraryIndex.moveTranscriptsToFiles` clears it from older rows after checking that the file can be read; a row whose file is gone keeps its words. Search rules a transcript out by its bytes before decoding it (`mayContain`).
+- **Freeze log (X98-11):** `HangLog.inFront`. Entries of builds before this one can hold time away: ignore "over before it was read" with seconds in the tens or more.
+- **Naming phone stacks:** `python3 -I build/p98/symbolicate.py <export> [kind]` names frames with the binary that ran, kept by UUID in `PodSkipper/symbols/` on the SSD. The released IPA's executable carries its symbols (about 296,000). Kept: builds 401 (`50915a3`) and 402. **Copy each new IPA's executable there**; the online release holds only the newest. `build/p93/symbolicate.sh` (a rebuild) must not be used: its names are chance.
+- **What that takes back:** "the 2.4 to 2.7 s freezes are sync's save", and any other name given only by a rebuild counts as unproven (checked for the `2ff0f7e` and `50915a3` rebuilds).
+- **Exits in the background:** 11 for memory, none while listening (56 launches matched with the playback trace).
+- **Evidence:** 1,001 unit tests ran, 0 failures (10 skipped); `testPass50Transcript` and `testActivity` on both simulators; device and Mac builds pass. The IPA of `568e64c` is built (run 52522762645). Not seen on the phone.
 
 
 ## 1z35. Pass 97 (29 December 2026): the listening history comes back, and is kept in copies
