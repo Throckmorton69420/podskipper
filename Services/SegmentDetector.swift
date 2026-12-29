@@ -552,7 +552,7 @@ actor SegmentDetector {
             // same process whether the phone is locked or not.
             JobHeartbeat.shared.setPhase("Reading every sentence in context")
             guard let rawProbabilities = Self.readSentences(readable) else {
-                throw AdDetectorError.modelUnavailable("PodSkipper's ad reader didn't load. Reinstall the app.")
+                throw AdDetectorError.readerDidNotOpen(SentenceTagger.lastProblem)
             }
             // The reader's weights stay fixed, but listener feedback is applied
             // as a lightweight per-show online adaptation layer. This makes

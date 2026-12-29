@@ -861,6 +861,7 @@ final class ProcessingPipeline {
             } catch is CancellationError {
                 jobs.finish(guid, id: token, status: .interrupted, reason: "Work was interrupted")
             } catch {
+                if triesReaderAgain(error, episode, token: token, origin: origin) { return }
                 jobs.finish(guid, id: token, status: .failed, reason: error.localizedDescription)
             }
             return
@@ -1179,6 +1180,10 @@ final class ProcessingPipeline {
             // was simply marked Failed). His job pauses instead: tried again
             // in 20 s, twice, then when he's back in the app.
             let away = wasBackgrounded || UIApplication.shared.applicationState != .active
+            if triesReaderAgain(error, episode, token: token, origin: origin) {
+                context.saveOrReport()
+                return
+            }
             if origin == .user, away {
                 jobs.finish(episode.guid, id: token, status: .interrupted, reason: error.localizedDescription)
                 let guid = episode.guid
@@ -1216,6 +1221,50 @@ final class ProcessingPipeline {
                 }
             }
         }
+    }
+
+    /// Pass 98: how long after the ad reader didn't open it is tried again.
+    static var readerRetryDelay: TimeInterval = 60
+
+    /// The ad reader didn't open: nothing to do with the episode, so it isn't marked Failed until two more tries have
+    /// gone the same way. The transcript is kept. False for any other error, or once those tries are used up.
+    private func triesReaderAgain(_ error: Error, _ episode: Episode, token: UUID, origin: Origin) -> Bool {
+        guard case AdDetectorError.readerDidNotOpen(let why) = error else { return false }
+        BackgroundLog.shared.note("The ad reader didn't open: \(why)")
+        let guid = episode.guid, tries = awayRetries[guid, default: 0]
+        guard tries < 2 else { return false }
+        awayRetries[guid] = tries + 1
+        jobs.finish(guid, id: token, status: .interrupted, reason: error.localizedDescription)
+        episode.processingState = .notStarted
+        let delay = Self.readerRetryDelay
+        jobs.deferRetry(guid, until: .now.addingTimeInterval(delay))
+        if origin == .user {
+            if !waitingQueue.contains(guid) {
+                waitingQueue.insert(guid, at: 0)
+                batchTotal += 1
+            }
+        } else {
+            Task { [weak episode] in
+                try? await Task.sleep(for: .seconds(delay))
+                if let episode, !episode.wasRemoved { enqueueBackground([episode]) }
+            }
+        }
+        BackgroundLog.shared.note("Trying again in a minute: \(episode.title)")
+        return true
+    }
+
+    /// Episodes an earlier version marked Failed for that reason (29 Dec): waiting again, not failed.
+    func clearUnopenedReaderFailures(_ context: ModelContext) {
+        let old: String? = "PodSkipper's ad reader didn't load. Reinstall the app."
+        guard let failed = try? context.fetch(FetchDescriptor<Episode>(predicate: #Predicate { $0.processingError == old })), !failed.isEmpty else { return }
+        for episode in failed {
+            episode.processingState = .notStarted
+            episode.processingError = nil
+            jobs.permitRetry(episode.guid)
+            CountsCache.invalidate(episode.podcast)
+        }
+        context.saveOrReport()
+        BackgroundLog.shared.note("\(failed.count) episode\(failed.count == 1 ? "" : "s") the ad reader hadn't opened for: waiting again, not failed")
     }
 
     /// What follows a job that went through: its timing for Diagnostics,

@@ -26,6 +26,39 @@ enum HistoryKeeper {
         }
     }
 
+    /// Pass 98: how far back the history goes, so nobody has to remember what should be there.
+    struct Reach: Equatable, Sendable {
+        var played = 0, dated = 0, sessions = 0
+        var first: Date?, last: Date?
+
+        /// "3,546 episodes played, June 2017 to December 2026"
+        var sentence: String {
+            let count = "\(played.formatted()) episode\(played == 1 ? "" : "s") played"
+            guard let first, let last else { return count }
+            func month(_ d: Date) -> String { d.formatted(.dateTime.month(.wide).year()) }
+            return month(first) == month(last) ? "\(count), \(month(first))" : "\(count), \(month(first)) to \(month(last))"
+        }
+
+        /// The same for the log and Diagnostics, to the day.
+        var detail: String {
+            func day(_ d: Date?) -> String { d?.formatted(date: .abbreviated, time: .omitted) ?? "—" }
+            return "\(played) played (\(dated) with a date), \(sessions) sessions, \(day(first)) to \(day(last))"
+        }
+    }
+
+    static func reach(_ context: ModelContext) throws -> Reach {
+        let dated = #Predicate<Episode> { $0.isPlayed && $0.lastPlayedAt != nil }
+        func edge(_ order: SortOrder) throws -> Date? {
+            var d = FetchDescriptor<Episode>(predicate: dated, sortBy: [SortDescriptor(\.lastPlayedAt, order: order)])
+            d.fetchLimit = 1
+            return try context.fetch(d).first?.lastPlayedAt
+        }
+        return Reach(played: try context.fetchCount(FetchDescriptor<Episode>(predicate: #Predicate { $0.isPlayed })),
+                     dated: try context.fetchCount(FetchDescriptor<Episode>(predicate: dated)),
+                     sessions: try context.fetchCount(FetchDescriptor<ListeningSession>()),
+                     first: try edge(.forward), last: try edge(.reverse))
+    }
+
     struct Copy: Identifiable, Sendable, Equatable {
         var url: URL
         var at: Date
@@ -181,6 +214,31 @@ final class HistoryCare {
     private(set) var missing: HistoryKeeper.Counts?
     private static let keptKey = "history.keptAt", sentKey = "history.sentAt", monthKey = "history.sentMonth"
     static let clearedKey = "history.clearedAt"
+    static let restoredKey = "history.lastRestored", reachKey = "history.reach"
+
+    /// Pass 98: in Diagnostics: what the history holds, and the last time some was put back.
+    static var facts: [(title: String, value: String)] {
+        let d = UserDefaults.standard
+        return [("Listening history", d.string(forKey: reachKey) ?? "Not counted yet"),
+                ("Listening history last restored", d.string(forKey: restoredKey) ?? "Never")]
+    }
+
+    /// Counts it off the main thread, for `facts`.
+    func noteReach(_ context: ModelContext) async {
+        guard !DemoData.isEnabled else { return }
+        let container = context.container
+        guard let reach = await Task.detached(priority: .utility, operation: { try? HistoryKeeper.reach(ModelContext(container)) }).value else { return }
+        UserDefaults.standard.set(reach.detail, forKey: Self.reachKey)
+    }
+
+    /// Every way history comes back says so in the log: diagnostics of 29 Dec could not tell whether a file had been restored.
+    func noteRestored(_ result: HistoryImport.Result, from source: String, rows: Int, _ context: ModelContext) async {
+        guard !DemoData.isEnabled else { return }
+        await noteReach(context)
+        let text = "from \(source) (\(rows) episodes): \(result.summary)"
+        UserDefaults.standard.set("\(Date.now.formatted(date: .abbreviated, time: .shortened)), \(text)", forKey: Self.restoredKey)
+        BackgroundLog.shared.note("History: \(text) Now \(UserDefaults.standard.string(forKey: Self.reachKey) ?? "not counted")")
+    }
 
     /// At launch, before anything else touches the library. True when most of the history is gone.
     func check(_ context: ModelContext, folder: URL = HistoryKeeper.folder) -> Bool {
@@ -211,16 +269,18 @@ final class HistoryCare {
 
     @discardableResult
     func restore(_ url: URL, into context: ModelContext, progress: ((String) -> Void)? = nil) async throws -> HistoryImport.Result {
-        try await restore(try await Task.detached { try HistoryKeeper.unpack(try Data(contentsOf: url)) }.value, into: context, progress: progress)
+        try await restore(try await Task.detached { try HistoryKeeper.unpack(try Data(contentsOf: url)) }.value,
+                          from: "PodSkipper's own copy", into: context, progress: progress)
     }
 
-    func restore(_ file: HistoryImport.File, into context: ModelContext, progress: ((String) -> Void)? = nil) async throws -> HistoryImport.Result {
+    func restore(_ file: HistoryImport.File, from source: String, into context: ModelContext, progress: ((String) -> Void)? = nil) async throws -> HistoryImport.Result {
         // Shows are followed again only when all of them are gone: one missing on its own was unfollowed.
         var file = file
         if (try context.fetchCount(FetchDescriptor<Podcast>())) > 0 { file = file.followingNothing }
         let result = try await HistoryImport.importFile(file, into: context, progress: progress)
         UserDefaults.standard.removeObject(forKey: Self.clearedKey)
         await keepNow(context)
+        await noteRestored(result, from: source, rows: file.episodes.count, context)
         return result
     }
 
@@ -254,6 +314,7 @@ final class HistoryCare {
         case .success(let data):
             if let now = HistoryKeeper.counts(context) { HistoryKeeper.noteLatest(now) }
             UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: Self.keptKey)
+            await noteReach(context)
             if let data { await send(data) }
         case .failure(let error):
             BackgroundLog.shared.note("History: the copy couldn't be saved: \(error.localizedDescription)")

@@ -899,6 +899,7 @@ struct SettingsView: View {
             }
             importStep = nil
             opmlMessage = outcome.summary
+            await HistoryCare.shared.noteRestored(outcome, from: url.lastPathComponent, rows: (try? HistoryImport.decode(data).episodes.count) ?? 0, context)
             Haptics.success()
             PrepareAhead.shared.refresh()
         } catch {

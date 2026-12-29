@@ -75,7 +75,7 @@ enum HistoryRescue {
         do {
             for file in found.files {
                 let result = try await HistoryImport.importFile(file, into: context)
-                BackgroundLog.shared.note("History: from \(file.device ?? "a copy"): \(result.summary)")
+                await HistoryCare.shared.noteRestored(result, from: file.device ?? "a copy", rows: file.episodes.count, context)
             }
             // The stations every library starts with went too, and are only made once.
             if (try context.fetchCount(FetchDescriptor<SmartFilter>())) == 0 {

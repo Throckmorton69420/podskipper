@@ -124,6 +124,7 @@ struct PodSkipperApp: App {
                         await CloudSync.shared.firstPull?.value
                         await HistoryCare.shared.putBackIfMissing(context)
                         await HistoryRescue.runIfNeeded(context)
+                        await HistoryCare.shared.noteReach(context)
                     }
 
                     // Put the mini player back where it was. After a crash or
@@ -132,6 +133,7 @@ struct PodSkipperApp: App {
                     PlayerEngine.shared.restoreLastSession(context: context)
                     // Only now: a widget's or link's episode opened before this was replaced by the last one (Pass 93).
                     AppRouter.shared.libraryReady = true
+                    ProcessingPipeline.shared.clearUnopenedReaderFailures(context)
                     PrepareAhead.shared.refresh()
 
                     SmartFilterSeeder.seedIfNeeded(context: context)

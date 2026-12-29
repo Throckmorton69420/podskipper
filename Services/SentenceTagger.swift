@@ -124,7 +124,45 @@ struct SentenceTagger: @unchecked Sendable {
     /// for as long as it reads, so letting go never pulls readers from under
     /// a reading; a batch of episodes read back to back loads them once.
     static var ensemble: [SentenceTagger] {
-        ReaderCache.shared.readers { weightURLs.compactMap { SentenceTagger(url: $0) } }
+        let urls = weightURLs
+        return ReaderCache.shared.readers(wanted: urls.count) { urls.compactMap(open) }
+    }
+
+    /// Pass 98: on 29 Dec the reader that ships in the app didn't open once, a minute after an update, and the episode
+    /// was marked Failed for good. Tried again after a moment; what was wrong is kept for the log.
+    static func open(_ url: URL) -> SentenceTagger? {
+        for pause in [0, 0.3, 1.0] {
+            if pause > 0 { Thread.sleep(forTimeInterval: pause) }
+            if let reader = SentenceTagger(url: url) { return reader }
+        }
+        problem.set(reason(url))
+        return nil
+    }
+
+    /// Why a reader's file didn't open, in the log's words.
+    static func reason(_ url: URL) -> String {
+        let name = url.lastPathComponent
+        guard FileManager.default.fileExists(atPath: url.path) else { return "\(name) isn't where the app looks for it" }
+        do {
+            let data = try Data(contentsOf: url, options: .alwaysMapped)
+            guard let (header, _) = header(of: data) else { return "\(name) (\(data.count) bytes) isn't a reader" }
+            for part in header.parts ?? [] {
+                _ = try Data(contentsOf: url.deletingLastPathComponent().appendingPathComponent(part), options: .alwaysMapped)
+            }
+            return "\(name) (\(data.count) bytes) opens, but its contents didn't load"
+        } catch { return "\(name): \(error.localizedDescription)" }
+    }
+
+    private final class Problem: @unchecked Sendable {
+        private let lock = NSLock()
+        private var text: String?
+        func set(_ new: String?) { lock.withLock { text = new } }
+        var value: String? { lock.withLock { text } }
+    }
+    private static let problem = Problem()
+    /// Why no reader answered the last time none did.
+    static var lastProblem: String {
+        problem.value ?? (bundledURLs.isEmpty ? "this build has no reader's file" : "it opened, but gave no answer")
     }
 
     static let idleRelease: TimeInterval = 60
@@ -1160,12 +1198,13 @@ final class ReaderCache: @unchecked Sendable {
     /// How many times the readers were loaded (tests).
     var loads: Int { lock.withLock { loadCount } }
 
-    func readers(load: () -> [SentenceTagger]) -> [SentenceTagger] {
+    /// `wanted`: how many there should be. Pass 98: fewer are read with, but not held, so the next reading tries again.
+    func readers(wanted: Int = 0, load: () -> [SentenceTagger]) -> [SentenceTagger] {
         let readers: [SentenceTagger] = lock.withLock {
             lastUse = Date()
             if let held { return held }
             let fresh = load()
-            held = fresh
+            held = fresh.count < wanted ? nil : fresh
             loadCount += 1
             return fresh
         }

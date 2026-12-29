@@ -2518,7 +2518,8 @@ final class ScreenshotTests: XCTestCase {
         }
         settle()
 
-        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play'")).firstMatch
+        // By identifier: its title depends on what was played before, and "Play…" also matched a row under the mini player.
+        let play = app.buttons["show.play"].firstMatch
         if play.waitForExistence(timeout: 4) {
             if play.isHittable { play.tap() } else { _ = tapCentre(of: play) }
             settle(timeout: 2)
@@ -6364,6 +6365,8 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["History"].firstMatch.waitForExistence(timeout: 5))
         let played = app.staticTexts["Played"].firstMatch
         XCTAssertTrue(played.waitForExistence(timeout: 5), "an episode with no session is listed")
+        let reach = app.descendants(matching: .any)["history.reach"].firstMatch
+        XCTAssertTrue(reach.exists && reach.label.contains("played"), "says how much there is and how far back")
         capture("p97-history")
 
         func menu(_ item: String) {

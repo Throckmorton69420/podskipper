@@ -158,9 +158,12 @@ struct HistoryLog: Sendable, Equatable {
     var sessions = 0
     /// Played, but nothing says when.
     var undated = 0
+    /// Pass 98: heads the page, so it says for itself how much is here and how far back it goes.
+    var reach = HistoryKeeper.Reach()
 
     static func read(_ context: ModelContext, clearedAt: Date? = nil, calendar: Calendar = .current) throws -> HistoryLog {
         var log = HistoryLog()
+        log.reach = try HistoryKeeper.reach(context)
         var rows: [Row] = []
         var covered = Set<String>()
         func key(_ title: String, _ day: Date) -> String { "\(day.timeIntervalSince1970)|\(title)" }
@@ -231,6 +234,12 @@ struct HistoryView: View {
 
     private func list(_ log: HistoryLog) -> some View {
         List {
+            if log.reach.played > 0 {
+                Text(log.reach.sentence)
+                    .font(.footnote).foregroundStyle(.quiet)
+                    .accessibilityIdentifier("history.reach")
+                    .contentRow()
+            }
             ForEach(log.days) { group in
                 Section {
                     ForEach(group.rows) { row in
@@ -319,7 +328,7 @@ struct HistoryCopiesView: View {
                 Button {
                     DocumentPicker.present(types: [.json, .data]) { urls in
                         guard let url = urls.first else { return }
-                        Task { await run { try HistoryKeeper.unpack(try OPMLService.readPicked(url)) } }
+                        Task { await run(from: url.lastPathComponent) { try HistoryKeeper.unpack(try OPMLService.readPicked(url)) } }
                     }
                 } label: { Label("Restore From a File", systemImage: "folder") }
                 .accessibilityIdentifier("history.fromFile")
@@ -359,7 +368,7 @@ struct HistoryCopiesView: View {
         Button {
             confirm = Confirmation(title: "Restore this history?",
                                    message: "Adds what's missing from \(at.formatted(date: .abbreviated, time: .shortened)). Nothing you have now is removed.",
-                                   actionTitle: "Restore", destructive: false) { await run(file) }
+                                   actionTitle: "Restore", destructive: false) { await run(from: "\(device ?? "this device")'s copy of \(at.formatted(date: .abbreviated, time: .shortened))", file) }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(at, format: .dateTime.weekday(.wide).month().day().hour().minute())
@@ -370,13 +379,15 @@ struct HistoryCopiesView: View {
         .contentRow()
     }
 
-    private func run(_ file: @escaping @Sendable () throws -> HistoryImport.File) async {
+    private func run(from source: String, _ file: @escaping @Sendable () throws -> HistoryImport.File) async {
         step = "Reading"
         note = nil
         do {
             let read = try await Task.detached(priority: .userInitiated) { try file() }.value
-            let result = try await HistoryCare.shared.restore(read, into: context) { step = $0 }
-            note = ResultNote(text: result.summary)
+            let result = try await HistoryCare.shared.restore(read, from: source, into: context) { step = $0 }
+            let container = context.container
+            let reach = await Task.detached { try? HistoryKeeper.reach(ModelContext(container)) }.value
+            note = ResultNote(text: result.summary + (reach.map { " Your history now: \($0.sentence)." } ?? ""))
             Haptics.success()
         } catch {
             note = ResultNote(text: "Couldn't restore it. \(error.localizedDescription)", failed: true)

@@ -100,6 +100,7 @@ struct DeviceResources: Sendable {
                 lines.append(Line(title: "Cloudflare sync problem", value: problem, source: .measured))
             }
         }
+        for fact in HistoryCare.facts { lines.append(Line(title: fact.title, value: fact.value, source: .measured)) }
         signed("CarPlay audio", "com.apple.developer.carplay-audio")
         lines.append(Line(title: "App Group", value: WidgetSnapshot.resolvedGroup ?? "None", source: .fromSignature))
         return DeviceResources(lines: lines)

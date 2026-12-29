@@ -84,9 +84,13 @@ struct ReaderShowSpan: Sendable, Equatable, Codable {
 
 enum AdDetectorError: LocalizedError {
     case modelUnavailable(String)
+    /// Pass 98: PodSkipper's own reader didn't open; what was wrong, for the log. Not the episode's fault, so it is tried again.
+    case readerDidNotOpen(String)
 
     var errorDescription: String? {
         switch self {
+        case .readerDidNotOpen:
+            return "The ad reader couldn't be opened. Restart your \(Diagnostics.deviceName) if this keeps happening."
         case .modelUnavailable(let reason):
             return reason
         }
