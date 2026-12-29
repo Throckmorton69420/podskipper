@@ -352,8 +352,7 @@ final class PlayerEngine {
             guard let self, !Task.isCancelled, self.alignmentID == token,
                   self.loadRevision == revision, self.currentEpisode === episode else { return }
             if !outcome.inserted.isEmpty {
-                episode.insertedSpansData = try? JSONEncoder().encode(outcome.inserted)
-                episode.insertedSpansPolicyVersion = outcome.policyVersion
+                episode.keepBreaks(outcome.inserted, policyVersion: outcome.policyVersion, file: file)
             }
             if outcome.isDefinitiveForVideo {
                 episode.videoAlignmentData = try? JSONEncoder().encode(outcome.alignmentSpans)

@@ -43,10 +43,16 @@ final class Pass98Tests: XCTestCase {
             change(e)
             return e
         }
+        let audio = FileManager.default.temporaryDirectory.appending(path: "kept-\(UUID().uuidString).mp3")
+        try Data([1]).write(to: audio)
+        try FileManager.default.setAttributes([.creationDate: old.addingTimeInterval(-60), .modificationDate: old.addingTimeInterval(-60)], ofItemAtPath: audio.path)
+        defer { try? FileManager.default.removeItem(at: audio) }
         let known = InsertedSpan(start: 100, end: 160), extra = InsertedSpan(start: 900, end: 960)
         _ = LaterComparison.since(defaults)
         let gains = add("gains")
         let same = add("same") { $0.insertedSpansData = try? JSONEncoder().encode([known]); $0.insertedSpansPolicyVersion = 2 }
+        // Today's answers fill the known break with the same ad again, so they show only the other one.
+        let kept = add("kept") { $0.insertedSpansData = try? JSONEncoder().encode([known]); $0.insertedSpansPolicyVersion = 3 }
         let nothing = add("nothing"), silent = add("silent"), stopped = add("stopped") { $0.lastProcessedAt = old.addingTimeInterval(-9) }
         _ = add("heard") { $0.isPlayed = true }
         _ = add("streamed") { $0.localFilename = nil }
@@ -61,22 +67,29 @@ final class Pass98Tests: XCTestCase {
                 (o.requests, o.bytes, o.policyVersion) = (100, episode.guid == "silent" ? 0 : 500_000, 3)
                 if ["gains", "stopped"].contains(episode.guid) { o.inserted = [known, extra] }
                 if episode.guid == "same" { o.inserted = [known] }
+                if episode.guid == "kept" { (o.inserted, o.policyVersion) = ([extra], 2) }
                 return o
             } relabel: { episode, found in
                 XCTAssertEqual(found, [known, extra])
                 if episode.guid == "stopped" { throw CancellationError() }
                 relabelled.append(episode.guid)
-            } mayGoOn: { online } file: { URL(filePath: "/" + ($0.localFilename ?? "")) }
+            } mayGoOn: { online } file: { $0.guid == "kept" ? audio : URL(filePath: "/" + ($0.localFilename ?? "")) }
         }
         let offline = await step(online: false).run(limit: 9)
         XCTAssertEqual(offline.compared, 0)
         XCTAssertTrue(asked.isEmpty)
 
         let first = await step().run(limit: 9)
-        XCTAssertEqual(Set(asked), ["gains", "same", "nothing", "silent", "stopped"])
+        XCTAssertEqual(Set(asked), ["gains", "same", "kept", "nothing", "silent", "stopped"])
         XCTAssertEqual(asked.last, "stopped", "newest first")
-        XCTAssertEqual([first.compared, first.changed], [4, 1])
-        XCTAssertEqual(relabelled, ["gains"])
+        XCTAssertEqual([first.compared, first.changed], [5, 2])
+        XCTAssertEqual(Set(relabelled), ["gains", "kept"])
+        XCTAssertEqual(kept.insertedSpans, [known, extra], "a break already known is never lost")
+        XCTAssertEqual(kept.insertedSpansPolicyVersion, 3)
+        // An answer that shows nothing (no connection) takes nothing away; a file downloaded since starts afresh.
+        XCTAssertEqual(kept.keepBreaks([], policyVersion: nil, file: audio), [known, extra])
+        try FileManager.default.setAttributes([.creationDate: Date.now, .modificationDate: Date.now], ofItemAtPath: audio.path)
+        XCTAssertEqual(kept.keepBreaks([extra], policyVersion: 3, file: audio), [extra])
         XCTAssertEqual(gains.insertedSpans, [known, extra])
         XCTAssertEqual(same.insertedSpansPolicyVersion, 2)
         XCTAssertNil(nothing.insertedSpansData)

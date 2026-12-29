@@ -1127,24 +1127,18 @@ final class ProcessingPipeline {
                 try Task.checkCancellation()
                 StageResults.keep(episode.guid, audio: mediaURL) { $0.adFree = outcome }
                 adFree = outcome
-                inserted = AdFreeCopy.trustedInserted(outcome.inserted, policyVersion: outcome.policyVersion,
-                                                       duration: episode.audioFileLength > 0 ? episode.audioFileLength : episode.duration)
+                inserted = episode.keepBreaks(outcome.inserted, policyVersion: outcome.policyVersion, file: mediaURL)
                 stageFraction = Self.adFreeShare
                 adFreeNote = inserted.isEmpty
                     ? "No ads added on download were found"
                     : "Found \(inserted.count) ad break\(inserted.count == 1 ? "" : "s") the host added on download"
 
-                episode.insertedSpansData = try? JSONEncoder().encode(inserted)
-                episode.insertedSpansPolicyVersion = outcome.policyVersion
                 if outcome.isDefinitiveForVideo {
                     episode.videoAlignmentData = try? JSONEncoder().encode(outcome.alignmentSpans)
                 }
             } else if let ready {
                 adFree = ready.adFree
-                inserted = AdFreeCopy.trustedInserted(ready.inserted, policyVersion: ready.adFree?.policyVersion,
-                                                       duration: episode.audioFileLength > 0 ? episode.audioFileLength : episode.duration)
-                episode.insertedSpansPolicyVersion = ready.adFree?.policyVersion
-                episode.insertedSpansData = try? JSONEncoder().encode(inserted)
+                inserted = episode.keepBreaks(ready.inserted, policyVersion: ready.adFree?.policyVersion, file: mediaURL)
                 if let comparison = ready.adFree, comparison.isDefinitiveForVideo {
                     episode.videoAlignmentData = try? JSONEncoder().encode(comparison.alignmentSpans)
                 }

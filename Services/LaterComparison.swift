@@ -59,14 +59,13 @@ struct LaterComparison {
             let length = episode.audioFileLength > 0 ? episode.audioFileLength : episode.duration
             let found = AdFreeCopy.trustedInserted(outcome.inserted, policyVersion: outcome.policyVersion, duration: length)
             guard Self.adds(found, to: episode.insertedSpans) else { finish(episode); continue }
-            episode.insertedSpansData = try? JSONEncoder().encode(found)
-            episode.insertedSpansPolicyVersion = outcome.policyVersion
+            let breaks = episode.keepBreaks(outcome.inserted, policyVersion: outcome.policyVersion, file: url)
             finish(episode)
             do {
-                try await relabel(episode, found)
+                try await relabel(episode, breaks)
                 guard !episode.wasRemoved else { continue }
                 changed += 1
-                BackgroundLog.shared.note("Compared an older download again: \(found.count) ad break\(found.count == 1 ? "" : "s") the host added, now exact: \(episode.title)")
+                BackgroundLog.shared.note("Compared an older download again: \(breaks.count) ad break\(breaks.count == 1 ? "" : "s") the host added, now exact: \(episode.title)")
             } catch {
                 // Stopped or not possible now. The breaks are kept, and an older label version has the ordinary upkeep
                 // find its ads again, without asking the host a second time.
@@ -82,5 +81,36 @@ struct LaterComparison {
         found.reduce(0) { sum, span in
             sum + (span.end - span.start) - known.reduce(0) { $0 + max(0, min(span.end, $1.end) - max(span.start, $1.start)) }
         } > 5
+    }
+}
+
+extension Episode {
+    /// Stores the exact ad breaks of `file` after a comparison: what it found, with the ones already known. No single
+    /// comparison shows them all (a host can fill a break with the same ad again), and one without a connection shows
+    /// none. Known breaks hold only for the file they were found in, so a newer download starts afresh.
+    @discardableResult
+    func keepBreaks(_ inserted: [InsertedSpan], policyVersion: Int?, file: URL) -> [InsertedSpan] {
+        let length = audioFileLength > 0 ? audioFileLength : duration
+        var breaks = AdFreeCopy.trustedInserted(inserted, policyVersion: policyVersion, duration: length), version = policyVersion
+        let known = wasProcessed(from: file) ? insertedSpans : []
+        if !known.isEmpty {
+            let original = AdFreeCopy.originalPolicyVersion
+            let both = insertedSpansPolicyVersion == original || (!breaks.isEmpty && policyVersion == original)
+                ? original : AdFreeCopy.comparisonPolicyVersion
+            let all = AdFreeCopy.joined(breaks + known), kept = AdFreeCopy.trustedInserted(all, policyVersion: both, duration: length)
+            if kept.count == all.count { (breaks, version) = (kept, both) }
+            else if breaks.isEmpty { (breaks, version) = (known, insertedSpansPolicyVersion) }
+        }
+        insertedSpansData = try? JSONEncoder().encode(breaks)
+        insertedSpansPolicyVersion = version
+        return breaks
+    }
+
+    /// Whether `file` was already here when this episode's ads were last found.
+    private func wasProcessed(from file: URL) -> Bool {
+        // Not `resourceValues`: a URL keeps the dates it read before.
+        guard let lastProcessedAt, let values = try? FileManager.default.attributesOfItem(atPath: file.path),
+              let newest = [values[.creationDate], values[.modificationDate]].compactMap({ $0 as? Date }).max() else { return false }
+        return newest <= lastProcessedAt
     }
 }
