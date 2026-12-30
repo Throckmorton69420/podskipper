@@ -51,8 +51,8 @@ struct EpisodeDetailView: View {
                         if isCurrent { player.togglePlayPause() }
                         else { PlayCoordinator.play(episode, settings: settings, pipeline: pipeline) }
                     } label: {
-                        GlassButtonLabel(title: isCurrent && player.isPlaying ? "Pause" : (episode.playbackPosition > 1 ? "Resume" : "Play"),
-                                         systemImage: isCurrent && player.isPlaying ? "pause.fill" : "play.fill",
+                        GlassButtonLabel(title: isCurrent && player.showsPause ? "Pause" : (episode.playbackPosition > 1 ? "Resume" : "Play"),
+                                         systemImage: isCurrent && player.showsPause ? "pause.fill" : "play.fill",
                                          font: .headline)
                             .padding(.vertical, 4)
                     }

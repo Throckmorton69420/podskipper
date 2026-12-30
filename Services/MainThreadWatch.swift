@@ -46,6 +46,9 @@ final class MainThreadWatch: @unchecked Sendable {
     /// The timer ticks once a second; a longer gap than this between its
     /// own ticks means iOS suspended the process.
     static let suspendedGap: Double = 2.5
+    /// The same with the app in front, where a busy phone can hold the timer up for a while. His 29 Dec phone, charging
+    /// overnight, had been told it was in front and counted 4 h 50 min asleep as a freeze: nothing in front is that long.
+    static let asleepGap: Double = 30
     static let awayTicks = 15
     private static let key = "mainThread.stall"
 
@@ -168,9 +171,9 @@ final class MainThreadWatch: @unchecked Sendable {
     /// Seconds without an answer, counted only while the process ran. Off
     /// screen, a gap between ticks longer than `suspendedGap` was a
     /// suspension and starts the count again (0). In front, iOS doesn't
-    /// suspend the app, so a late tick (the CPU busy) counts in full.
+    /// suspend the app, so a late tick (the CPU busy) counts in full, up to `asleepGap`.
     static func counted(silent: Double, gap: Double, active: Bool) -> Double {
-        !active && gap > suspendedGap ? 0 : silent + gap
+        gap > (active ? asleepGap : suspendedGap) ? 0 : silent + gap
     }
 
     /// Read off the main thread from the last value the main thread set.

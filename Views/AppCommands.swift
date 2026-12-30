@@ -80,7 +80,7 @@ private struct ControlsMenuItems: View {
 
     var body: some View {
         let loaded = player.currentEpisode != nil
-        Button(player.isPlaying ? "Pause" : "Play") { player.togglePlayPause() }
+        Button(player.showsPause ? "Pause" : "Play") { player.togglePlayPause() }
             // Space, as in Apple's media apps. A text field being typed in
             // keeps its spaces (checked by `testPass89KeyboardCommands`).
             .keyboardShortcut(.space, modifiers: [])

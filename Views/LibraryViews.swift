@@ -911,7 +911,7 @@ struct EpisodeMenuItems: View {
         if player == nil {
             // Not the saved position: it changes while the episode plays, and a
             // menu that reads a changing value is rebuilt under the finger.
-            let playing = isCurrent && PlayerEngine.shared.isPlaying
+            let playing = isCurrent && PlayerEngine.shared.showsPause
             Button(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill") {
                 if isCurrent { PlayerEngine.shared.togglePlayPause() }
                 else { PlayCoordinator.play(episode, settings: settings, pipeline: pipeline) }
@@ -2567,7 +2567,7 @@ struct ShowDetailView: View {
     }
 
     private var isPlayingThisShow: Bool {
-        player.isPlaying && player.currentEpisode?.podcast?.feedURL == podcast.feedURL
+        player.showsPause && player.currentEpisode?.podcast?.feedURL == podcast.feedURL
     }
 
     private var playTitle: String {
@@ -2926,7 +2926,7 @@ struct EpisodeRow: View {
     }
 
     private var playPill: some View {
-        EpisodePlayPill(isPlaying: isCurrent && player.isPlaying,
+        EpisodePlayPill(isPlaying: isCurrent && player.showsPause,
                         progress: episode.progressFraction,
                         timeLabel: timeLabel) {
             if isCurrent {

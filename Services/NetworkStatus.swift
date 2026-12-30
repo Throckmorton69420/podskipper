@@ -19,9 +19,12 @@ final class NetworkStatus {
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var waiters: [CheckedContinuation<Void, Never>] = []
 
+    nonisolated private static let offlineDemo = ProcessInfo.processInfo.arguments.contains("-OfflineDemo")
+
     private init() {
         monitor.pathUpdateHandler = { [weak self] path in
-            let offline = path.status != .satisfied
+            // UI tests only: the demo library without a connection.
+            let offline = path.status != .satisfied || Self.offlineDemo
             let expensive = path.isExpensive || path.isConstrained
             Task { @MainActor in self?.update(offline: offline, expensive: expensive) }
         }

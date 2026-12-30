@@ -177,7 +177,7 @@ struct ClipShareView: View {
         end = min(length, around + 30)
         // Paused while choosing, as the cut editor does: the episode playing
         // on underneath would move away from the clip.
-        if player.isPlaying { player.pause() }
+        if player.showsPause { player.pause() }
     }
 
     private func share() {

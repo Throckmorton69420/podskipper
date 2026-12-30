@@ -357,7 +357,7 @@ struct TogglePlaybackIntent: AppIntent {
             return .result(dialog: "Nothing is loaded.")
         }
         player.togglePlayPause()
-        return .result(dialog: player.isPlaying ? "Playing." : "Paused.")
+        return .result(dialog: player.isWaitingForConnection ? "Waiting for a connection." : player.showsPause ? "Playing." : "Paused.")
     }
 }
 

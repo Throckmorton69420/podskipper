@@ -128,6 +128,12 @@ final class StreamEngine: NSObject, PlaybackEngine {
         isRunning && player.timeControlStatus != .paused
     }
 
+    /// Couldn't be read, now or any more. `AVPlayer` never plays such an item again.
+    var hasFailed: Bool { item?.status == .failed }
+
+    /// Playing, with nothing to play until more arrives.
+    var isWaiting: Bool { isRunning && made?.timeControlStatus == .waitingToPlayAtSpecifiedRate }
+
     /// For diagnostics: AVPlayer's own view of whether it is playing.
     var stateDescription: String {
         guard let player = made else { return "AVPlayer not made yet" }

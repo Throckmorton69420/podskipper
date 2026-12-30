@@ -74,7 +74,7 @@ struct SkipReportView: View {
                                 // whose episode plays on underneath it ends,
                                 // moves to the next in the queue, and takes
                                 // the open cut with it.
-                                if expanded != segment.persistentModelID, player.isPlaying { player.pause() }
+                                if expanded != segment.persistentModelID, player.showsPause { player.pause() }
                                 withAnimation(.snappy(duration: 0.22)) {
                                     expanded = expanded == segment.persistentModelID
                                         ? nil : segment.persistentModelID
@@ -147,7 +147,7 @@ struct SkipReportView: View {
     /// pauses the episode, so it doesn't play on under the editor.
     private func openFocused(_ id: PersistentIdentifier?, _ proxy: ScrollViewProxy) {
         guard let id, expanded == nil, segments.contains(where: { $0.persistentModelID == id }) else { return }
-        if player.isPlaying { player.pause() }
+        if player.showsPause { player.pause() }
         expanded = id
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             withAnimation(.snappy(duration: 0.25)) { proxy.scrollTo(id, anchor: .top) }

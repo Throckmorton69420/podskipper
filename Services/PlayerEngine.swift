@@ -32,6 +32,22 @@ final class PlayerEngine {
     /// `player.isPlaying`.
     var isPlaying: Bool { phase.isPlaying }
 
+    /// Pass 99: the episode asked for, until something of it can be heard. Meanwhile `engine` still holds the last one, so
+    /// Play and Pause act on this instead: his 29 Dec export has the player waiting in the car without a signal.
+    @ObservationIgnored private var opening: (episode: Episode, at: TimeInterval?)?
+    /// Whether it plays once it is open. Pause while it opens says no, Play says yes.
+    private var playsOnceOpen = false
+    /// The stream has nothing to play at the moment.
+    private var streamStalled = false
+    /// The connection, given by tests.
+    @ObservationIgnored var offline: @MainActor () -> Bool = { NetworkStatus.shared.isOffline }
+    @ObservationIgnored var untilOnline: @MainActor () async -> Void = { await NetworkStatus.shared.waitUntilOnline() }
+
+    /// The transport buttons show Pause: playing, or about to.
+    var showsPause: Bool { isPlaying || (playsOnceOpen && (phase == .loading || phase == .buffering)) }
+    /// No sound because there is no connection, for the player to say.
+    var isWaitingForConnection: Bool { ((playsOnceOpen && phase == .buffering) || (isPlaying && isStreaming && streamStalled)) && offline() }
+
     /// Also computed now, so a failure cannot outlive the state that caused it.
     /// It used to be a separate stored string, which meant an error from one
     /// episode could still be on screen while the next one played.
@@ -537,13 +553,18 @@ final class PlayerEngine {
         setupRemoteCommands()
         wireVideo()
         // The Lock Screen card's buttons.
-        NowPlayingControl.toggle = { [weak self] in self?.togglePlayPause() }
+        // As its button reads: while an episode is waited for it shows Play, which leaves it waiting.
+        NowPlayingControl.toggle = { [weak self] in self.map { $0.isPlaying ? $0.pause() : $0.play() } }
         NowPlayingControl.skipBack = { [weak self] in self?.skipBackward() }
         NowPlayingControl.skipForward = { [weak self] in self?.skipForward() }
         for candidate in [audio as any PlaybackEngine, video as any PlaybackEngine, stream as any PlaybackEngine] {
             candidate.setListenerVolume(Float(volume))
             candidate.onFinished = { [weak self] in
-                Task { @MainActor in self?.handleEnd() }
+                Task { @MainActor in
+                    // Another episode was asked for as this one ran out: that one wins.
+                    guard let self, self.opening == nil else { return }
+                    self.handleEnd()
+                }
             }
             // Video reports its length only once the item is ready. Until
             // then the feed's figure stands in, so the scrubber has a scale
@@ -633,6 +654,8 @@ final class PlayerEngine {
             }
         }
         phase = .loading
+        opening = (episode, startingAt)
+        playsOnceOpen = autoplay
         loadTask?.cancel()
 
         // A different episode: the last one's picture goes now, not once
@@ -656,8 +679,7 @@ final class PlayerEngine {
         // lands (`streamThenSwitch`). Video episodes still download first:
         // their picture comes from the file.
         guard let url = episode.analysableFileURL else {
-            currentEpisode = episode
-            duration = episode.duration
+            becomeCurrent(episode, startingAt: startingAt)
             if let remote = URL(string: episode.audioURL),
                remote.scheme == "https" || remote.scheme == "http" {
                 streamThenSwitch(episode, from: remote, autoplay: autoplay, startingAt: startingAt)
@@ -707,8 +729,7 @@ final class PlayerEngine {
     /// plays through `AVPlayer` as it used to — picture and sound, without
     /// the audio engine's settings — rather than not at all.
     private func extractThenLoad(_ episode: Episode, from url: URL, autoplay: Bool, startingAt: TimeInterval?) {
-        currentEpisode = episode
-        duration = episode.duration
+        becomeCurrent(episode, startingAt: startingAt)
         phase = .loading
         loadTask = Task { [weak self] in
             let name = MediaExtractor.audioFilename(for: url.lastPathComponent)
@@ -716,7 +737,7 @@ final class PlayerEngine {
                 let saved = try await MediaExtractor.extractAudio(from: url, named: name)
                 guard let self, !Task.isCancelled, !episode.wasRemoved else { return }
                 episode.extractedAudioFilename = saved
-                self.load(episode, autoplay: autoplay, startingAt: startingAt)
+                self.load(episode, autoplay: self.playsOnceOpen, startingAt: self.opening?.at ?? startingAt)
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 if self.engine !== self.video {
@@ -733,11 +754,27 @@ final class PlayerEngine {
         }
     }
 
+    /// On screen and on the Lock Screen before anything of it can be heard, at its own place. The last episode's stayed
+    /// until the new one opened, and a pause, or leaving the app, saved it onto the new one (Pass 99).
+    private func becomeCurrent(_ episode: Episode, startingAt: TimeInterval?) {
+        PlaybackState.adoptFresherPosition(into: episode)
+        currentEpisode = episode
+        duration = episode.duration
+        currentTime = startingAt ?? episode.playbackPosition
+        lastTickTime = currentTime
+        rebuildJumps()
+    }
+
     /// Everything after the file is open. Same work as before; it just no
     /// longer happens with the interface waiting on it.
     private func finishLoading(_ episode: Episode, autoplay: Bool, startingAt: TimeInterval?) {
         // Its show was unfollowed while the file was opened.
-        guard !episode.wasRemoved else { phase = .idle; return }
+        guard !episode.wasRemoved else { opening = nil; phase = .idle; return }
+        // Pause, Play or a seek made while it was being opened counts.
+        let autoplay = opening == nil ? autoplay : playsOnceOpen
+        let startingAt = opening?.at ?? startingAt
+        opening = nil
+        playsOnceOpen = false
         currentEpisode = episode
         loadedTitles = (episode.podcast?.title ?? "", episode.title)
         duration = engine.duration > 0 ? engine.duration : episode.duration
@@ -794,6 +831,12 @@ final class PlayerEngine {
     /// saved position and ad skipping all have a scale before a sound plays.
     /// If it can't be read, this is the old path: download, then play.
     private func streamThenSwitch(_ episode: Episode, from url: URL, autoplay: Bool, startingAt: TimeInterval?) {
+        if offline() {
+            engine.stop()
+            engine = audio
+            downloadThenPlay(episode, autoplay: autoplay, startingAt: startingAt)
+            return
+        }
         phase = .buffering
         updateNowPlaying()
         if engine !== stream {
@@ -929,6 +972,14 @@ final class PlayerEngine {
         updateNowPlaying()
 
         loadTask = Task { [weak self] in
+            // No connection: once there is one it starts from the web, rather than after the whole download.
+            if let self, self.offline() {
+                await self.untilOnline()
+                guard !Task.isCancelled else { return }
+                guard !episode.wasRemoved else { self.letGoIfRemoved(); return }
+                self.load(episode, autoplay: self.playsOnceOpen, startingAt: self.opening?.at ?? startingAt)
+                return
+            }
             let ok = await DownloadManager.fetchAudio(for: episode)
             guard let self, !Task.isCancelled else { return }
             guard !episode.wasRemoved else { self.letGoIfRemoved(); return }
@@ -937,7 +988,7 @@ final class PlayerEngine {
                 return
             }
             // Round again, now that the file is there.
-            self.load(episode, autoplay: autoplay, startingAt: startingAt)
+            self.load(episode, autoplay: self.playsOnceOpen, startingAt: self.opening?.at ?? startingAt)
         }
     }
 
@@ -1154,7 +1205,18 @@ final class PlayerEngine {
     // MARK: - Transport
 
     func play(from seconds: Double? = nil) {
-        guard currentEpisode != nil else { return }
+        // Nothing of the episode asked for is here yet: it plays once it is. What the engine holds is the last one's sound.
+        if let (episode, at) = opening {
+            guard !episode.wasRemoved else { opening = nil; return }
+            if case .failed = phase { load(episode, startingAt: at); return }
+            playsOnceOpen = true
+            phase = .buffering
+            updateNowPlaying()
+            return
+        }
+        guard let current = currentEpisode else { return }
+        // A stream that broke never plays again: opened anew, or waited for.
+        if engine === stream, stream.hasFailed { load(current, startingAt: seconds ?? currentTime); return }
 
         // The guard here used to be `engine.isRunning`, and that one word was
         // half the resume bug. `isRunning` is the engine's own belief about
@@ -1248,6 +1310,9 @@ final class PlayerEngine {
 
     func pause() {
         trace("pause requested")
+        // Nothing to pause, and Play has to know it must be opened again.
+        if opening != nil, case .failed = phase { return }
+        playsOnceOpen = false
         resumeRetry?.cancel()
         resumeRetry = nil
         engine.pause()
@@ -1350,7 +1415,7 @@ final class PlayerEngine {
         sessionSeconds = 0; sessionAdSeconds = 0; sessionSilenceSeconds = 0
     }
 
-    func togglePlayPause() { isPlaying ? pause() : play() }
+    func togglePlayPause() { showsPause ? pause() : play() }
 
     /// Where the listener was before the last jump made from somewhere other
     /// than the scrubber — a line of the transcript, a search match. The
@@ -1402,6 +1467,7 @@ final class PlayerEngine {
         }
         let target = min(max(0, seconds), max(0, duration - (advanceAtEnd ? 0.2 : 0.01)))
         currentTime = target
+        if opening != nil { opening?.at = target }
         if isPlaying {
             play(from: target)
         } else {
@@ -1508,6 +1574,11 @@ final class PlayerEngine {
     }
 
     func markPlayedAndAdvance() {
+        // Waiting for a connection, none of it was heard: it stays as it is, and only an episode that can play takes its place.
+        if opening != nil, offline(), let waiting = currentEpisode, waiting.analysableFileURL == nil {
+            if let here = upcomingProvider?(waiting, 20).first(where: { $0.analysableFileURL != nil }) { load(here) }
+            return
+        }
         currentEpisode?.isPlayed = true
         currentEpisode?.isNew = false
         currentEpisode?.isInQueue = false
@@ -1598,6 +1669,13 @@ final class PlayerEngine {
     private var silentTicks = 0
 
     private func tick() {
+        let stalled = engine === stream && stream.isWaiting
+        if stalled != streamStalled { streamStalled = stalled }
+        // The connection went and the stream gave up: wait for it to come back.
+        if engine === stream, stream.hasFailed, offline(), let current = currentEpisode {
+            load(current, startingAt: currentTime)
+            return
+        }
         // A call can stop the audio without the interruption reaching us (or
         // before it does). Then the player showed a pause button over silence
         // and the headphones' play did nothing, because we thought we were
@@ -1787,7 +1865,7 @@ final class PlayerEngine {
 
         // A show can decide for itself whether its episodes run on.
         let continues = finished.podcast?.continuousPlaybackOverride ?? settings.continuousPlayback
-        guard continues || force, let next = queueProvider?(finished) else {
+        guard continues || force, let next = queueProvider?(finished).map({ playable($0, after: finished) }) else {
             engine.stop()
             phase = .stopped
             ticker?.cancel()
@@ -1801,6 +1879,14 @@ final class PlayerEngine {
             load(next, autoplay: true)
         }
         if markPlayed { tidyFinished(finished) }
+    }
+
+    /// Pass 99: without a connection, the next one that is on this device, if there is one. Those passed over stay where they are.
+    private func playable(_ next: Episode, after finished: Episode) -> Episode {
+        guard next.analysableFileURL == nil, offline(),
+              let here = upcomingProvider?(finished, 20).first(where: { $0.analysableFileURL != nil }) else { return next }
+        BackgroundLog.shared.note("No connection: went on to a downloaded episode (\(here.title)) before \(next.title)")
+        return here
     }
 
     /// Played, out of Up Next, back to the start — what finishing an episode does.
@@ -1864,6 +1950,7 @@ final class PlayerEngine {
         engine = audio
         currentEpisode = nil
         loadedGuid = nil
+        opening = nil; playsOnceOpen = false
         lastSkip = nil; jumpOrigin = nil; replayRange = nil; previewRange = nil
         pendingListenSeconds = 0
         currentTime = 0; duration = 0
@@ -2215,7 +2302,7 @@ final class PlayerEngine {
                 // silence stops instead; a second press then plays. Pass 25:
                 // either way, the silence stays off for the rest of his line
                 // of jobs.
-                let silenceOnly = !player.isPlaying && KeepAwake.shared.isActive
+                let silenceOnly = !player.showsPause && KeepAwake.shared.isActive
                 KeepAwake.shared.remotePauseArrived()
                 if !silenceOnly { player.pause() }
             }
@@ -2229,7 +2316,7 @@ final class PlayerEngine {
                 // silence (multipoint headphones hand themselves over with
                 // one); a toggle with only the silence playing stops the
                 // silence rather than starting the episode.
-                if player.isPlaying {
+                if player.showsPause {
                     KeepAwake.shared.remotePauseArrived()
                     player.pause()
                 } else if KeepAwake.shared.isActive {

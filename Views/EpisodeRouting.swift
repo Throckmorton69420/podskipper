@@ -410,8 +410,8 @@ struct PreviewEpisodeDetailView: View {
     @ViewBuilder
     private var playButton: some View {
         Button { play() } label: {
-            GlassButtonLabel(title: isCurrent && player.isPlaying ? "Pause" : "Play",
-                             systemImage: isCurrent && player.isPlaying ? "pause.fill" : "play.fill",
+            GlassButtonLabel(title: isCurrent && player.showsPause ? "Pause" : "Play",
+                             systemImage: isCurrent && player.showsPause ? "pause.fill" : "play.fill",
                              font: .headline)
                 .padding(.vertical, 4)
         }

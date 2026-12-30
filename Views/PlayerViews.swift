@@ -169,7 +169,7 @@ struct MiniPlayer: View {
                     player.togglePlayPause()
                     Haptics.select()
                 } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    Image(systemName: player.showsPause ? "pause.fill" : "play.fill")
                         .font(.system(size: UIScale.pt(19)))
                         // Pass 58: 44 points, as the skip buttons beside it
                         // (accessibility audit: 36 was too small a target).
@@ -178,7 +178,7 @@ struct MiniPlayer: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                .accessibilityLabel(player.showsPause ? "Pause" : "Play")
 
                 // Only where there is room. In the inline placement the
                 // accessory is a narrow pill beside the tab bar and a third
@@ -272,6 +272,7 @@ struct MiniPlayer: View {
         }
 
         private var text: String {
+            if player.isWaitingForConnection { return "No connection" }   // the longer words of the player don't fit here
             if let skip = player.lastSkip {
                 return "Skipped \(Int(skip.seconds))s\(skip.sponsor.isEmpty ? "" : " · \(skip.sponsor)")"
             }
@@ -320,14 +321,14 @@ extension MiniPlayer {
                 Button {
                     player.togglePlayPause()
                 } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    Image(systemName: player.showsPause ? "pause.fill" : "play.fill")
                         .font(.system(size: 18))
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                .accessibilityLabel(player.showsPause ? "Pause" : "Play")
                 button("goforward.30", label: "Skip forward") { player.skipForward() }
                 if full {
                     SleepTimerButton(options: [5, 10, 15, 30, 45, 60])
@@ -968,7 +969,13 @@ struct PlayerView: View {
     /// The chapter, a loading problem, or the streaming note, under the show.
     @ViewBuilder
     private var statusLine: some View {
-        if let chapter = player.currentChapter {
+        if player.isWaitingForConnection {
+            Label("Waiting for a connection", systemImage: "wifi.slash")
+                .font(.footnote)
+                .foregroundStyle(.quiet)
+                .lineLimit(actionTextSize.isAccessibilitySize ? 3 : 1)
+                .accessibilityIdentifier("WaitingForConnection")
+        } else if let chapter = player.currentChapter {
             Button { activeSheet = .chapters } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "list.bullet.indent").font(.footnote)
@@ -978,7 +985,7 @@ struct PlayerView: View {
             }
             .buttonStyle(.plain)
         } else if let error = player.loadError {
-            Text(error).font(.footnote).foregroundStyle(.orange).lineLimit(1)
+            Text(error).font(.footnote).foregroundStyle(.orange).lineLimit(actionTextSize.isAccessibilitySize ? 4 : 1)
         } else if player.isStreaming {
             // Task 07: playing before the download is in. The equaliser and
             // repairs can't reach a stream (`StreamEngine`), so it says when
@@ -1325,7 +1332,7 @@ struct PlayerView: View {
                 player.togglePlayPause()
                 Haptics.select()
             } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                Image(systemName: player.showsPause ? "pause.fill" : "play.fill")
                     .font(.system(size: UIScale.pt(44), weight: .regular))
                     .foregroundStyle(.primary)
                     .frame(width: 76, height: 72)
@@ -1333,7 +1340,7 @@ struct PlayerView: View {
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+            .accessibilityLabel(player.showsPause ? "Pause" : "Play")
             .frame(maxWidth: .infinity)
             transportButton(symbol: "goforward.30", size: UIScale.pt(30), label: "Skip forward") {
                 player.skipForward()
@@ -1499,7 +1506,7 @@ struct PlayerView: View {
     }
 
     private func watchOnYouTube(_ video: YouTubeVideo, episode: Episode) {
-        let wasPlaying = player.isPlaying
+        let wasPlaying = player.showsPause
         let start = YouTubeLink.videoTime(fromAudio: player.currentTime, insertedAds: Self.insertedAds(episode))
         if wasPlaying { player.pause() }
         activeSheet = .youtube(video, start: start, wasPlaying: wasPlaying)
@@ -4048,12 +4055,12 @@ struct TranscriptReadingBar: View {
                 }
                 .accessibilityLabel("Skip back")
                 Button { player.togglePlayPause(); Haptics.select() } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    Image(systemName: player.showsPause ? "pause.fill" : "play.fill")
                         .font(.title2.weight(.bold))
                         .frame(width: 44, height: 44)
                         .contentTransition(.symbolEffect(.replace))
                 }
-                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                .accessibilityLabel(player.showsPause ? "Pause" : "Play")
                 .accessibilityIdentifier("TranscriptBarPlay")
                 Button { player.skipForward(); Haptics.select() } label: {
                     Image(systemName: "goforward.30").font(.title3.weight(.semibold))
@@ -4098,7 +4105,7 @@ private struct FullScreenTransport: View {
                     Image(systemName: "gobackward.15").font(.title2.weight(.semibold))
                 }
                 Button { player.togglePlayPause(); Haptics.select() } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    Image(systemName: player.showsPause ? "pause.fill" : "play.fill")
                         .font(.system(size: 30, weight: .bold))
                         .frame(width: 60, height: 60)
                 }

@@ -58,6 +58,7 @@ final class ScreenshotTests: XCTestCase {
         if name.contains("testVideoPlayer") { app.launchArguments += ["-SimulateRoutePause"] }
         if name.contains("testHeroCards") { app.launchArguments += ["-HeroCardDemo"] }
         if name.contains("testPass76Hero") { app.launchArguments += ["-HeroCardDemo"] }
+        if name.contains("Pass99Playing") { app.launchArguments += ["-OfflineDemo"] }
         if name.contains("testVideoFailure") { app.launchArguments += ["-VideoFailureDemo"] }
         if name.contains("testPassEleven") { app.launchArguments += ["-YouTubeDemo", "-StatusDemo"] }
         if name.contains("testPassNineteen") { app.launchArguments += ["-UITestStalledJob", "-SegmentTagPreview"] }
@@ -1276,6 +1277,43 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["PlayerArtwork"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Pause"].firstMatch.exists)
         capture("video-failure-02-audio")
+    }
+
+    /// Pass 99: without a connection, an episode that isn't on this device says what it is waiting for, and Pause stops the wait.
+    func testPass99PlayingWithoutAConnection() throws { try waitWithoutAConnection("offline") }
+    func testAccessiblePass99PlayingWithoutAConnection() throws { try waitWithoutAConnection("offline-large") }
+
+    private func waitWithoutAConnection(_ shot: String) throws {
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        dismissOnboarding()
+        app.open(URL(string: "podskipper://play/demo-2-1")!)
+        // Its ads haven't been looked for, so the app asks first, and answers itself after five seconds.
+        let playNow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play now'")).firstMatch
+        if playNow.waitForExistence(timeout: 4), playNow.isHittable { playNow.tap() }
+        let mini = app.descendants(matching: .any).matching(identifier: "MiniPlayer").firstMatch
+        XCTAssertTrue(mini.waitForExistence(timeout: 10))
+        settle(timeout: 2)
+        capture(shot + "-00-mini-player")
+        tapMiniPlayer(mini)
+        let waiting = app.descendants(matching: .any)["WaitingForConnection"].firstMatch
+        XCTAssertTrue(waiting.waitForExistence(timeout: 15), "The player doesn't say why there is no sound.")
+        let large = shot.hasSuffix("large")
+        if !large { assertPlayerFits("waiting for a connection") }
+        capture(shot + "-01-player")
+        // At the largest text the page scrolls, and the buttons are further down.
+        func button(_ label: String) -> XCUIElement? {
+            for _ in 0..<(large ? 6 : 1) {
+                if let found = app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first(where: { $0.isHittable }) { return found }
+                scrollPageUp()
+                settle(timeout: 1)
+            }
+            return nil
+        }
+        try XCTUnwrap(button("Pause"), "No Pause to stop the wait with.").tap()
+        XCTAssertTrue(waiting.waitForNonExistence(timeout: 5), "Paused, it still says it is waiting.")
+        capture(shot + "-02-paused")
+        try XCTUnwrap(button("Play")).tap()
+        XCTAssertTrue(waiting.waitForExistence(timeout: 5))
     }
 
     /// Pass 54: Settings › iCloud's Cloudflare sync rows; Basic/Hard results
