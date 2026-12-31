@@ -12,6 +12,7 @@ Where things stand today, honestly:
 
 | Phase | State |
 |---|---|
+| Pass 98, seventh batch (31 Dec) | **pushed (`7aa4f95`), not seen on the phone:** why the phone got hot (`build/p100/HEAT.md`: not the Reader; automatic episodes begun back to back on a warm phone, and spells with only playback the log can't explain), automatic work waits on a warm phone, a log of how busy PodSkipper and the phone are, history falls logged and put back, the restore one tap from Statistics. 1,024 tests, 0 failures. |
 | Pass 98, second to fourth batch (29 Dec) | **pushed (`9ef6710`, `568e64c`, `69fa9fd`), not seen on the phone:** older downloads compared once more, less writing to storage, a freeze log that leaves out time away; ads added on download found exactly, on 12 of 14 library shows, with or without a clean copy, a CPU budget that counts what was used on screen, slow saves named in the log. HANDOFF §1z36 |
 | Pass 98 (29 Dec) | **pushed:** the history says how full it is, the ad reader is tried again, every checklist item tested here, all three Kaggle accounts and the Mac labelling (`10264b5`). [PASS98-PROMPT](PASS98-PROMPT.md), HANDOFF §1z36 |
 | Pass 97 (29 Dec) | **pushed, waiting on the phone:** the full listening history from a restore file, a History page that lists it, daily copies and a check at each launch (`a4abed7`). [PASS97-PROMPT](PASS97-PROMPT.md), HANDOFF §1z35 |

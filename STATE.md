@@ -1,4 +1,4 @@
-# STATE — PodSkipper (updated 2026-12-29)
+# STATE — PodSkipper (updated 2026-12-31)
 
 What a new session needs first. Everything else: [HANDOFF](claude/HANDOFF.md) (newest section first), [REQUEST-CATALOG](claude/REQUEST-CATALOG.md),
 [FINISH-PLAN](claude/FINISH-PLAN.md), the Reader's plan and rules in [PLAN](build/p91/PLAN.md). Passes 76 to 97 as they stood here:
@@ -10,9 +10,10 @@ What a new session needs first. Everything else: [HANDOFF](claude/HANDOFF.md) (n
 - **Second and third batch pushed:** `9ef6710` (IPA ✓ 52516063023) and `568e64c`: ads added on download cut exactly on 12 of 14 library shows, pacing over three minutes, slow saves in the log (HANDOFF §1z36). IPA ✓ 52522762645.
 - **Fifth batch pushed:** `4a08fc0`: exact breaks already known are never lost by a new comparison (1,001 tests, device and Mac builds). IPA ✓ 52578108711.
 - **Sixth batch pushed:** `6fade6f`: playing without a signal, sleep no longer a freeze (1,014 unit tests ran, 0 failures (10 skipped), device and Mac builds). IPA ✓ 52655377075, release `latest`.
+- **Seventh batch pushed:** `7aa4f95`: automatic work waits on a warm phone and stops on a hot one (why: `build/p100/HEAT.md`), the log says how busy PodSkipper and the phone were, history falls are logged and put back, the restore is one tap from Statistics (1,024 unit tests, 0 failures, 10 skipped). IPA ✓ 52919476419, release `latest`.
 - **Fourth batch pushed:** `69fa9fd` (IPA ✓ 52531908326, built from the empty commit `1b447b8`; GitHub had no runner for the first): older downloads get exact breaks, transcript words out of the library row, time away no longer a freeze. Phone stacks: `build/p98/symbolicate.py` with the IPA's own binary, never a rebuild.
 - **40-show probe, done 29 Dec 08:51:** the shipped pair misses 8.3% [5.6, 12.0] of 171 min of exactly known added ads: go, after stu5 is judged. Design fixed in `build/p91/PLAN.md` (29 Dec 09:00). Shows to learn from: 494 in `build/p98/added-pool.json`; 23 of 24 tried give exact breaks.
-- **Running:** `build/p95/r3drive.py` (labels, windows, stu5, scoring) (no Kaggle session open until the hours return) and `build/p95/mac_label.py` on the Mac's GPU. PIDs in `<log>.pid`. GPU hours come back 1 Jan 19:00 EST. 25 batches left at 19:28 on 29 Dec (17 larger ones, about 4 to 8 h each on the Mac, 11 to 16 of them done before the hours return, and 8 gold parts): keep simulators and other heavy work off the Mac until then. The gold parts are already on all three Kaggle accounts (29 Dec 10:36). Wait with `build/p98/wait_event.sh` (background; ends at the first event).
+- **Running:** `build/p95/r3drive.py` (labels, windows, stu5, scoring) (no Kaggle session open until the hours return) and `build/p95/mac_label.py` on the Mac's GPU. PIDs in `<log>.pid`. GPU hours come back 1 Jan 19:00 EST. 52 of 70 batches done at 00:17 on 31 Dec; 10 full-size ones left on the Mac (about 3.9 h each) and 8 gold parts: keep simulators and other heavy work off the Mac until then. The gold parts are already on all three Kaggle accounts (29 Dec 10:36). Wait with `build/p98/wait_event.sh` (background; ends at the first event).
 - **Check:** `tail -3 build/p95/r3drive.log build/p95/mac_label.log; ~/Developer/pk-ml/bin/python build/p97/left.py`. After a reboot start both with the line in their headers. `touch build/p91/hold-mac` pauses the Mac's part during tests.
 - **Next:** on "== round 2, second step complete" judge stu5 by the rule in `build/p91/PLAN.md` (28 Dec 17:50). stu4's trio failed G3b (Δ +0.34 [−0.48, +1.67]) and doesn't ship.
   Steps, in order: (1) `~/Developer/pk-ml/bin/python build/p95/judge.py stu5` (G3a, and stu1's trio beside it; 18 min on this Mac, run it detached; rehearsed on stu4 29 Dec, same G3a verdicts as recorded); (2) for each that passes: `build/p91/g3.sh grid`, `pool`, then judge the new batches blind under `build/p84/adj/RUBRIC.md`, then `g3.sh cost`; (3) podcast set as for stu4 (`build/p91/logs/rss2-stu4.log`, `rss2-collect.sh`); (4) apply the rule, record in PLAN.
@@ -30,7 +31,7 @@ A release-quality personal-sideload app that matches Apple Podcasts 27.3 and fin
 3. **27.3 parity** on iPhone, iPad and Mac. **App Store:** a separate future decision (SponsorBlock data is CC BY-NC-SA).
 
 ## Waiting on the user
-- Nothing blocks. Export 1798591118 (29 Dec 19:38 EST, read) has 1,450 played from 8 Nov 2024 and "last restored: Never": the restore file still has to be opened in the app, once, by the user (steps in PASS98-PROMPT §2).
+- Nothing blocks. Export 1798694089 (31 Dec 00:14 EST, read) has 1,452 played from 8 Nov 2024 and "last restored: Never": the restore file still has to be opened in the app, once, by the user (steps in PASS98-PROMPT §2).
 
 ## Dead ends (with evidence; don't repeat)
 - Decoder evidence weighted by raw sentence length (P83 τ 7): bridges short banter between reads → Hard 90–92. Keep a 5 s floor.
