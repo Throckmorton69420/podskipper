@@ -20,7 +20,7 @@ enum EpisodeBatch {
             if played { episode.isNew = false; episode.isInQueue = false }
         }
         finish(context, episodes)
-        if !played { HistoryCare.shared.changedByHand(context) }
+        if !played { HistoryCare.shared.changedByHand(context, "\(episodes.count) episodes marked not played here") }
     }
 
     /// To the end of Up Next, in the order given.

@@ -64,6 +64,7 @@ struct EpisodeListRow: View {
             episode.isPlayed.toggle()
             if episode.isPlayed { episode.isNew = false; episode.isInQueue = false }
             context.saveOrReport()
+            if !episode.isPlayed { HistoryCare.shared.changedByHand(context, "\(episode.title) marked not played here") }
             if let podcast = episode.podcast { CountsCache.invalidate(podcast) }
             LibraryTotals.shared.invalidate()
             changed?()

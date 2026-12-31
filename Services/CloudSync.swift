@@ -623,6 +623,8 @@ extension CloudSync {
         // the main thread, for everything synced, each time anything arrived.
         let news = remote.filter { taken[$0.key] != $0.value }
         let guids = Array(news.keys)
+        var marked = 0
+        var clearing: [(episode: Episode, flags: Listening)] = []
         for start in stride(from: 0, to: guids.count, by: 400) {
           let some = Array(guids[start..<min(start + 400, guids.count)])
           let here = (try? context.fetch(FetchDescriptor<Episode>(predicate: #Predicate { some.contains($0.guid) }))) ?? []
@@ -642,7 +644,8 @@ extension CloudSync {
             }
             let flags = Self.merged(local: local, remote: theirs)
             if theirs.fa > local.fa || flags.pl != local.pl || flags.st != local.st {
-                if episode.isPlayed != flags.pl { episode.isPlayed = flags.pl }
+                if episode.isPlayed, !flags.pl { clearing.append((episode, flags)) }
+                else if episode.isPlayed != flags.pl { episode.isPlayed = flags.pl; marked += 1 }
                 if flags.pl, episode.isNew { episode.isNew = false }
                 if episode.isStarred != flags.st { episode.isStarred = flags.st }
                 ledger[guid] = [flags.pl ? 1 : 0, flags.st ? 1 : 0, flags.fa]
@@ -652,7 +655,32 @@ extension CloudSync {
             }
           }
         }
+        if marked > 0 { BackgroundLog.shared.note("Sync: \(marked) marked played on another device") }
+        // Pass 100: "not played" from another device was taken without limit or a word in the log.
+        let shows = Set(clearing.map { $0.episode.podcast?.feedURL ?? "" }).count
+        let refused = !clearing.isEmpty && Self.isMassClearing(clearing.count, shows: shows, of: HistoryKeeper.counts(context)?.played ?? 0)
+        if refused {
+            for (episode, flags) in clearing { ledger[episode.guid] = [1, flags.st ? 1 : 0, now.timeIntervalSince1970] }
+        } else {
+            for (episode, _) in clearing { episode.isPlayed = false }
+        }
         defaults.set(ledger, forKey: Self.flagsLedgerKey)
+        guard !clearing.isEmpty else { return }
+        if refused {
+            BackgroundLog.shared.note("Sync: another device says \(clearing.count) played episodes of \(shows) show\(shows == 1 ? "" : "s") are not played, all at once. "
+                + "That is a library that lost its history, not someone marking them: they stay played here and are sent back")
+            // Noted as changed just now, so ours is the newer record.
+            _ = Self.writeListening(clearing.map(\.episode), store: store, defaults: defaults, now: now)
+            sendThroughRelay()
+        } else if self === CloudSync.shared {
+            HistoryCare.shared.changedByHand(context, "\(clearing.count) marked not played on another device")
+        }
+    }
+
+    /// Whether this many "not played" at once is a device that lost its history. A whole show, or a few dozen chosen
+    /// episodes, are marked by hand; a tenth of everything across several shows, or most of it, isn't.
+    nonisolated static func isMassClearing(_ count: Int, shows: Int, of played: Int) -> Bool {
+        count >= 20 && count * 10 > played && (shows >= 3 || count * 2 > played)
     }
 
     /// Records an unfollow here so other devices don't add the show back.
@@ -685,8 +713,9 @@ extension CloudSync {
                 continue
             }
             if PlayerEngine.shared.currentEpisode?.podcast?.feedURL == feed { continue }
+            let title = show.title, played = show.episodes.count(where: \.isPlayed)
             context.delete(show)
-            BackgroundLog.shared.note("\(transportName): unfollowed \(show.title), as on your other device")
+            HistoryCare.shared.changedByHand(context, "\(transportName) unfollowed \(title), as on your other device, with \(played) played")
         }
     }
 

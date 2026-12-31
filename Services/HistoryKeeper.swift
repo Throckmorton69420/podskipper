@@ -18,11 +18,19 @@ enum HistoryKeeper {
     struct Counts: Codable, Equatable, Sendable {
         var shows = 0, played = 0, sessions = 0
 
-        /// Most of it gone at once. Listening only ever adds; the few ways to take history away note it as they do.
+        /// More than a tenth of it gone (Pass 100; it was more than half). Listening only ever adds, and every way to take
+        /// history away says so as it does (`HistoryCare.changedByHand`), so a fall nobody noted is a loss.
         func lost(to now: Counts) -> Bool {
-            func gone(_ before: Int, _ after: Int) -> Bool { before - after >= 20 && after * 2 < before }
+            func gone(_ before: Int, _ after: Int) -> Bool { before - after >= 20 && after * 10 < before * 9 }
             let emptied = now == Counts() && played + sessions > 0
             return emptied || gone(played, now.played) || gone(sessions, now.sessions)
+        }
+
+        /// "1,450 → 1,037 played, 27 → 0 sessions"; nil when nothing went down.
+        func fall(to now: Counts) -> String? {
+            let parts = [(played, now.played, "played"), (sessions, now.sessions, "sessions")]
+                .filter { $0.0 > $0.1 }.map { "\($0.0.formatted()) → \($0.1.formatted()) \($0.2)" }
+            return parts.isEmpty ? nil : parts.joined(separator: ", ")
         }
     }
 
@@ -212,6 +220,7 @@ final class HistoryCare {
     private var working: Task<Void, Never>?
     /// What the library held before it was lost, found at launch; its history is put back once sync has had its turn.
     private(set) var missing: HistoryKeeper.Counts?
+    private var puttingBack = false
     private static let keptKey = "history.keptAt", sentKey = "history.sentAt", monthKey = "history.sentMonth"
     static let clearedKey = "history.clearedAt"
     static let restoredKey = "history.lastRestored", reachKey = "history.reach"
@@ -221,6 +230,13 @@ final class HistoryCare {
         let d = UserDefaults.standard
         return [("Listening history", d.string(forKey: reachKey) ?? "Not counted yet"),
                 ("Listening history last restored", d.string(forKey: restoredKey) ?? "Never")]
+    }
+
+    /// Whether listening from before 28 Dec 2026 is gone and nothing has been put back: the history pages then say so and
+    /// offer the file (Pass 100; it was three taps away in a menu, and was never found).
+    static func offersRestore(_ context: ModelContext, defaults: UserDefaults = .standard) -> Bool {
+        if DemoData.isEnabled { return defaults.bool(forKey: "history.showMissing") }   // for its picture
+        return defaults.string(forKey: restoredKey) == nil && HistoryRescue.isNeeded(context)
     }
 
     /// Counts it off the main thread, for `facts`.
@@ -241,17 +257,28 @@ final class HistoryCare {
     }
 
     /// At launch, before anything else touches the library. True when most of the history is gone.
-    func check(_ context: ModelContext, folder: URL = HistoryKeeper.folder) -> Bool {
-        guard let before = HistoryKeeper.latest(in: folder), let now = HistoryKeeper.counts(context), before.lost(to: now) else { return false }
+    /// Pass 100: also as the app leaves and comes back, and it says so when only a little has gone.
+    @discardableResult
+    func check(_ context: ModelContext, when: String = "since PodSkipper last ran", folder: URL = HistoryKeeper.folder) -> Bool {
+        guard missing == nil, let before = HistoryKeeper.latest(in: folder), let now = HistoryKeeper.counts(context) else { return missing != nil }
+        guard before.lost(to: now) else {
+            if let fall = before.fall(to: now) {
+                BackgroundLog.shared.note("History: \(fall) \(when), and nothing noted why")
+                HistoryKeeper.noteLatest(now, in: folder)
+            }
+            return false
+        }
         missing = before
-        BackgroundLog.shared.note("History: most of it is missing (\(before.played) → \(now.played) played, \(before.sessions) → \(now.sessions) sessions); "
+        BackgroundLog.shared.note("History: some of it went missing \(when) (\(before.fall(to: now) ?? "everything")), and nothing noted why; "
             + "it will be put back from PodSkipper's own copy, and nothing missing is sent as cleared")
         return true
     }
 
     /// After sync's first pass, so shows are not followed twice.
     func putBackIfMissing(_ context: ModelContext) async {
-        guard let before = missing else { return }
+        guard let before = missing, !puttingBack else { return }
+        puttingBack = true
+        defer { puttingBack = false }
         let best = await Task.detached { HistoryKeeper.best(for: before) }.value
         guard let best else {
             BackgroundLog.shared.note("History: there is no copy to put back")
@@ -286,7 +313,14 @@ final class HistoryCare {
 
     /// As the app leaves the screen: what it holds is noted every time, a full copy is made at most hourly.
     func leaving(_ context: ModelContext) {
-        guard !DemoData.isEnabled, missing == nil, let now = HistoryKeeper.counts(context) else { return }
+        guard !DemoData.isEnabled else { return }
+        let known = missing != nil
+        guard !check(context, when: "while PodSkipper was open") else {
+            // Before sync sends anything as the app leaves: what is missing isn't "taken back".
+            if !known { LostLibrary.forget(.standard) }
+            return
+        }
+        guard let now = HistoryKeeper.counts(context) else { return }
         HistoryKeeper.noteLatest(now)
         let last = UserDefaults.standard.double(forKey: Self.keptKey)
         guard now.played + now.sessions > 0, Date.now.timeIntervalSince1970 - last >= 3_600, working == nil else { return }
@@ -298,10 +332,22 @@ final class HistoryCare {
         }
     }
 
-    /// After history is taken away by hand (Clear, many episodes marked unplayed): not a loss.
-    func changedByHand(_ context: ModelContext) {
-        guard let now = HistoryKeeper.counts(context) else { return }
-        HistoryKeeper.noteLatest(now)
+    /// After history is taken away on purpose, with what did it: not a loss, but never silent (Pass 100).
+    func changedByHand(_ context: ModelContext, _ what: String, folder: URL = HistoryKeeper.folder) {
+        guard missing == nil, let now = HistoryKeeper.counts(context) else { return }
+        // What was noted last can be older than what was played since; the reason is said either way.
+        let fall = HistoryKeeper.latest(in: folder).flatMap { $0.fall(to: now) }
+        BackgroundLog.shared.note("History: \(what)" + (fall.map { " (\($0))" } ?? ""))
+        HistoryKeeper.noteLatest(now, in: folder)
+    }
+
+    /// Follows no longer wanted: what goes with the show is said, and other devices are told.
+    func unfollow(_ show: Podcast, in context: ModelContext) {
+        let title = show.title, played = show.episodes.count(where: \.isPlayed)
+        CloudSync.shared.noteUnfollowed(feed: show.feedURL)
+        context.delete(show)
+        context.saveOrReport()
+        changedByHand(context, "\(title) unfollowed here, with \(played) played episode\(played == 1 ? "" : "s")")
     }
 
     func keepNow(_ context: ModelContext) async {

@@ -13,10 +13,12 @@ struct StatsView: View {
     /// property fed by a `@Query` it re-ran on every render of a scrolling
     /// screen with charts on it.
     @State private var summary = StatsService.Summary()
+    @State private var offersRestore = false
 
     private func reload() {
         let episodes = (try? context.fetch(FetchDescriptor<Episode>())) ?? []
         summary = StatsService.summarize(sessions: sessions, episodes: episodes)
+        offersRestore = HistoryCare.offersRestore(context)
     }
 
     var body: some View {
@@ -45,6 +47,7 @@ struct StatsView: View {
 
     private var content: some View {
         List {
+            if offersRestore { MissingHistoryRow() }
             Section {
                 VStack(spacing: 14) {
                     HStack {
@@ -189,11 +192,31 @@ struct HistoryLog: Sendable, Equatable {
     }
 }
 
+/// Heads Statistics and History while listening from before 28 December is missing.
+private struct MissingHistoryRow: View {
+    var body: some View {
+        Section {
+            NavigationLink { HistoryCopiesView(picksFile: true) } label: {
+                Label {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Some history is missing").font(.subheadline.weight(.semibold))
+                        Text("What you played before December 28 isn't all here. Choose your history file to add it back.")
+                            .font(.footnote).foregroundStyle(.quiet)
+                    }
+                } icon: { Image(systemName: "clock.arrow.circlepath").foregroundStyle(Theme.accentHot) }
+            }
+            .accessibilityIdentifier("history.missing")
+            .contentRow()
+        }
+    }
+}
+
 struct HistoryView: View {
     @Environment(\.modelContext) private var context
     @State private var log: HistoryLog?
     @State private var confirm: Confirmation?
     @State private var showsCopies = false
+    @State private var offersRestore = false
 
     var body: some View {
         Group {
@@ -234,6 +257,7 @@ struct HistoryView: View {
 
     private func list(_ log: HistoryLog) -> some View {
         List {
+            if offersRestore { MissingHistoryRow() }
             if log.reach.played > 0 {
                 Text(log.reach.sentence)
                     .font(.footnote).foregroundStyle(.quiet)
@@ -284,6 +308,7 @@ struct HistoryView: View {
             try? HistoryLog.read(ModelContext(container), clearedAt: at > 0 ? Date(timeIntervalSince1970: at) : nil)
         }.value
         if let read, read != log { log = read }
+        offersRestore = HistoryCare.offersRestore(context)
     }
 
     private func askToClear() {
@@ -295,7 +320,7 @@ struct HistoryView: View {
             for session in sessions { context.delete(session) }
             context.saveOrReport()
             UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: HistoryCare.clearedKey)
-            HistoryCare.shared.changedByHand(context)
+            HistoryCare.shared.changedByHand(context, "cleared here")
             await reload()
         }
     }
@@ -303,6 +328,9 @@ struct HistoryView: View {
 
 /// Pass 97: the copies of the history (`HistoryKeeper`), and putting one back.
 struct HistoryCopiesView: View {
+    /// Opens the file picker as the page comes up.
+    var picksFile = false
+    @State private var picked = false
     @Environment(\.modelContext) private var context
     @State private var here: [HistoryKeeper.Copy]?
     @State private var away: [HistoryCare.AwayCopy]?
@@ -325,12 +353,7 @@ struct HistoryCopiesView: View {
                 if let note { ResultNoteRow(note: note).contentRow() }
             }
             Section {
-                Button {
-                    DocumentPicker.present(types: [.json, .data]) { urls in
-                        guard let url = urls.first else { return }
-                        Task { await run(from: url.lastPathComponent) { try HistoryKeeper.unpack(try OPMLService.readPicked(url)) } }
-                    }
-                } label: { Label("Restore From a File", systemImage: "folder") }
+                Button { pickFile() } label: { Label("Restore From a File", systemImage: "folder") }
                 .accessibilityIdentifier("history.fromFile")
                 .contentRow()
             }
@@ -361,6 +384,19 @@ struct HistoryCopiesView: View {
         .amoledScreen()
         .confirmation($confirm)
         .task { await reload() }
+        .onAppear {
+            guard picksFile, !picked else { return }
+            picked = true
+            // Once the page has finished sliding in: a picker presented during it is dropped.
+            Task { try? await Task.sleep(for: .milliseconds(600)); pickFile() }
+        }
+    }
+
+    private func pickFile() {
+        DocumentPicker.present(types: [.json, .data]) { urls in
+            guard let url = urls.first else { return }
+            Task { await run(from: url.lastPathComponent) { try HistoryKeeper.unpack(try OPMLService.readPicked(url)) } }
+        }
     }
 
     private func row(_ at: Date, _ counts: HistoryKeeper.Counts, from device: String? = nil,

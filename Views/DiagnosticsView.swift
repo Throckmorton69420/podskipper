@@ -1277,7 +1277,9 @@ struct DiagnosticsDataPage: View {
             let result: DiagnosticLogCleanupResult
             switch record {
             case .timings: result = await TimingLog.shared.prune(before: before)
-            case .background: result = await BackgroundLog.shared.prune(before: before)
+            case .background:
+                LoadLog.shared.clear(before: before)
+                result = await BackgroundLog.shared.prune(before: before)
             case .attempts: result = await FinderAttemptLog.shared.prune(before: before)
             case .reports: result = await MetricsSubscriber.shared.prune(before: before)
             case .playback:

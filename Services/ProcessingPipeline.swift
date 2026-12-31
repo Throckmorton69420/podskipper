@@ -602,6 +602,7 @@ final class ProcessingPipeline {
         stopModelCatchUp()
         isRunning = true
         currentOrigin = origin
+        ReaderPacing.refresh()
         currentEpisodeTitle = episode.title
         currentEpisodeGUID = episode.guid
         currentEpisode = episode
@@ -803,7 +804,7 @@ final class ProcessingPipeline {
                         reason: abandoned ? "Waiting for the interrupted worker to finish stopping" : "Work was interrupted; completed stages are kept")
         }
         if abandoned { jobToken = UUID() }
-        if currentOrigin == .user { batchDone = min(batchTotal, batchDone + 1) }
+        if currentOrigin == .user { batchDone = min(batchTotal, batchDone + 1) } else { Self.automaticEndedAt = .now }
         currentCredit = 0
         stopping = false
         pausing = false
@@ -2854,7 +2855,7 @@ final class ProcessingPipeline {
 
     /// Whether heavy background re-labelling may run now: plugged in (when
     /// the "only while charging" setting is on), not in Low Power Mode, and
-    /// not already warm.
+    /// not hot.
     private func mayMaintain() -> Bool {
         guard let settings, !DemoData.isEnabled else { return false }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { return false }
@@ -2862,8 +2863,11 @@ final class ProcessingPipeline {
         // 46 of his 64 episodes still had the old one's cuts — This American
         // Life's "Reaching Out" with 56 minutes of it marked — because his
         // phone sits at serious most of the time it is open): a re-label is
-        // seconds of the processor per episode, so only critical stops it.
-        if ProcessInfo.processInfo.thermalState == .critical { return false }
+        // seconds of the processor per episode, so only critical stopped it.
+        // Pass 100: a hundred of them in a row are an hour of it (5,442 to
+        // 7,746 s a day on 23 to 27 Dec), and the overnight windows, all at
+        // nominal, do them anyway. A hot phone is left alone.
+        if Self.heatHoldNow { return false }
         if settings.processOnlyWhileCharging {
             let battery = UIDevice.current.batteryState
             // Pass 25: a re-label is PodSkipper's own reader over a stored
@@ -3546,10 +3550,55 @@ final class ProcessingPipeline {
         // His rule: nothing heavy starts in the background on its own.
         if UIApplication.shared.applicationState == .background { return "Waiting until you open PodSkipper" }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { return "Waiting — Low Power Mode is on" }
-        switch ProcessInfo.processInfo.thermalState {
-        case .serious, .critical: return "Waiting for the \(Diagnostics.deviceName) to cool down"
-        default: return nil
+        return heatHoldNow
+            ? "Waiting for the \(Diagnostics.deviceName) to cool down" : nil
+    }
+
+    // MARK: Heat (Pass 100)
+
+    nonisolated static func isHot(_ state: ProcessInfo.ThermalState) -> Bool { state == .serious || state == .critical }
+
+    /// How long a warm device is left alone before the next piece of work nobody asked for. In his 18 to 29 Dec logs, new
+    /// episodes begun on a warm phone made it hot 5 times in 10, against 2 in 57 on a cool one, mostly one started right
+    /// after another. All 29 warm spells that turned hot did so within 20 minutes; 50 of the 52 that cooled did too.
+    /// One still only warm after this long is staying there (a hot day), and goes on, one episode per wait.
+    nonisolated static let warmFor: TimeInterval = 20 * 60
+
+    /// When the last job nobody asked for ended.
+    private(set) static var automaticEndedAt: Date?
+
+    static var heatHoldNow: Bool {
+        heatHold(ProcessInfo.processInfo.thermalState, warmSince: HeatLog.warmSince(), lastWork: automaticEndedAt)
+    }
+
+    /// Whether work nobody asked for waits because of heat.
+    nonisolated static func heatHold(_ state: ProcessInfo.ThermalState, warmSince: Date?, lastWork: Date?, now: Date = .now) -> Bool {
+        if isHot(state) { return true }
+        guard state != .nominal, let since = [warmSince, lastWork].compactMap({ $0 }).max() else { return false }
+        return now.timeIntervalSince(since) < warmFor
+    }
+
+    /// Called at each change of the device's heat. Heat was looked at only before an automatic job began: on 29 Dec one
+    /// made his phone hot, and then ran on for another three minutes until he left the app. It stops now, keeping its transcript and
+    /// answers; `PrepareAhead` asks for it again each minute, and it carries on once the device is cool. A job he
+    /// started goes on: he is waiting for it, and it paces itself (`ThermalPacing`).
+    func heatChanged(_ state: ProcessInfo.ThermalState) {
+        ReaderPacing.refresh()
+        guard Self.isHot(state) else {
+            if UIApplication.shared.applicationState == .active { PrepareAhead.shared.refresh() }
+            return
         }
+        if maintenanceTask != nil {
+            stopMaintenance()
+            BackgroundLog.shared.note("Re-labelling older episodes stopped for the heat; it starts again another time")
+        }
+        stopModelCatchUp()
+        styleTask?.cancel()
+        if isRunning, currentOrigin == .automatic {
+            BackgroundLog.shared.note("Automatic job stopped for the heat at \(stage.label) \(Int(overallFraction * 100))% (what it has done is kept)")
+            cancelCurrentJob()
+        }
+        if isRunning ? currentOrigin == .automatic : backgroundJob != nil { cancelBackgroundWork() }
     }
 
     /// A speculative job that has sat for minutes without starting anything
@@ -4050,6 +4099,8 @@ final class ProcessingPipeline {
         let pending = Array((origin == .user ? waiting : Self.nearestToDoneFirst(waiting)).prefix(limit))
         for (index, episode) in pending.enumerated() {
             guard !Task.isCancelled else { break }
+            // Pass 100: one stopped for the heat isn't followed by the next.
+            if origin == .automatic, Self.heatHoldNow { break }
             queueRemaining = pending.count - index - 1
             await process(episode, origin: origin)
         }
@@ -4154,7 +4205,7 @@ final class ProcessingPipeline {
         if let error = jobs.storageError { return "the list of jobs couldn’t be read (\(error))" }
         if !charging { return "nothing of yours was waiting, and other work waits for a charger" }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { return "Low Power Mode is on" }
-        if ProcessInfo.processInfo.thermalState == .critical { return "the \(Diagnostics.deviceName) was too hot" }
+        if Self.isHot(ProcessInfo.processInfo.thermalState) { return "the \(Diagnostics.deviceName) was too hot" }
         return "every episode was up to date"
     }
 

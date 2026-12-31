@@ -29,7 +29,9 @@ enum HeatLog {
             launchedAt = .now
             observer = NotificationCenter.default.addObserver(
                 forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: nil) { _ in
-                    record(ProcessInfo.processInfo.thermalState)
+                    let state = ProcessInfo.processInfo.thermalState
+                    record(state)
+                    Task { @MainActor in ProcessingPipeline.shared.heatChanged(state) }
                 }
             return true
         }
@@ -54,7 +56,17 @@ enum HeatLog {
         } else {
             line = "Heat: \(name(state))"
         }
-        Task { @MainActor in BackgroundLog.shared.note(line) }
+        Task { @MainActor in
+            // Pass 100: with what was running and how busy the device was. Read before `heatChanged` stops any of it.
+            let doing = LoadLog.doing()
+            let load = await LoadLog.shared.take("heat", doing: doing)
+            BackgroundLog.shared.note(line + "; " + load.words)
+        }
+    }
+
+    /// When the warm spell it is in began (at launch, if it was warm then); nil when it is cool or hot.
+    static func warmSince() -> Date? {
+        lock.withLock { changes.last.flatMap { $0.state == .fair ? $0.date : nil } }
     }
 
     static func reset() { lock.withLock { changes = [] } }

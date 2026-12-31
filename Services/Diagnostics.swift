@@ -193,6 +193,7 @@ enum Diagnostics {
             coverageBlock["reportsFromIOS"] = coverage(MetricsSubscriber.savedReports().map(\.date), limit: 40)
         }
         if scope.parts.contains(.cleanups) { coverageBlock["cleanups"] = coverage(CleanupLog.load().map(\.date), limit: CleanupLog.limit) }
+        if scope.parts.contains(.background) { coverageBlock["load"] = coverage(LoadLog.shared.entries.map(\.date), limit: LoadLog.limit) }
         let everyPartComplete = coverageBlock.values.allSatisfy { (($0 as? [String: Any])?["complete"] as? Bool) ?? true }
         let events = scope.parts.contains(.background) ? BackgroundLog.shared.events.filter { scope.includes($0.date) } : []
         let facts = Dictionary(BackgroundWork.facts, uniquingKeysWith: { a, _ in a })
@@ -227,6 +228,8 @@ enum Diagnostics {
         let hangs = scope.parts.contains(.crashes) ? HangLog.shared.kept.filter { scope.includes($0.last) } : []
         // Pass 96: how each of Apple's pages was last read, and anything in them this version doesn't know.
         let applePages = scope.parts.contains(.background) ? StoreWatch.entries : [:]
+        // Pass 100: how busy PodSkipper and the whole device were, every few minutes and at each change of heat.
+        let load = scope.parts.contains(.background) ? LoadLog.shared.entries.filter { scope.includes($0.date) } : []
         let syncDays = scope.parts.contains(.background) ? SyncTally.shared.kept : [:]
         let background: [String: Any] = ["facts": scope.parts.contains(.background) || scope.parts.contains(.device) ? facts : [:],
                                          "lastRefusal": refusal, "events": eventRows]
@@ -252,6 +255,7 @@ enum Diagnostics {
                     try key("exportedAt") { try out.value(ISO8601DateFormatter().string(from: .now)) }
                     try key("hangs") { try out.encodable(hangs) }
                     try key("libraryRecovery") { try out.encodable(recovery) }
+                    try key("load") { try out.encodable(load) }
                     try key("metricKit") {
                         try out.raw("[")
                         var first = true

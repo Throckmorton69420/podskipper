@@ -415,7 +415,8 @@ struct LibraryView: View {
     private func trailingActions(_ podcast: Podcast) -> some View {
         Button(role: .destructive) {
             Feel.warning.play()
-            context.delete(podcast); context.saveOrReport()
+            // Pass 100: as Unfollow does; other devices weren't told, and the history that goes with it wasn't noted.
+            HistoryCare.shared.unfollow(podcast, in: context)
         } label: { Label("Delete", systemImage: "trash") }
 
         Button {
@@ -975,6 +976,7 @@ struct EpisodeMenuItems: View {
                 episode.isPlayed.toggle()
                 if episode.isPlayed { episode.isInQueue = false }
                 context.saveOrReport()
+                if !episode.isPlayed { HistoryCare.shared.changedByHand(context, "\(episode.title) marked not played here") }
                 CountsCache.invalidate(episode.podcast)
                 LibraryTotals.shared.invalidate()
             }
@@ -2176,7 +2178,7 @@ struct ShowDetailView: View {
             }
         }
         context.saveOrReport()
-        if !played { HistoryCare.shared.changedByHand(context) }
+        if !played { HistoryCare.shared.changedByHand(context, "episodes of \(podcast.title) marked not played here") }
         CountsCache.invalidate(podcast)
         LibraryTotals.shared.invalidate()
         refreshEpisodes()
@@ -2514,7 +2516,7 @@ struct ShowDetailView: View {
             if played { episode.isInQueue = false }
         }
         finishBatch()
-        if !played { HistoryCare.shared.changedByHand(context) }
+        if !played { HistoryCare.shared.changedByHand(context, "episodes of \(podcast.title) marked not played here") }
     }
 
     /// To the end of Up Next, in the order they appear on this page.
@@ -2627,9 +2629,7 @@ struct ShowDetailView: View {
 
     private func unfollowShow() {
         // Pass 47: so your other devices don't add it back.
-        CloudSync.shared.noteUnfollowed(feed: podcast.feedURL)
-        context.delete(podcast)
-        context.saveOrReport()
+        HistoryCare.shared.unfollow(podcast, in: context)
         dismiss()
     }
 

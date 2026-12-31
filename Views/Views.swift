@@ -41,6 +41,7 @@ struct PodSkipperApp: App {
         DailyTotalsStore.shared.launched(BuildInfo.commit)
         // Pass 40: iOS's heat states as they change, with times (Diagnostics).
         HeatLog.start()
+        LoadLog.shared.start()
         // Pass 55: a screen that stops responding, with which screen it was.
         MainThreadWatch.noteEarlierStall()
         MainThreadWatch.shared.start()
@@ -185,6 +186,7 @@ struct PodSkipperApp: App {
                 ProcessingPipeline.scheduleRefresh()
                 container.mainContext.saveOrReport()
                 HistoryCare.shared.leaving(container.mainContext)
+                Task { await LoadLog.shared.take("left") }
                 WidgetPublisher.shared.setNeedsUpdate()
                 CloudSync.shared.relayWhileActive(false)
                 CloudSync.shared.push()
@@ -207,7 +209,12 @@ struct PodSkipperApp: App {
                 PrepareAhead.shared.refresh()
                 // A job iOS stopped while we were away: open on it.
                 AppRouter.shared.openInterruptedIfAny()
-                Task { await CloudSync.shared.pull() }
+                Task {
+                    await LoadLog.shared.take("opened")
+                    await CloudSync.shared.pull()
+                    // Pass 100: history found missing as the app was last left.
+                    if LaunchSetup.screenDone, HistoryCare.shared.missing != nil { await HistoryCare.shared.putBackIfMissing(container.mainContext) }
+                }
                 CloudSync.shared.relayWhileActive(true)
             @unknown default:
                 break

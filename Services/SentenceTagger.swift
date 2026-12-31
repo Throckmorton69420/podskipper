@@ -1375,7 +1375,10 @@ enum ReaderPacing {
     /// Paced unless PodSkipper is the active app or the overnight task on a
     /// charger is running.
     @MainActor static func refresh() {
-        paced = UIApplication.shared.applicationState != .active && !OvernightWindow.allowsFullSpeed
+        let away = UIApplication.shared.applicationState != .active && !OvernightWindow.allowsFullSpeed
+        // Pass 100: nor flat out on a warm device, unless it is a job he asked for.
+        let warm = ProcessInfo.processInfo.thermalState != .nominal && ProcessingPipeline.shared.currentOrigin != .user
+        paced = away || warm
     }
     #endif
 }

@@ -54,6 +54,7 @@ final class ScreenshotTests: XCTestCase {
         // Points a demo show at a real YouTube channel (see DemoData).
         if name.contains("testPassTen") { app.launchArguments += ["-YouTubeDemo"] }
         if name.contains("testPass97") { app.launchArguments += ["-HistoryDemo"] }
+        if name.contains("Pass100MissingHistory") { app.launchArguments += ["-HistoryDemo", "-history.showMissing", "YES"] }
         if name.contains("testPassTwelve") { app.launchArguments += ["-HLSDemo", "-UnknownShelfDemo", "-SimulateRoutePause"] }
         if name.contains("testVideoPlayer") { app.launchArguments += ["-SimulateRoutePause"] }
         if name.contains("testHeroCards") { app.launchArguments += ["-HeroCardDemo"] }
@@ -6386,6 +6387,35 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertGreaterThan(play.frame.width, publish.frame.width - 1, "play has the room")
         let note = XCTAttachment(string: "\(play.label): \(play.frame) · \(publish.label): \(publish.frame)")
         note.name = name + "-frames"; note.lifetime = .keepAlways; add(note)
+    }
+
+    /// Pass 100: Statistics and History say that history is missing, and one tap opens the file picker.
+    func testPass100MissingHistory() throws { try missingHistory("p100") }
+    func testAccessiblePass100MissingHistory() throws { try missingHistory("p100-large") }
+
+    private func missingHistory(_ tag: String) throws {
+        app.launch()
+        XCTAssertTrue(tapTab("Library")); settle(timeout: 2)
+        reveal(app.buttons["Statistics"].firstMatch)   // below the first screen at the largest text sizes
+        XCTAssertTrue(tapAnything("Statistics")); settle(timeout: 2)
+        let row = app.descendants(matching: .any)["history.missing"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5) && row.isHittable, "said at the top of Statistics")
+        capture("\(tag)-statistics")
+        let link = app.buttons["Listening History"].firstMatch
+        func clear() -> Bool { link.exists && link.isHittable && link.frame.maxY < app.mainWindow.frame.maxY - 160 }
+        for _ in 0..<12 where !clear() { scrollPageUp(); settle(timeout: 1) }
+        link.tap(); settle(timeout: 2)
+        XCTAssertTrue(app.navigationBars["History"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 5) && row.isHittable, "and at the top of History")
+        capture("\(tag)-history")
+        row.tap()
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 15), "the file picker is up")
+        settle(timeout: 2); capture("\(tag)-picker")
+        cancel.tap(); settle(timeout: 2)
+        XCTAssertTrue(app.buttons["history.fromFile"].firstMatch.waitForExistence(timeout: 5), "and its page is behind it")
+        XCTAssertFalse(cancel.waitForExistence(timeout: 3), "asked once")
+        capture("\(tag)-page")
     }
 
     /// Pass 97: History lists what was played with or without a session, survives being cleared, and comes back from its copy.
