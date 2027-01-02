@@ -83,6 +83,7 @@ final class ReplyStore: @unchecked Sendable {
         if let v = env["LAB_SPANMIN"].flatMap(Double.init) { tuning.spanMinSeconds = v }
         if let v = env["LAB_SPANGAP"].flatMap(Double.init) { tuning.spanGapSeconds = v }       // Pass 87
         if let v = env["LAB_SPANGAPP"].flatMap(Double.init) { tuning.spanGapBelow = v }
+        if let v = env["LAB_QUIETGAP"].flatMap(Double.init) { tuning.quietGapSeconds = v }   // Pass 98
         if let v = env["LAB_PLUGGAP"] { tuning.plugGapShow = v == "off" ? nil : Double(v) }
         if env["LAB_ENDS"] == "0" { tuning.endsWhereItSells = false }
         if let v = env["LAB_TAILWAVERS"].flatMap(Double.init) { tuning.tailWavers = v }

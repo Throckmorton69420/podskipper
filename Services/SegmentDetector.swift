@@ -281,6 +281,11 @@ actor SegmentDetector {
         /// because τ 10 outweighs 20 s of weak evidence). 0: off.
         var spanGapSeconds: Double = 0
         var spanGapBelow: Double = 0.7
+        /// Pass 98: a stretch longer than this with no words in it ends a break; each side has to be worth one by itself.
+        /// A show in another language (or music) has nothing between its ads for the Reader to call show: two breaks
+        /// 20 minutes apart became one 21-minute ad, dropped as too long, and a shorter stretch would have been cut.
+        /// In 354 exactly known ad stretches the longest wordless pause is 6.3 s (`build/p98/quiet.py`). 0: off.
+        var quietGapSeconds: Double = 20
     }
 
     /// The reader's probabilities (`SentenceTagger.labels` order) for the
@@ -3665,6 +3670,27 @@ actor SegmentDetector {
         return out
     }
 
+    /// The sentences in runs with no wordless stretch longer than `quiet` seconds inside (`Tuning.quietGapSeconds`).
+    static func spokenStretches(_ sentences: [Sentence], quiet: Double) -> [Range<Int>] {
+        guard !sentences.isEmpty else { return [] }
+        guard quiet > 0 else { return [0..<sentences.count] }
+        var out: [Range<Int>] = []
+        var start = 0, heard = sentences[0].end
+        for i in sentences.indices.dropFirst() {
+            if sentences[i].start - heard > quiet { out.append(start..<i); start = i }
+            heard = max(heard, sentences[i].end)
+        }
+        out.append(start..<sentences.count)
+        return out
+    }
+
+    /// `decodeBreaks`, each stretch by itself.
+    static func decodeBreaks(_ evidence: [Double], tau: Double, stretches: [Range<Int>]) -> [ClosedRange<Int>] {
+        stretches.flatMap { run in
+            decodeBreaks(Array(evidence[run]), tau: tau).map { ($0.lowerBound + run.lowerBound)...($0.upperBound + run.lowerBound) }
+        }
+    }
+
     /// Pass 83 (`Tuning.spanDecoder`): the paid reads and other shows' promos are the decoded breaks. The ones the
     /// stages assembled go, except those stitched in at download or heard again (exact edges); every other kind keeps,
     /// and a decoded break gives way to it (the sentences under a kept cut are not decoded into a read too).
@@ -3697,7 +3723,8 @@ actor SegmentDetector {
             return out
         }
         var decoded: [SegmentFinding] = []
-        for range in decodeBreaks(promotionEvidence(sentences, tag: tag, minSeconds: tuning.spanMinSeconds), tau: tau) {
+        let evidence = promotionEvidence(sentences, tag: tag, minSeconds: tuning.spanMinSeconds)
+        for range in decodeBreaks(evidence, tau: tau, stretches: spokenStretches(sentences, quiet: tuning.quietGapSeconds)) {
             var pieces: [ClosedRange<Int>] = []
             var first: Int?
             for i in range {

@@ -78,6 +78,31 @@ final class Pass83DecoderTests: XCTestCase {
         XCTAssertEqual(floored, [6...13, 22...25])
     }
 
+    /// Pass 98: two breaks with 20 wordless minutes between them (a Spanish show transcribed as English) stay two;
+    /// they used to become one ad of 21 minutes, which the last check drops. A pause inside a spot changes nothing.
+    func testALongWordlessStretchEndsABreak() {
+        var s: [Sentence] = []
+        for start in [0.0, 5, 10, 15, 20, 26, 1_220, 1_225, 1_230, 1_235, 1_240] {
+            s.append(Sentence(text: "x", start: start, end: start + 5))
+        }
+        let tag = [[Double]](repeating: ad, count: s.count)
+        XCTAssertEqual(SegmentDetector.spokenStretches(s, quiet: 20), [0..<6, 6..<11])
+        XCTAssertEqual(SegmentDetector.spokenStretches(s, quiet: 0), [0..<11])
+        XCTAssertEqual(SegmentDetector.spokenStretches([], quiet: 20), [])
+        var log: [String] = []
+        let out = SegmentDetector.spanDecoded([], sentences: s, tag: tag, tau: 10, log: &log)
+        XCTAssertEqual(out.map(\.start), [0, 1_220], log.joined(separator: "\n"))
+        XCTAssertEqual(out.map(\.end), [31, 1_245])
+        XCTAssertEqual(SegmentDetector.plausible(out, log: &log).count, 2)
+    }
+
+    /// Each side of the stretch has to be worth a break by itself: one unsure line beyond it is no ad.
+    func testALineBeyondAWordlessStretchNeedsItsOwnEvidence() {
+        let ev = [4.0, 4, 4, 2, -5]
+        XCTAssertEqual(SegmentDetector.decodeBreaks(ev, tau: 10, stretches: [0..<5]), [0...3])
+        XCTAssertEqual(SegmentDetector.decodeBreaks(ev, tau: 10, stretches: [0..<3, 3..<5]), [0...2])
+    }
+
     /// The app's operating point replaces the one in the reader's file, for the reader that has one only.
     func testTheOperatingPointOverridesTheFilesBias() throws {
         let json = #"{"vocab_size":1,"hidden":1,"layers":1,"heads":1,"intermediate":1,"max_pos":1,"emb_size":1,"ln_eps":1e-5,"nfeat":22,"mid":1,"sent_cap":96,"maxlen":2048,"cls_id":0,"sep_id":0,"unk_id":0,"arch":"modernbert","show_bias":1.25}"#

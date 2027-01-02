@@ -78,7 +78,7 @@ PY
     OUT="$2"; SRC="$3"
     FILES=("$SRC/Tools/DetectionLab/LabSegments.swift" "$SRC/Services/SegmentDetector.swift"
       "$SRC/Services/SegmentEvidence.swift" "$SRC/Services/TranscriptionService.swift"
-      "$SRC/Services/AdDetector.swift" "$SRC/Services/AdFreeCopy.swift" "$SRC/Services/FeedbackMemory.swift" "$SRC/Models/DetectionTypes.swift")
+      "$SRC/Services/AdDetector.swift" "$SRC/Services/AdFreeCopy.swift" "$SRC/Services/AdSlots.swift" "$SRC/Services/FeedbackMemory.swift" "$SRC/Models/DetectionTypes.swift")
     [ -f "$SRC/Services/FastReader.swift" ] && FILES+=("$SRC/Services/FastReader.swift")
     [ -f "$SRC/Services/SentenceTagger.swift" ] && FILES+=("$SRC/Services/SentenceTagger.swift")
     [ -f "$SRC/Services/NeuralReaderEncoder.swift" ] && FILES+=("$SRC/Services/NeuralReaderEncoder.swift")
@@ -92,7 +92,7 @@ PY
     # episode: compare with dai.py's full diff in <key>.dai.json.
     KEY="$2"; SHOW="${3:-}"
     xcrun swiftc -O -parse-as-library -o lab-adfree \
-      "$ROOT/Tools/DetectionLab/LabAdFree.swift" "$ROOT/Services/AdFreeCopy.swift" "$ROOT/Services/CompiledPattern.swift" || exit 1
+      "$ROOT/Tools/DetectionLab/LabAdFree.swift" "$ROOT/Services/AdFreeCopy.swift" "$ROOT/Services/AdSlots.swift" "$ROOT/Services/CompiledPattern.swift" || exit 1
     ./lab-adfree "$KEY" "$SHOW"
     ;;
   score)
