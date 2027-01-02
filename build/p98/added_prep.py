@@ -3,8 +3,9 @@
     ~/Developer/pk-ml/bin/python build/p98/added_prep.py   (episodes still missing a transcript or a prediction are left out and counted)"""
 import collections, json, os, re, sys
 import numpy as np
-R = "/Users/shashankpandya/Developer/podskipper/build/"; D = "/Volumes/Samsung PSSD T9 Media/PodSkipper/p98/"; sys.path[:0] = [R + "p81"]
+R = "/Users/shashankpandya/Developer/podskipper/build/"; D = "/Volumes/Samsung PSSD T9 Media/PodSkipper/p98/"; sys.path[:0] = [R + "p81", R + "p98"]
 import evalv2 as V
+from appsents import app_sentences
 S = "CASNIO".index("S"); A = "CASNIO".index("A"); out = []; miss = collections.Counter(); seen = collections.defaultdict(set); tot = own = low = 0.0; lines = 0; first = {1: set(), 2: set()}; rep = [0, 0]; shows = collections.defaultdict(lambda: [0.0, 0.0])
 norm = lambda t: " ".join(re.findall(r"[a-z0-9']+", t.lower()))
 for rnd, f in ((1, "added-set.json"), (2, "added-set2.json")):
@@ -13,7 +14,7 @@ for rnd, f in ((1, "added-set.json"), (2, "added-set2.json")):
         k = r["k"]; t = f"{D}added/{k}.json"; L = [f"{D}added-pair/{n}/{k}.npy" for n in ("s3b", "t400")]
         if not os.path.exists(t): miss[f"round {rnd}: no transcript"] += 1; continue
         if not all(map(os.path.exists, L)): miss[f"round {rnd}: no prediction"] += 1; continue
-        s = [dict(text=l["text"], start=l["start"], end=l["end"]) for l in json.load(open(t))]; Z = [np.load(p).astype(np.float64) for p in L]
+        s = app_sentences(json.load(open(t))); Z = [np.load(p).astype(np.float64) for p in L]
         if not s or any(len(z) != len(s) for z in Z): miss[f"round {rnd}: lengths differ"] += 1; continue
         P = V.softmax_b(sum(Z) / 2, .25); out.append(dict(guid=k, show=r["show"], title=r["title"], net=r["net"], round=rnd, sents=s, breaks=r["breaks"], pair=[[round(float(x), 4) for x in p] for p in P]))
         for x, p in zip(s, P):

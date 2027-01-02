@@ -6,9 +6,10 @@ Mac is in use (no start before 10 min without input, stops at input) or build/p9
 import gc, glob, json, os, re, shutil, subprocess, sys, time
 B = "/Users/shashankpandya/Developer/podskipper/build/"; SSD = "/Volumes/Samsung PSSD T9 Media"; assert os.path.ismount(SSD)
 D = SSD + "/PodSkipper/p98/"; KIN = B + "p98/probe/in/"; W = D + "added-pair/"; os.makedirs(W + "code", exist_ok=True); shutil.copy(KIN + "tagger86.py", W + "code/tagger.py")
-os.environ.update(MAXLEN="2048"); os.environ.pop("INIT", None); sys.path.insert(0, W + "code")
+os.environ.update(MAXLEN="2048"); os.environ.pop("INIT", None); sys.path[:0] = [W + "code", B + "p98"]
 import numpy as np, torch, tagger as T
 from transformers import AutoTokenizer
+from appsents import app_sentences
 def idle():
     try: return int(re.search(r'"HIDIdleTime" = (\d+)', subprocess.run(["ioreg", "-c", "IOHIDSystem", "-r", "-k", "HIDIdleTime", "-d", "1"], capture_output=True, text=True, timeout=20).stdout)[1]) / 1e9
     except Exception: return 0
@@ -33,7 +34,7 @@ while True:
         m.load_state_dict({k: v.float() for k, v in torch.load(KIN + name + ".pt", map_location="cpu").items()}); m = T.half_rounded(m).eval().to(T.device())
         for k in left[name]:
             if held() or idle() < 30: print("stopped: the Mac is in use", time.strftime("%H:%M"), flush=True); break
-            s = [dict(text=l["text"], start=l["start"], end=l["end"]) for l in json.load(open(f"{D}added/{k}.json"))]
+            s = app_sentences(json.load(open(f"{D}added/{k}.json")))
             with torch.no_grad(): P = T.predict(m, {"sents": s, "labels": [None] * len(s), "weight": 1.0}, tok)
             np.save(f"{W}{name}/{k}.tmp.npy", np.log(np.clip(P.astype(np.float64), 1e-6, 1.0)).astype(np.float32)); os.replace(f"{W}{name}/{k}.tmp.npy", f"{W}{name}/{k}.npy"); did += 1; lines += len(s)
         print(name, did, "episodes", lines, "lines", round(time.time() - t), "s", time.strftime("%H:%M"), flush=True); del m; gc.collect(); torch.mps.empty_cache()
