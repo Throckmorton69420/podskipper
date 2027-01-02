@@ -11,6 +11,7 @@ import numpy as np, torch, tagger as T
 from transformers import AutoTokenizer
 from appsents import app_sentences
 def idle():
+    if os.path.exists(B + "p91/label-always"): return 1e9   # 31 Dec 12:28: this work takes priority over the Mac's smoothness
     try: return int(re.search(r'"HIDIdleTime" = (\d+)', subprocess.run(["ioreg", "-c", "IOHIDSystem", "-r", "-k", "HIDIdleTime", "-d", "1"], capture_output=True, text=True, timeout=20).stdout)[1]) / 1e9
     except Exception: return 0
 held = lambda: os.path.exists(B + "p91/hold-mac")
